@@ -172,7 +172,7 @@ if (isset($_GET['mp'])) {
   #viewport{position:absolute;inset:0}
   #viewport canvas{display:block;width:100%;height:100%}
   #hud{position:absolute;left:14px;top:14px;display:grid;gap:10px;pointer-events:none}
-  #hud .card{min-width:230px;max-width:250px;padding:14px;border-radius:16px;background:rgba(13,31,54,.92);border:1px solid rgba(119,156,201,.4);backdrop-filter: blur(6px)}
+  #hud .btnbar{margin:0;display:grid;justify-items:start;gap:8px}
   .btnbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .btnbar button{pointer-events:auto}
   .bigbtn{background:linear-gradient(90deg,var(--accent),#3d79ff);border:0;color:#fff;font-weight:900;padding:12px 14px;border-radius:12px;cursor:pointer}
@@ -216,8 +216,7 @@ if (isset($_GET['mp'])) {
 <div id="app">
   <div id="left" class="panel">
     <div class="sub">EDITOR DE PERSONAJE</div>
-    <h1>Avatar <span>anime 3D</span></h1>
-    <div class="tiny" style="margin-top:8px">Vista previa del personaje para el multiplayer. Uniforme base de SENATI, pero también puedes probar ropa casual.</div>
+
 
     <div class="section">
       <label>Nombre del jugador</label>
@@ -316,19 +315,10 @@ if (isset($_GET['mp'])) {
   <div id="right" class="panel">
     <div id="viewport"></div>
     <div id="hud">
-      <div class="card">
-        <div class="sub">UBICACIÓN / PREVIEW</div>
-        <div style="font-size:26px;font-weight:900;margin-top:5px">Editor de avatar</div>
-        
-        <div style="font-size:12px">Anime 3D · Senati Multiplayer</div>
-        <div class="btnbar">
-          <button class="bigbtn" id="facePreview">Ver rostro</button><button class="bigbtn" id="toggleRotate">Activar rotación</button>
-          <button class="bigbtn yellow" id="resetPose">Reset</button><button class="bigbtn yellow" id="quickPlay">Recorrer escenario →</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="sub">CONTROLES</div>
-        <div class="tiny">Arrastra para girar la cámara · rueda para zoom · usa los botones de la izquierda para cambiar ropa, cabello, expresión y animación.</div>
+      <div class="btnbar">
+        <button class="bigbtn" id="facePreview">Ver rostro</button>
+        <button class="bigbtn yellow" id="resetPose">Reset</button>
+        <button class="bigbtn yellow" id="quickPlay">Recorrer escenario →</button>
       </div>
     </div>
     <div id="gameHUD" hidden>
@@ -778,14 +768,13 @@ $('shoesType').onchange = e => { state.shoesType=e.target.value; buildAvatar(); 
 $('heightScale').oninput = e => { state.heightScale = Number(e.target.value)/100; $('heightVal').textContent = `${e.target.value}%`; avatarRoot.scale.setScalar(state.heightScale); };
 [...document.querySelectorAll('#outfitBtns button')].forEach(btn=>btn.onclick=()=>{ [...document.querySelectorAll('#outfitBtns button')].forEach(x=>x.classList.remove('active')); btn.classList.add('active'); state.outfit=btn.dataset.outfit; if(state.outfit==='casual'){state.jacket='light';} else {state.jacket='none';} $('casualOptions').hidden=state.outfit!=='casual'; syncUpperOptions(); buildAvatar(); });
 [...document.querySelectorAll('.anims button')].forEach(btn=>btn.onclick=()=>{ [...document.querySelectorAll('.anims button')].forEach(x=>x.classList.remove('active')); btn.classList.add('active'); state.anim=btn.dataset.anim; timer=0; });
-$('toggleRotate').onclick = ()=>{ state.autoRotate=!state.autoRotate; $('toggleRotate').textContent = state.autoRotate ? 'Detener rotación' : 'Activar rotación'; };
-$('resetPose').onclick = ()=>{ state.anim='idle'; timer=0; avatarRoot.rotation.y=0; [...document.querySelectorAll('.anims button')].forEach(x=>x.classList.toggle('active', x.dataset.anim==='idle')); };
+$('resetPose').onclick = ()=>{ state.anim='idle'; timer=0; avatarRoot.rotation.y=0; state.autoRotate=false; previewFace=false; orbitY=0; orbitX=.25; distance=6.2; $('facePreview').textContent='Ver rostro'; [...document.querySelectorAll('.anims button')].forEach(x=>x.classList.toggle('active', x.dataset.anim==='idle')); };
 
 buildAvatar();
 
 // Simple orbit controls
 let orbitY = .0, orbitX = .25, distance = 6.2, dragging=false, lastX=0, lastY=0, previewFace=false;
-$('facePreview').onclick=()=>{previewFace=!previewFace;state.autoRotate=false; $('toggleRotate').textContent='Activar rotación';avatarRoot.rotation.y=0;orbitY=0;orbitX=previewFace?.22:.25;distance=previewFace?2.5:6.2;$('facePreview').textContent=previewFace?'Ver cuerpo':'Ver rostro';};
+$('facePreview').onclick=()=>{previewFace=!previewFace;state.autoRotate=false;avatarRoot.rotation.y=0;orbitY=0;orbitX=previewFace?.22:.25;distance=previewFace?2.5:6.2;$('facePreview').textContent=previewFace?'Ver cuerpo':'Ver rostro';};
 renderer.domElement.addEventListener('pointerdown', e=>{ if(playing){renderer.domElement.requestPointerLock?.();return;} dragging=true; lastX=e.clientX; lastY=e.clientY; renderer.domElement.setPointerCapture(e.pointerId); });
 renderer.domElement.addEventListener('pointermove', e=>{ if(!dragging) return; orbitY -= (e.clientX-lastX)*.01; orbitX = Math.max(-.2, Math.min(1.0, orbitX - (e.clientY-lastY)*.008)); lastX=e.clientX; lastY=e.clientY; });
 renderer.domElement.addEventListener('pointerup', ()=>dragging=false);
