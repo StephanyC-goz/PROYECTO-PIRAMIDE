@@ -1,5 +1,21 @@
 <?php
-// SENATI WORLD V24: MySQL local, sin cambios en los repositorios del grupo.
+// SENATI WORLD V25: usa la sesión y los roles del acceso grupal.
+require_once __DIR__.'/config/auth.php';
+auth_session();
+$mpAccount=auth_user();
+if(!isset($_GET['mp']) && isset($_GET['guest']) && !$mpAccount){
+    $_SESSION['guest_user']=['full_name'=>'Visitante','role'=>'visitante','is_active'=>1];
+}
+$mpCurrent=$mpAccount ?: ($_SESSION['guest_user']??null);
+if(!$mpCurrent){
+    if(isset($_GET['mp'])){http_response_code(401);header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>false,'error'=>'Sesión finalizada. Vuelve a iniciar sesión o entra como visitante.']);exit;}
+    header('Location: login.php');exit;
+}
+$mpRole=($mpCurrent['role']??'visitante')==='admin'?'admin':(($mpCurrent['role']??'visitante')==='alumno'?'student':'visitor');
+$mpName=(string)($mpCurrent['full_name']??'Visitante');
+$mpName=function_exists('mb_substr')?mb_substr($mpName,0,24,'UTF-8'):substr($mpName,0,24);
+session_write_close();
+
 // Cambia estos valores si tu instalación de Laragon usa otras credenciales.
 function worldDB(){
     $host=getenv('SENATI_DB_HOST')?:'127.0.0.1'; $port=getenv('SENATI_DB_PORT')?:'3306';
@@ -52,8 +68,8 @@ if (isset($_GET['mp'])) {
         $name=is_string($a['name']??null)?trim($a['name']):'';
         $name=preg_replace('/[\x00-\x1f\x7f]/u','',$name)??'';$name=function_exists('mb_substr')?mb_substr($name,0,24,'UTF-8'):substr($name,0,72);
         $model=$choice('model',['male','female'],'male');
-        $program=is_string($a['program']??null)?trim(preg_replace('/[\x00-\x1f\x7f]/u','',$a['program'])??''):'';$program=function_exists('mb_substr')?mb_substr($program,0,48,'UTF-8'):substr($program,0,48);
-        $avatar=['name'=>cleanChat($name)?:'Jugador','program'=>cleanChat($program),'studentRole'=>$choice('studentRole',['student','teacher','visitor'],'student'),'model'=>$model,'skin'=>$hex('skin','#e9b28b'),'hair'=>$hex('hair','#533424'),'eye'=>$hex('eye','#5f4433'),'hairStyle'=>$model==='male'?$choice('hairStyle',['short','fade','crew','spiky'],'short'):$choice('hairStyle',['wavy','long','ponytail'],'long'),'expression'=>$choice('expression',['neutral','happy','surprised','serious','wink'],'happy'),'outfit'=>$choice('outfit',['senati','casual'],'senati'),'jacket'=>$choice('jacket',['none','light','hoodie'],'none'),'shoesType'=>$choice('shoesType',['shoes','sneakers','sport'],'shoes'),'heightScale'=>$num($a['heightScale']??1,.9,1.12,1),'eyeSize'=>$choice('eyeSize',['small','normal','large'],'normal'),'browStyle'=>$choice('browStyle',['natural','straight','arched'],'natural'),'shirtColor'=>$hex('shirtColor','#0d56b6'),'pantColor'=>$hex('pantColor','#2a2e39'),'shoeColor'=>$choice('shoeColor',['default','black','white','brown'],'default'),'tie'=>$choice('tie',['on','off'],'on')];
+
+        $avatar=['name'=>cleanChat($name)?:'Jugador','program'=>'','studentRole'=>$mpRole,'model'=>$model,'skin'=>$hex('skin','#e9b28b'),'hair'=>$hex('hair','#533424'),'eye'=>$hex('eye','#5f4433'),'hairStyle'=>$model==='male'?$choice('hairStyle',['short','fade','crew','spiky'],'short'):$choice('hairStyle',['wavy','long','ponytail'],'long'),'expression'=>$choice('expression',['neutral','happy','surprised','serious','wink'],'happy'),'outfit'=>$choice('outfit',['senati','casual'],'senati'),'jacket'=>$choice('jacket',['none','light','hoodie'],'none'),'shoesType'=>$choice('shoesType',['shoes','sneakers','sport'],'shoes'),'heightScale'=>$num($a['heightScale']??1,.9,1.12,1),'eyeSize'=>$choice('eyeSize',['small','normal','large'],'normal'),'browStyle'=>$choice('browStyle',['natural','straight','arched'],'natural'),'shirtColor'=>$hex('shirtColor','#0d56b6'),'pantColor'=>$hex('pantColor','#2a2e39'),'shoeColor'=>$choice('shoeColor',['default','black','white','brown'],'default'),'tie'=>$choice('tie',['on','off'],'on')];
         $players[$id]=['id'=>$id,'avatar'=>$avatar,'x'=>$num($in['x']??0,-220,220),'z'=>$num($in['z']??5,-220,220,5),'y'=>$num($in['y']??0,-20,100),'floor'=>(int)$num($in['floor']??0,0,5),'yaw'=>$num($in['yaw']??0,-100000,100000),'anim'=>in_array($in['anim']??'', ['idle','walk','run','jump','sit','wave','clap','dance','raise','cross','type','handshake','highfive'],true)?$in['anim']:'idle','crouch'=>!empty($in['crouch']),'seen'=>$now,'speaking'=>!empty($in['speaking']),'voiceLevel'=>!empty($in['speaking'])?$num($in['voiceLevel']??0,0,1):0,'status'=>in_array($in['status']??'', ['online','busy','lab','call','afk'],true)?$in['status']:'online','typing'=>!empty($in['typing']),'typingMode'=>in_array($in['typingMode']??'', ['global','near','private','group'],true)?$in['typingMode']:'global','typingTo'=>is_string($in['typingTo']??null)?$in['typingTo']:'','reaction'=>in_array($in['reaction']??'', ['👍','👏','😂','😮','❤️'],true)?$in['reaction']:'','reactionId'=>is_string($in['reactionId']??null)?substr($in['reactionId'],0,32):''];
         $players[$id]['profile']=$profile;
         $seat=is_string($in['seat']??null)?$in['seat']:'';
@@ -172,7 +188,8 @@ if (isset($_GET['mp'])) {
   #viewport{position:absolute;inset:0}
   #viewport canvas{display:block;width:100%;height:100%}
   #hud{position:absolute;left:14px;top:14px;display:grid;gap:10px;pointer-events:none}
-  #hud .btnbar{margin:0;display:grid;justify-items:start;gap:8px}
+  #hud .card{min-width:190px;max-width:235px;padding:14px;border-radius:16px;background:rgba(13,31,54,.92);border:1px solid rgba(119,156,201,.4);backdrop-filter:blur(6px)}
+  #hud .btnbar{margin:10px 0 0;display:grid;justify-items:start;gap:8px}
   .btnbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .btnbar button{pointer-events:auto}
   .bigbtn{background:linear-gradient(90deg,var(--accent),#3d79ff);border:0;color:#fff;font-weight:900;padding:12px 14px;border-radius:12px;cursor:pointer}
@@ -209,7 +226,7 @@ if (isset($_GET['mp'])) {
 #typingHint{min-height:17px;color:#9ad8ee;font-size:11px;padding:3px 0} .peerrow .peeractions{display:flex;gap:4px;flex-shrink:0}.peerrow .peeractions button{padding:5px;font-size:11px}.peerReaction{display:block;text-align:center;font-size:25px;line-height:1.2;text-shadow:0 2px 5px #000}.peerTyping{display:block;color:#9de2ff;text-align:center;font-size:10px}.reactionGrid{display:flex;gap:5px;flex-wrap:wrap}.reactionGrid button{flex:1;font-size:20px!important}.photo-mode #gameHUD,.photo-mode #worldTools,.photo-mode #nameTag,.photo-mode #mpCount,.photo-mode #gameHint,.photo-mode #peerTags,.photo-mode #crossGame,.photo-mode #voiceBadge,.photo-mode #ownReaction{visibility:hidden}#photoBar,#followBadge{position:absolute;left:50%;transform:translateX(-50%);z-index:10;background:#10243bea;border:1px solid #587b9c;padding:10px;border-radius:12px;color:white;display:flex;gap:8px;align-items:center}#photoBar{bottom:20px}#followBadge{top:75px}#photoBar[hidden],#followBadge[hidden]{display:none}#photoBar button,#followBadge button{background:#28527b;color:white;border:1px solid #759bc2;border-radius:8px;padding:8px;cursor:pointer}
 
 #right.v23Transition{animation:v23in .65s ease-out}@keyframes v23in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}#v23Social[hidden]{display:none}
-#v23Social{position:absolute;z-index:15;right:18px;bottom:24px;width:min(310px,85vw);max-height:80%;overflow:auto;background:#11263e;border:1px solid #6384a6;border-radius:20px;padding:15px;color:white;box-shadow:0 14px 45px #07132299}#v23Social button,#profileLoad{background:#254b72;color:white;border:1px solid #6689ad;border-radius:9px;padding:9px;cursor:pointer;margin:3px}#v23Social .socialgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}#v23Social h3{margin:8px 0;color:#add4ff}.photo-mode .photo-mode #v23Social{visibility:hidden}#profileStatus{font-size:11px;color:#9fcbf3;min-height:16px}
+#v23Social{position:absolute;z-index:15;right:18px;bottom:24px;width:min(310px,85vw);max-height:80%;overflow:auto;background:#11263e;border:1px solid #6384a6;border-radius:20px;padding:15px;color:white;box-shadow:0 14px 45px #07132299}#v23Social button{background:#254b72;color:white;border:1px solid #6689ad;border-radius:9px;padding:9px;cursor:pointer;margin:3px}#v23Social .socialgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}#v23Social h3{margin:8px 0;color:#add4ff}.photo-mode .photo-mode #v23Social{visibility:hidden}
 </style>
 </head>
 <body>
@@ -220,7 +237,7 @@ if (isset($_GET['mp'])) {
 
     <div class="section">
       <label>Nombre del jugador</label>
-      <input id="playerName" type="text" value="Jugador" maxlength="24" /><label style="margin-top:8px">Especialidad / carrera</label><input id="studentProgram" maxlength="48" placeholder="Ej. Desarrollo de software" autocomplete="off"><label style="margin-top:8px">Identificación académica</label><select id="studentRole"><option value="student">Estudiante</option><option value="teacher">Docente (declarado)</option><option value="visitor">Visitante</option></select><button id="profileLoad" type="button">Recuperar avatar guardado</button><div id="profileStatus">Tu avatar se guarda en MySQL al entrar a la sala.</div>
+      <input id="playerName" type="text" value="<?=h($mpName)?>" maxlength="24" />
     </div>
 
     <div class="section">
@@ -315,10 +332,13 @@ if (isset($_GET['mp'])) {
   <div id="right" class="panel">
     <div id="viewport"></div>
     <div id="hud">
-      <div class="btnbar">
-        <button class="bigbtn" id="facePreview">Ver rostro</button>
-        <button class="bigbtn yellow" id="resetPose">Reset</button>
-        <button class="bigbtn yellow" id="quickPlay">Recorrer escenario →</button>
+      <div class="card">
+        <div style="font-size:22px;font-weight:800">Editor de avatar</div>
+        <div class="btnbar">
+          <button class="bigbtn" id="facePreview">Ver rostro</button>
+          <button class="bigbtn yellow" id="resetPose">Reset</button>
+          <button class="bigbtn yellow" id="quickPlay">Recorrer escenario →</button>
+        </div>
       </div>
     </div>
     <div id="gameHUD" hidden>
@@ -353,8 +373,8 @@ try {
 
 const $ = id => document.getElementById(id);
 const state = {
-  program:'',studentRole:'student',
-  name:'Jugador',
+  program:'',studentRole:<?=json_encode($mpRole,JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT)?>,
+  name:<?=json_encode($mpName,JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE)?>,
   model:'male',
   expression:'happy',
   skin:'#e9b28b',
@@ -720,9 +740,8 @@ makeSwatches('eyeSwatches', ['#5f4433','#1d1c21','#4d7d64','#4f7bb3','#8b5ac6','
 makeSwatches('hairSwatches', ['#533424','#1c1f27','#7f4c2d','#d29a54','#b84f31','#6945c9','#2c201d','#96908b'], 'hair');
 
 $('playerName').addEventListener('input', e=>{ state.name=e.target.value; updateTag(); });
-$('studentProgram').oninput=e=>{state.program=e.target.value;};$('studentRole').onchange=e=>{state.studentRole=e.target.value;};
-const studentLabels={student:'Estudiante',teacher:'Docente',visitor:'Visitante'};
-function studentInfo(a){return (studentLabels[a.studentRole]||'Estudiante')+(a.program?' · '+a.program:'');}
+const studentLabels={student:'Alumno',admin:'Administrador',visitor:'Visitante'};
+function studentInfo(a){return studentLabels[a.studentRole]||'Visitante';}
 $('expression').onchange = e => { state.expression=e.target.value; applyExpression(); };
 const hairOptions={
   male:[['short','Corto texturizado'],['fade','Degradado'],['crew','Corte militar'],['spiky','Puntas cortas']],
@@ -1044,7 +1063,7 @@ $('voiceVolume').oninput=updateVoiceTracks;renderer.domElement.addEventListener(
 // V23: perfil persistente por dispositivo, interacción con consentimiento.
 let socialQueue=[],seenSocial=new Set(),socialTarget='',inGroup=false,peerVolumes=new Map(),mutedPeers=new Set(),localProfileKeys={};
 function profileKey(){const name=state.name.trim().toLowerCase()||'jugador';if(localProfileKeys[name])return localProfileKeys[name];let k;try{k=localStorage.getItem('senati23-profile:'+name);}catch(e){}if(!/^[a-f0-9]{32}$/.test(k||'')){k=makeToken();try{localStorage.setItem('senati23-profile:'+name,k);}catch(e){}}return localProfileKeys[name]=k;}
-$('profileLoad').onclick=async()=>{try{const res=await fetch('?mp=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:makeToken(),profileToken:profileKey(),action:'loadProfile'})});const data=await res.json();if(!data.ok)throw Error(data.error);if(!data.avatar){$('profileStatus').textContent='No hay avatar guardado con este nombre en este navegador.';return;}Object.assign(state,{program:'',studentRole:'student'},data.avatar);$('studentProgram').value=state.program;$('studentRole').value=state.studentRole;modelHair[state.model]=state.hairStyle;updateHairOptions();syncUpperOptions();for(const b of document.querySelectorAll('#modelBtns button')){b.classList.toggle('active',b.dataset.model===state.model);b.setAttribute('aria-pressed',String(b.dataset.model===state.model));}for(const b of document.querySelectorAll('#outfitBtns button'))b.classList.toggle('active',b.dataset.outfit===state.outfit);$('casualOptions').hidden=state.outfit!=='casual';for(const k of ['expression','eyeSize','browStyle','shoesType','shoeColor','tie','jacket'])$(k).value=state[k];$('heightScale').value=Math.round(state.heightScale*100);$('heightVal').textContent=$('heightScale').value+'%';for(const [id,k] of [['skinSwatches','skin'],['eyeSwatches','eye'],['hairSwatches','hair'],['shirtSwatches','shirtColor'],['pantSwatches','pantColor']])for(const b of $(id).children){const c=document.createElement('span');c.style.color=state[k];b.classList.toggle('active',b.style.background===c.style.color);}buildAvatar();$('profileStatus').textContent='Avatar recuperado de MySQL.';}catch(e){$('profileStatus').textContent=e.message;}};
+async function restoreSavedAvatar(){const requestedName=state.name;const snapshot=JSON.stringify(state);try{const res=await fetch('?mp=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:makeToken(),profileToken:profileKey(),action:'loadProfile'})});const data=await res.json();if(!data.ok)throw Error(data.error);if(!data.avatar||playing||state.name!==requestedName||JSON.stringify(state)!==snapshot)return;const role=state.studentRole;Object.assign(state,data.avatar,{name:requestedName,program:'',studentRole:role});modelHair[state.model]=state.hairStyle;updateHairOptions();syncUpperOptions();for(const b of document.querySelectorAll('#modelBtns button')){b.classList.toggle('active',b.dataset.model===state.model);b.setAttribute('aria-pressed',String(b.dataset.model===state.model));}for(const b of document.querySelectorAll('#outfitBtns button'))b.classList.toggle('active',b.dataset.outfit===state.outfit);$('casualOptions').hidden=state.outfit!=='casual';for(const k of ['expression','eyeSize','browStyle','shoesType','shoeColor','tie','jacket'])$(k).value=state[k];$('heightScale').value=Math.round(state.heightScale*100);$('heightVal').textContent=$('heightScale').value+'%';for(const [id,k] of [['skinSwatches','skin'],['eyeSwatches','eye'],['hairSwatches','hair'],['shirtSwatches','shirtColor'],['pantSwatches','pantColor']])for(const b of $(id).children){const c=document.createElement('span');c.style.color=state[k];b.classList.toggle('active',b.style.background===c.style.color);}buildAvatar();}catch(e){console.warn('Perfil guardado:',e.message);}}
 function peerClear(x,z){for(const r of remote.values()){if(Math.abs(r.data.y-groundY-jumpY)>2.5)continue;const p=r.group.position;const d=Math.hypot(px-p.x,pz-p.z),next=Math.hypot(x-p.x,z-p.z);if(next<.60&&next<d)return false;}return true;}
 function socialSend(type,to='',request=''){if(socialQueue.length<12)socialQueue.push({type,to,request,nonce:makeToken()});}
 const socialLabels={friend:'Agregar como amigo',group:'Invitar a grupo',meet:'Invitar a reunirse',talk:'Invitar a conversar',handshake:'Dar la mano',highfive:'Chocar los cinco',dance:'Bailar juntos'};
@@ -1065,6 +1084,7 @@ function loop(){
   renderer.render(scene, camera);
 }
 loop();
+restoreSavedAvatar();
 } catch(e) { document.getElementById("viewport").textContent="No se pudo iniciar la vista 3D: "+e.message; document.getElementById("viewport").style.cssText="position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center"; console.error(e); }
 </script>
 </body>
