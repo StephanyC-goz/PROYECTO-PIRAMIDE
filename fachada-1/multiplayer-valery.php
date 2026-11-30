@@ -946,17 +946,53 @@ function gameExit(){resetLift();worldStop();mpStop();playing=false;gameKeys.clea
 $('goPlay').onclick=gameStart;$('quickPlay').onclick=gameStart;$('gameExit').onclick=gameExit;$('gameCamera').onclick=()=>{if(playing)camMode()};
 function interact(){if(liftRequest||liftTrip||pcSeat)return;if(nearEntry()){setDoor();return;}const lift=nearLift();if(lift){openLift(lift);return;}const d=nearClass();if(d){building.setClassroomDoorOpen(d.floor,d.id,!d.open);return;}if(nearPC()){openQuiz();return;}sitting=false;}
 window.addEventListener('keydown',e=>{if(!playing||!$('liftPanel').hidden||!$('worldQuiz').hidden||!$('v23Social').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift',' ','v','c','e','1','3'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v')camMode();if(k==='c'){crouched=!crouched;sitting=false;}if(k==='e')interact();if(k==='1'){gesture='wave';waveUntil=performance.now()+2200;}if(k==='3')sitting=!sitting;if(k===' '&&jumpY===0){vy=5;sitting=false;crouched=false;}}gameKeys.add(k);}});
-window.addEventListener('keyup',e=>gameKeys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>gameKeys.clear());document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)gameKeys.clear()});document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-.65,Math.min(.65,pitch-e.movementY*.0022));}});
+window.addEventListener('keyup',e=>gameKeys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>gameKeys.clear());document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)gameKeys.clear()});document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-1.45,Math.min(1.45,pitch-e.movementY*.0022));}});
 let velX=0,velZ=0,cameraReady=false,landing=0,gameDistance=3.0;
 function updateGame(dt){tickLift();if(liftRequest||liftTrip||pcSeat)gameKeys.clear();let x=Number(gameKeys.has('d')||gameKeys.has('arrowright'))-Number(gameKeys.has('a')||gameKeys.has('arrowleft')),z=Number(gameKeys.has('s')||gameKeys.has('arrowdown'))-Number(gameKeys.has('w')||gameKeys.has('arrowup'));let moving=!!(x||z),run=moving&&!crouched&&gameKeys.has('shift');let speed=crouched?1.8:run?6.0:3.0,n=Math.hypot(x,z)||1;const moveYaw=cameraView==='front'?yaw-Math.PI:yaw;let dx=(x*Math.cos(moveYaw)+z*Math.sin(moveYaw))*speed*dt/n,dz=(-x*Math.sin(moveYaw)+z*Math.cos(moveYaw))*speed*dt/n;const targetYaw=firstPerson?yaw:moving?Math.atan2(-dx,-dz):playerYaw;parts.turnLean=(parts.turnLean||0)*Math.exp(-dt*8)+Math.max(-.12,Math.min(.12,Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*.035))*(1-Math.exp(-dt*10));playerYaw+=Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*(firstPerson?1:1-Math.exp(-dt*15));if(moving&&!pcSeat)sitting=false;const acc=1-Math.exp(-dt*12);velX+=(dx/Math.max(dt,.0001)-velX)*acc;velZ+=(dz/Math.max(dt,.0001)-velZ)*acc;dx=velX*dt;dz=velZ*dt;const prevZ=pz;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px+dx,pz)&&peerClear(px+dx,pz))px+=dx;else velX=0;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px,pz+dz)&&peerClear(px,pz+dz))pz+=dz;else velZ=0;if(!pcSeat&&!liftTrip&&!liftRequest)groundY=campusHeight(prevZ);if(pcSeat||liftTrip||liftRequest){velX=velZ=0;}const wasAir=jumpY>0;jumpY=Math.max(0,jumpY+vy*dt);vy=jumpY>0||vy>0?vy-14*dt:0;
 if(wasAir&&jumpY===0){landing=.10;playFX('land');}landing*=Math.exp(-dt*12);
 if(moving)cancelFollow();let anim=pcSeat?'type':jumpY>0?'jump':sitting?'sit':moving?(run?'run':'walk'):performance.now()<waveUntil?gesture:'idle';if(anim!==state.anim){state.anim=anim;timer=0;}parts.lookYaw=lookAtNearby(px,pz,playerYaw+Math.PI)||Math.max(-.55,Math.min(.55,Math.atan2(Math.sin(yaw-playerYaw),Math.cos(yaw-playerYaw))*.40));parts.speaking=voiceTalking;parts.voiceLevel=measureVoice(dt);animateAvatar(dt);
 let scale=state.heightScale*HUMAN;avatarRoot.scale.set(scale,scale*(crouched?.75:1),scale);avatarRoot.position.set(px,groundY+jumpY-.165*scale,pz);avatarRoot.rotation.y=playerYaw+Math.PI;avatarRoot.visible=!firstPerson;
-let eyeHeight=(crouched?1.72:sitting?1.85:2.52)*scale+groundY+jumpY,dxCam=Math.sin(yaw),dzCam=Math.cos(yaw);camera.fov=firstPerson?72:55;
-const oldCam=[camera.position.x,camera.position.y,camera.position.z],oldTarget=[...camera.target];
-if(firstPerson){camera.position.set(px,eyeHeight,pz);camera.lookAt(px-dxCam*5,eyeHeight+Math.tan(pitch)*5,pz-dzCam*5);}else{let dist=gameDistance;camera.position.set(px+dxCam*dist,eyeHeight+.75+pitch*.8,pz+dzCam*dist);camera.lookAt(px,(cameraView==='front'?2.04:1.70)*scale+groundY+jumpY+pitch*.6,pz);}
-if(followId){const r=remote.get(followId);if(!r)cancelFollow();else{const p=r.data,dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);let dist=3.7;camera.position.set(p.x+dx*dist,3.0+p.y,p.z+dz*dist);camera.lookAt(p.x,1.6+p.y,p.z);}}
-if($('fxCamera').checked){const bob=moving&&jumpY===0?Math.sin(parts.motionPhase*2)*.025:0;camera.position.y+=bob-landing;camera.target[1]+=bob-landing;if(cameraReady&&!firstPerson){let k=1-Math.exp(-dt*18);camera.position.set(oldCam[0]+(camera.position.x-oldCam[0])*k,oldCam[1]+(camera.position.y-oldCam[1])*k,oldCam[2]+(camera.position.z-oldCam[2])*k);camera.target=camera.target.map((v,i)=>oldTarget[i]+(v-oldTarget[i])*k);}}if(!firstPerson||followId){const peer=followId?remote.get(followId)?.data:null;const pos=cameraSafe(...camera.target,camera.position.x,camera.position.y,camera.position.z,peer?.floor??currentFloor);camera.position.set(...pos);if(Math.hypot(camera.position.x-camera.target[0],camera.position.y-camera.target[1],camera.position.z-camera.target[2])<.03){camera.position.z+=.035;}if(!followId)avatarRoot.visible=Math.hypot(camera.position.x-px,camera.position.z-pz)>.38;}cameraReady=true;nativeLookAt(...camera.target);camera.updateProjectionMatrix();updateShadow(localShadow,px,pz,scale,jumpY,groundY);updateVoiceTracks();
+let eyeHeight=(crouched?1.72:sitting?1.85:2.52)*scale+groundY+jumpY,dxCam=Math.sin(yaw),dzCam=Math.cos(yaw);
+camera.fov=firstPerson?72:55;
+// El ángulo vertical es independiente de la distancia de la cámara.
+// En tercera persona se orbita alrededor del pecho, no se desplaza el objetivo junto con la cámara.
+let aimX=px,aimY=(cameraView==='front'?2.04:1.95)*scale+groundY+jumpY,aimZ=pz,aimFloor=currentFloor;
+let camX=px,camY=eyeHeight,camZ=pz,following=false;
+if(!firstPerson){
+  const horizontal=Math.max(.38,gameDistance*Math.cos(pitch));
+  camX=px+dxCam*horizontal;camZ=pz+dzCam*horizontal;
+  camY=Math.max(groundY+.22,aimY-gameDistance*Math.sin(pitch));
+}
+if(followId){
+  const p=remote.get(followId)?.data;
+  if(!p)cancelFollow();
+  else{
+    following=true;aimX=p.x;aimY=p.y+1.28;aimZ=p.z;aimFloor=p.floor??0;
+    camX=p.x+Math.sin(p.yaw)*3.0;camZ=p.z+Math.cos(p.yaw)*3.0;camY=p.y+2.1;
+  }
+}
+if($('fxCamera').checked&&!firstPerson&&cameraReady){
+  const k=1-Math.exp(-dt*18);
+  camX=camera.position.x+(camX-camera.position.x)*k;
+  camY=camera.position.y+(camY-camera.position.y)*k;
+  camZ=camera.position.z+(camZ-camera.position.z)*k;
+}
+const bob=$('fxCamera').checked?(moving&&jumpY===0?Math.sin(parts.motionPhase*2)*.025:0)-landing:0;
+camY+=bob;
+if(!firstPerson||following){
+  [camX,camY,camZ]=cameraSafe(aimX,aimY,aimZ,camX,camY,camZ,aimFloor);
+}
+camera.position.set(camX,camY,camZ);
+if(following){
+  if(Math.hypot(aimX-camX,aimY-camY,aimZ-camZ)>.03)camera.lookAt(aimX,aimY,aimZ);
+  else camera.lookAt(camX-dxCam,camY,camZ-dzCam);
+}else{
+  // Mirar arriba/abajo incluso cuando la órbita choca con suelo, techo o pared.
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  camera.lookAt(camX-dxCam*cp*5,camY+sp*5,camZ-dzCam*cp*5);
+  avatarRoot.visible=!firstPerson&&Math.hypot(camX-px,camZ-pz)>.38;
+}
+cameraReady=true;camera.updateProjectionMatrix();updateShadow(localShadow,px,pz,scale,jumpY,groundY);updateVoiceTracks();
 $('gameHint').textContent=nearEntry()?'E · '+(doorOpen?'Cerrar':'Abrir')+' entrada':nearLift()?'E · Ascensor':nearClass()?'E · Puerta de aula':nearPC()?stationHint(nearPC()):'WASD · V cámara · T chat · B voz';worldTick(dt,moving);drawMap();}
 
 
