@@ -3884,52 +3884,111 @@ const modularV11=modularFloorV11(),_a=modularV11.rooms,bathroomsV11=modularV11.b
  return {rooms,bathrooms,doors,walls,stairs,elevators,skylight,patio};
 }
 const groundV13=groundPlanV13(),roomsForFloorV13=(floor=1)=>floor===0?groundV13.rooms:_a;
-function F0(i=1,t=1,floor=1){const e=[];for(const n of roomsForFloorV13(floor).filter(s=>s.pcs)){const s=(n.x0+n.x1)/2,r=(n.z0+n.z1)/2;for(const o of[-1.35,1.05])for(const a of(floor===0?[-1.6,1.6]:[-1.25,1.25]))e.push({x:(s+a)*i,z:(r+o)*t,room:n.id})}return e}const Se=(i,t=.77,e=0)=>new ds({color:i,roughness:t,metalness:e});function Ut(i,t,e,n,s,r,o,a,l=!0){const c=new jt(new Qn(Math.max(.005,t),Math.max(.005,e),Math.max(.005,n)),a);return c.position.set(s,r,o),c.castShadow=l,c.receiveShadow=!0,i.add(c),c}function Ei(i,t,e,n,s){const r=new F(...t),o=new F(...e),a=o.clone().sub(r),l=new jt(new xn(n*.87,n,a.length(),10),s);return l.position.copy(r).add(o).multiplyScalar(.5),l.quaternion.setFromUnitVectors(new F(0,1,0),a.normalize()),l.castShadow=!0,i.add(l),l}function to(i,t,e,n,s,r){const o=new Rl;s.forEach(([c,h],f)=>f?o.lineTo(-c,h):o.moveTo(-c,h)),o.closePath();const a=new ua(o,{depth:n-e,bevelEnabled:!1});a.rotateY(Math.PI/2),a.translate(e,0,0);const l=new jt(a,r);return l.name=t,l.castShadow=l.receiveShadow=!0,i.add(l),l}function Jc(i,t,e,n){i.save(),i.translate(t,e),i.scale(n,n),i.fillStyle="#fff";const s=[[-.38,.193],[-.49,0],[-.234,-.428],[.255,-.428],[.345,-.255],[-.166,-.255],[-.276,-.069],[-.172,.117],[.097,.117],[.117,.08],[.083,.041],[-.131,.034],[-.186,-.069],[-.124,-.179],[.393,-.179],[.503,.021],[.262,.441],[-.241,.441],[-.334,.276],[.186,.276],[.29,.076],[.179,-.103],[-.069,-.103],[-.097,-.069],[-.076,-.028],[.138,-.028],[.207,.08],[.145,.193]];i.beginPath(),s.forEach(([r,o],a)=>a?i.lineTo(r,o):i.moveTo(r,o)),i.closePath(),i.fill(),i.restore()}function p0(){const i=document.createElement("canvas");i.width=i.height=128;const t=i.getContext("2d");t.fillStyle="#f0efec",t.fillRect(0,0,128,128);let e=812;const n=()=>(e=Math.imul(e,1664525)+1013904223>>>0,e/4294967296);for(let r=0;r<2100;r++)t.fillStyle=r%3===0?"#ffffff60":"#60564c23",t.fillRect(n()*128,n()*128,1+n()*2,1+n()*2);const s=new os(i);return s.colorSpace=we,s.wrapS=s.wrapT=Qi,s.repeat.set(3,3),s}function eo(i,{width:t,height:e,x:n,y:s,z:r,rotation:o=0,color:a,lines:l=[]}){const c=document.createElement("canvas");c.width=1600,c.height=Math.min(1600,Math.max(140,Math.round(1600*e/t)));const h=c.getContext("2d"),f=c.width,d=c.height;if(a&&(h.fillStyle=a,h.fillRect(0,0,f,d)),h.textBaseline="middle",l.length){const g=d*.135;Jc(h,f*.14,d*.16,g),h.fillStyle="white",h.font=`800 ${g}px Arial`,h.textAlign="left",h.fillText("SENATI",f*.23,d*.16,f*.68),h.font=`600 ${d*.087}px Arial`,l.forEach((u,b)=>h.fillText(u,f*.095,d*(.35+.109*b),f*.83))}else Jc(h,f*.25,d*.5,d*.7),h.fillStyle="white",h.font=`900 ${d*.92}px Arial`,h.textAlign="center",h.fillText("SENATI",f*.56,d*.51,f*.61);const p=new os(c);p.colorSpace=we;const m=new fs({map:p,transparent:!a,depthWrite:!!a}),v=new jt(new Dn(t,e),m);return v.position.set(n,s,r),v.rotation.y=o,i.add(v),v}function m0({shell:i,envelope:t,structure:e,roof:n,width:s,depth:r,levelHeight:o,levels:a,front:l,back:c,walkBounds:h,facadeColor:f,signColor:d}){const p=R=>R*s/56,m=R=>R*r/38,v=o*a,g=s*(27.8/34),u=p(1.15),b=u-g/2,y=u+g/2,M=Se(f,.91),I=Se(new qt(f).lerp(new qt("#d5d0c7"),.3),.87);M.map=I.map=p0();const C=Se("#242c2e",.94),D=Se("#a8aba9",.56,.25),U=Se("#d4d9da",.4,.38),E=Se("#e5e7e7",.74),S=Se(d,.65),O=Se(new qt(d).multiplyScalar(.64),.7),z=["#2d434d","#455860","#5b727b","#27333a"].map(R=>Se(R,.29,.13)),W=new Fl({color:"#90aeb9",roughness:.18,metalness:.04,transparent:!0,opacity:.49,depthWrite:!1,side:Ge}),$=new ds({color:"#dce3e6",roughness:.57,transparent:!0,opacity:.79}),tt=[],q=(R,j)=>(R>0?l:c)+R*m(.14+1.15*(1-j/v));Ut(t,g,.48,r-2.4,u,-.15,0,I);for(const R of[1,-1]){const j=new pe;j.name=R>0?"Fachada larga del jardín frontal":"Fachada larga del pasaje de talleres",i.add(j);const ft=15,Et=g/ft;for(let Yt=0;Yt<a;Yt++){const Xt=Yt*o,Me=Xt+o*.18,le=Xt+o*.575,be=o*.39,Ae=Xt+o*.9,Ue=q(R,le)-R*.12;Ut(j,g,o*.36,.38,u,Me,q(R,Me),I),Ut(j,g,o*.44+.04,.18,u,Xt+o*.58,Ue-R*.1,C,!1),Ut(j,g,o*.2,.35,u,Ae,q(R,Ae),M);for(let tn=0;tn<ft;tn++){const Un=b+Et*(tn+.5),ti=z[(Yt*3+tn*7+(R>0?0:2))%z.length];Ut(j,Et-.085,be-.075,.055,Un,le,Ue+R*.035,ti,!1),Ut(j,.045,be,.11,Un+Et/2-.025,le,Ue+R*.08,D,!1),Ut(j,Et-.04,.055,.11,Un,le+be*.26,Ue+R*.08,D,!1),(tn+Yt)%3===0&&Ut(j,.038,be*.74,.085,Un,le-be*.11,Ue+R*.075,D,!1)}for(const tn of[le-be/2,le+be/2])Ut(j,g,.075,.23,u,tn,Ue+R*.06,D,!1)}for(let Yt=0;Yt<=5;Yt++){const Xt=b+g*Yt/5,Me=q(R,0)+R*.36,le=q(R,v)+R*.24,be=[Me-.48,Me+.48],Ae=[le-.25,le+.25];to(e,"Contrafuerte de concreto inclinado",Xt-p(.38),Xt+p(.38),[[be[0],0],[be[1],0],[Ae[1],v+.1],[Ae[0],v+.1]],M)}for(const[Yt,Xt]of[[1,1],[4,2],[8,1],[12,3]]){if(Xt>=a)continue;const Me=b+Et*(Yt+.33),le=o*(Xt+.55),be=q(R,le)+R*.29;Ut(j,.88,.49,.35,Me,le,be,E);const Ae=new jt(new xn(.17,.17,.024,14),C);Ae.rotation.x=Math.PI/2,Ae.position.set(Me-.13,le,be+R*.184),j.add(Ae);for(let Ue=0;Ue<4;Ue++)Ut(j,.19,.018,.026,Me+.22,le-.12+.08*Ue,be+R*.184,D,!1)}const ht=q(R,v)+R*.13,ot=g*.97,Lt=Math.min(4.25,o*1.1),Gt=v+Lt/2+.17;Ut(i,ot,Lt,.28,u,Gt,ht,S),eo(i,{width:ot-.16,height:Lt-.14,x:u,y:Gt,z:ht+R*.151,rotation:R>0?0:Math.PI,color:d});for(let Yt=0;Yt<10;Yt++){const Xt=u+(Yt/9-.5)*ot*.94;Ut(i,.09,.27,.13,Xt,v+.14,ht,C),Ei(i,[Xt,v+.08,ht-R*1.2],[Xt,Gt+.18,ht-R*.15],.028,C)}tt.push({x0:b,x1:y,z0:Math.min(R>0?l:c,q(R,0)),z1:Math.max(R>0?l:c,q(R,0))})}const it=h.left,X=Math.min(it-p(.85),b-p(.12)),gt=m(-3.25),St=m(10.6),yt=St-gt,It=(gt+St)/2,zt=m(-.75),Ft=Math.min(1.32,yt*.113),Nt=Math.min(2.51,o*.83),nt=o*1.29,lt=nt-.29,Tt=Ft*2+Math.min(.85,yt*.067),wt=zt-Tt/2,Rt=zt+Tt/2,Wt=q(-1,0),Qt=q(1,0),frontConcrete=Se(new qt(f).multiplyScalar(.79),.94),frontBlue=Se(new qt(d).multiplyScalar(.58),.72),N=[[Wt,0],[gt,0],[gt,v+.21],[Math.min(gt-m(2),q(-1,v)-m(.16)),v+.21]],ct=[[St,0],[Qt,0],[Math.max(St+m(1.8),q(1,v-o*.82)+m(.16)),v-o*.82],[St,v-o*.82]];frontConcrete.map=M.map;to(t,"Muro lateral de concreto junto a la entrada",X,it+.1,N,frontConcrete),to(t,"Volumen inclinado a la derecha de la entrada",X,it+.1,ct,frontConcrete),tt.push({x0:X,x1:it,z0:Wt,z1:gt},{x0:X,x1:it,z0:St,z1:Qt});const rt=new pe;rt.name="Entrada principal · plaza lateral",rt.position.set(it,0,zt),rt.rotation.y=-Math.PI/2,i.add(rt);const Y=new pe;Y.name="Puerta principal de vidrio de dos hojas",rt.add(Y);const st=[];for(const R of[-1,1]){const j=new pe;j.name=R<0?"Hoja izquierda":"Hoja derecha",j.position.x=R*Ft,Y.add(j),st.push(j);const ft=-R*(Ft-.027)/2,Et=Ft-.035;Ut(j,Et-.075,Nt-.11,.043,ft,Nt/2,0,W,!1);for(const ot of[-1,1])Ut(j,.047,Nt,.071,ft+ot*Et/2,Nt/2,0,U,!1);for(const ot of[.035,Nt-.025])Ut(j,Et,.054,.071,ft,ot,0,U,!1);Ut(j,Et-.087,.29,.015,ft,1.08,.027,$,!1);const ht=-R*(Ft-.16);Ei(j,[ht,.93,.075],[ht,1.3,.075],.018,U);for(const ot of[.96,1.27])Ut(j,.028,.025,.063,ht,ot,.05,U,!1)}function _t(R){st[0].rotation.y=R?-Math.PI*.49:0,st[1].rotation.y=R?Math.PI*.49:0}const dt=Tt/2-Ft;for(const R of[-1,1])Ut(Y,dt-.035,Nt,.049,R*(Ft+dt/2),Nt/2,0,W,!1),Ut(Y,.063,lt,.094,R*Tt/2,lt/2,0,U,!1),Ut(Y,.061,Nt,.097,R*(Ft+.04),Nt/2,0,U,!1);const xt=lt-Nt;Ut(Y,Tt,xt,.06,0,Nt+xt/2,0,W,!1);for(let R=1;R<4;R++)Ut(Y,.052,xt,.1,-Tt/2+Tt*R/4,Nt+xt/2,.01,U,!1);for(let R=0;R<=3;R++)Ut(Y,Tt,.055,.1,0,Nt+xt*R/3,.01,U,!1);const Ot=Math.min(.53,xt*.29);Ut(Y,2*Ft,Ot,.075,0,Nt+Ot/2+.09,.058,O),eo(Y,{width:2*Ft-.045,height:Ot-.03,x:0,y:Nt+Ot/2+.09,z:.099,color:d});const K=Rt+.045,T=St-K,x=K+T*.53,_=Math.min(.75,T*.13),w=nt-.22,L=w*.56,P=new pe;P.name="Muro azul y directorio de escuelas",i.add(P),Ut(P,.23,w,x-_/2-K,it-.12,w/2,(K+x-_/2)/2,frontBlue),Ut(P,.23,w,St-x-_/2,it-.12,w/2,(St+x+_/2)/2,frontBlue),Ut(P,.23,L,_,it-.12,L/2,x,frontBlue),Ut(P,.09,w-L,_,it+.02,(L+w)/2,x,C),Ut(P,.28,w,wt-gt,it-.04,w/2,(wt+gt)/2,M);const B=(x-_/2-K)*.91;eo(P,{width:B,height:w*.69,x:it-.242,y:w*.6,z:K+B*.54,rotation:-Math.PI/2,lines:["› Escuela de Tecnologías","  de la Información","› Escuela de Confecciones","› Centro de Tecnologías"]});const G=it-X,k=new pe;k.name="Vuelos, barandas y paños azules del lateral",t.add(k);const at=[nt,o*1.72,o*3.52,o*4.48];for(const R of at){if(R>=v-.55)continue;if(R===nt||R>o*2.5){Ut(k,G+.12,.30,yt,X+(G-.12)/2,R,It,frontConcrete),Ut(k,G+.12,.055,yt,X+(G-.12)/2,R-.18,It,E);continue}Ut(k,G+.12,.45,yt,X+(G-.12)/2,R,It,M),Ut(k,G+.12,.06,yt,X+(G-.12)/2,R-.255,It,E),Ut(k,.31,.55,yt,X+.08,R+.49,It,M);const j=X+.08;for(const ft of[R+.84,R+1.05])Ei(k,[j,ft,gt+.12],[j,ft,St-.12],.024,U);for(let ft=0;ft<=8;ft++){const Et=gt+.12+(yt-.24)*ft/8;Ei(k,[j,R+.75,Et],[j,R+1.08,Et],.027,U)}}const Z=o*1.72+.39,et=Math.min(v-.55,o*3.52-.33);if(et>Z){const R=Math.min(.7,yt*.064),j=(yt-R)/2;for(const ft of[-1,1])Ut(k,.3,et-Z,j,it-.22,(et+Z)/2,It+ft*(R+j)/2,frontBlue);Ut(k,.09,et-Z,R,it+.03,(et+Z)/2,It,C)}Ut(k,.24,v-et,yt,it+.06,(v+et)/2,It,M);for(const R of[o*4.02,o*4.94]){if(R>=v-.65)continue;const j=10,ft=yt/j;for(let Et=0;Et<j;Et++){const ht=gt+(Et+.5)*ft;Ut(k,.085,1.02,ft-.032,it-.25,R,ht,z[Et%z.length],!1),Ut(k,.12,1.06,.035,it-.29,R,ht+ft/2,U,!1)}}const pt=Math.min(3.4,o*.9),ut=v-pt/2+.12;Ut(t,G+.48,pt,yt-.11,X+(G-.48)/2,ut,It,E);for(let R=1;R<13;R++)Ut(t,.018,pt-.07,.022,X-.49,ut,gt+yt*R/13,D,!1);(function addReferenceFacade(group, walls, put, rod, mat, sx, sz, H, lh, west, entry, left, right, rear, fore, rearProfile, frontProfile, cement, metal, light) {
+function F0(i=1,t=1,floor=1){const e=[];for(const n of roomsForFloorV13(floor).filter(s=>s.pcs)){const s=(n.x0+n.x1)/2,r=(n.z0+n.z1)/2;for(const o of[-1.35,1.05])for(const a of(floor===0?[-1.6,1.6]:[-1.25,1.25]))e.push({x:(s+a)*i,z:(r+o)*t,room:n.id})}return e}const Se=(i,t=.77,e=0)=>new ds({color:i,roughness:t,metalness:e});function Ut(i,t,e,n,s,r,o,a,l=!0){const c=new jt(new Qn(Math.max(.005,t),Math.max(.005,e),Math.max(.005,n)),a);return c.position.set(s,r,o),c.castShadow=l,c.receiveShadow=!0,i.add(c),c}function Ei(i,t,e,n,s){const r=new F(...t),o=new F(...e),a=o.clone().sub(r),l=new jt(new xn(n*.87,n,a.length(),10),s);return l.position.copy(r).add(o).multiplyScalar(.5),l.quaternion.setFromUnitVectors(new F(0,1,0),a.normalize()),l.castShadow=!0,i.add(l),l}function to(i,t,e,n,s,r){const o=new Rl;s.forEach(([c,h],f)=>f?o.lineTo(-c,h):o.moveTo(-c,h)),o.closePath();const a=new ua(o,{depth:n-e,bevelEnabled:!1});a.rotateY(Math.PI/2),a.translate(e,0,0);const l=new jt(a,r);return l.name=t,l.castShadow=l.receiveShadow=!0,i.add(l),l}function Jc(i,t,e,n){i.save(),i.translate(t,e),i.scale(n,n),i.fillStyle="#fff";const s=[[-.38,.193],[-.49,0],[-.234,-.428],[.255,-.428],[.345,-.255],[-.166,-.255],[-.276,-.069],[-.172,.117],[.097,.117],[.117,.08],[.083,.041],[-.131,.034],[-.186,-.069],[-.124,-.179],[.393,-.179],[.503,.021],[.262,.441],[-.241,.441],[-.334,.276],[.186,.276],[.29,.076],[.179,-.103],[-.069,-.103],[-.097,-.069],[-.076,-.028],[.138,-.028],[.207,.08],[.145,.193]];i.beginPath(),s.forEach(([r,o],a)=>a?i.lineTo(r,o):i.moveTo(r,o)),i.closePath(),i.fill(),i.restore()}function p0(){const i=document.createElement("canvas");i.width=i.height=128;const t=i.getContext("2d");t.fillStyle="#f0efec",t.fillRect(0,0,128,128);let e=812;const n=()=>(e=Math.imul(e,1664525)+1013904223>>>0,e/4294967296);for(let r=0;r<2100;r++)t.fillStyle=r%3===0?"#ffffff60":"#60564c23",t.fillRect(n()*128,n()*128,1+n()*2,1+n()*2);const s=new os(i);return s.colorSpace=we,s.wrapS=s.wrapT=Qi,s.repeat.set(3,3),s}function eo(i,{width:t,height:e,x:n,y:s,z:r,rotation:o=0,color:a,lines:l=[]}){const c=document.createElement("canvas");c.width=1600,c.height=Math.min(1600,Math.max(140,Math.round(1600*e/t)));const h=c.getContext("2d"),f=c.width,d=c.height;if(a&&(h.fillStyle=a,h.fillRect(0,0,f,d)),h.textBaseline="middle",l.length){const g=d*.135;Jc(h,f*.14,d*.16,g),h.fillStyle="white",h.font=`800 ${g}px Arial`,h.textAlign="left",h.fillText("SENATI",f*.23,d*.16,f*.68),h.font=`600 ${d*.087}px Arial`,l.forEach((u,b)=>h.fillText(u,f*.095,d*(.35+.109*b),f*.83))}else Jc(h,f*.25,d*.5,d*.7),h.fillStyle="white",h.font=`900 ${d*.92}px Arial`,h.textAlign="center",h.fillText("SENATI",f*.56,d*.51,f*.61);const p=new os(c);p.colorSpace=we;const m=new fs({map:p,transparent:!a,depthWrite:!!a}),v=new jt(new Dn(t,e),m);return v.position.set(n,s,r),v.rotation.y=o,i.add(v),v}function m0({shell:i,envelope:t,structure:e,roof:n,width:s,depth:r,levelHeight:o,levels:a,front:l,back:c,walkBounds:h,facadeColor:f,signColor:d}){const p=R=>R*s/56,m=R=>R*r/38,v=o*a,g=s*(27.8/34),u=p(1.15),b=u-g/2,y=u+g/2,M=Se(f,.91),I=Se(new qt(f).lerp(new qt("#d5d0c7"),.3),.87);M.map=I.map=p0();const C=Se("#242c2e",.94),D=Se("#a8aba9",.56,.25),U=Se("#d4d9da",.4,.38),E=Se("#e5e7e7",.74),S=Se(d,.65),O=Se(new qt(d).multiplyScalar(.64),.7),z=["#2d434d","#455860","#5b727b","#27333a"].map(R=>Se(R,.29,.13)),W=new Fl({color:"#90aeb9",roughness:.18,metalness:.04,transparent:!0,opacity:.49,depthWrite:!1,side:Ge}),$=new ds({color:"#dce3e6",roughness:.57,transparent:!0,opacity:.79}),tt=[],q=(R,j)=>(R>0?l:c)+R*m(.14+1.15*(1-j/v));Ut(t,g,.48,r-2.4,u,-.15,0,I);for(const R of[1,-1]){const j=new pe;j.name=R>0?"Fachada larga del jardín frontal":"Fachada larga del pasaje de talleres",i.add(j);const ft=15,Et=g/ft;for(let Yt=0;Yt<a;Yt++){const Xt=Yt*o,Me=Xt+o*.18,le=Xt+o*.575,be=o*.39,Ae=Xt+o*.9,Ue=q(R,le)-R*.12;Ut(j,g,o*.36,.38,u,Me,q(R,Me),I),Ut(j,g,o*.44+.04,.18,u,Xt+o*.58,Ue-R*.1,C,!1),Ut(j,g,o*.2,.35,u,Ae,q(R,Ae),M);for(let tn=0;tn<ft;tn++){const Un=b+Et*(tn+.5),ti=z[(Yt*3+tn*7+(R>0?0:2))%z.length];Ut(j,Et-.085,be-.075,.055,Un,le,Ue+R*.035,ti,!1),Ut(j,.045,be,.11,Un+Et/2-.025,le,Ue+R*.08,D,!1),Ut(j,Et-.04,.055,.11,Un,le+be*.26,Ue+R*.08,D,!1),(tn+Yt)%3===0&&Ut(j,.038,be*.74,.085,Un,le-be*.11,Ue+R*.075,D,!1)}for(const tn of[le-be/2,le+be/2])Ut(j,g,.075,.23,u,tn,Ue+R*.06,D,!1)}for(let Yt=0;Yt<=5;Yt++){const Xt=b+g*Yt/5,Me=q(R,0)+R*.36,le=q(R,v)+R*.24,be=[Me-.48,Me+.48],Ae=[le-.25,le+.25];to(e,"Contrafuerte de concreto inclinado",Xt-p(.38),Xt+p(.38),[[be[0],0],[be[1],0],[Ae[1],v+.1],[Ae[0],v+.1]],M)}for(const[Yt,Xt]of[[1,1],[4,2],[8,1],[12,3]]){if(Xt>=a)continue;const Me=b+Et*(Yt+.33),le=o*(Xt+.55),be=q(R,le)+R*.29;Ut(j,.88,.49,.35,Me,le,be,E);const Ae=new jt(new xn(.17,.17,.024,14),C);Ae.rotation.x=Math.PI/2,Ae.position.set(Me-.13,le,be+R*.184),j.add(Ae);for(let Ue=0;Ue<4;Ue++)Ut(j,.19,.018,.026,Me+.22,le-.12+.08*Ue,be+R*.184,D,!1)}const ht=q(R,v)+R*.13,ot=g*.97,Lt=Math.min(4.25,o*1.1),Gt=v+Lt/2+.17;Ut(i,ot,Lt,.28,u,Gt,ht,S),eo(i,{width:ot-.16,height:Lt-.14,x:u,y:Gt,z:ht+R*.151,rotation:R>0?0:Math.PI,color:d});for(let Yt=0;Yt<10;Yt++){const Xt=u+(Yt/9-.5)*ot*.94;Ut(i,.09,.27,.13,Xt,v+.14,ht,C),Ei(i,[Xt,v+.08,ht-R*1.2],[Xt,Gt+.18,ht-R*.15],.028,C)}tt.push({x0:b,x1:y,z0:Math.min(R>0?l:c,q(R,0)),z1:Math.max(R>0?l:c,q(R,0))})}const it=h.left,X=Math.min(it-p(.85),b-p(.12)),gt=m(-3.25),St=m(10.6),yt=St-gt,It=(gt+St)/2,zt=m(-.75),Ft=Math.min(1.32,yt*.113),Nt=Math.min(2.51,o*.83),nt=o*1.29,lt=nt-.29,Tt=Ft*2+Math.min(.85,yt*.067),wt=zt-Tt/2,Rt=zt+Tt/2,Wt=q(-1,0),Qt=q(1,0),frontConcrete=Se(new qt(f).multiplyScalar(.79),.94),frontBlue=Se(new qt(d).multiplyScalar(.58),.72),N=[[Wt,0],[gt,0],[gt,v+.21],[Math.min(gt-m(2),q(-1,v)-m(.16)),v+.21]],ct=[[St,0],[Qt,0],[Math.max(St+m(1.8),q(1,v-o*.82)+m(.16)),v-o*.82],[St,v-o*.82]];frontConcrete.map=M.map;to(t,"Muro lateral de concreto junto a la entrada",X,it+.1,N,frontConcrete),to(t,"Volumen inclinado a la derecha de la entrada",X,it+.1,ct,frontConcrete),tt.push({x0:X,x1:it,z0:Wt,z1:gt},{x0:X,x1:it,z0:St,z1:Qt});const rt=new pe;rt.name="Entrada principal · plaza lateral",rt.position.set(it,0,zt),rt.rotation.y=-Math.PI/2,i.add(rt);const Y=new pe;Y.name="Puerta principal de vidrio de dos hojas",rt.add(Y);const st=[];for(const R of[-1,1]){const j=new pe;j.name=R<0?"Hoja izquierda":"Hoja derecha",j.position.x=R*Ft,Y.add(j),st.push(j);const ft=-R*(Ft-.027)/2,Et=Ft-.035;Ut(j,Et-.075,Nt-.11,.043,ft,Nt/2,0,W,!1);for(const ot of[-1,1])Ut(j,.047,Nt,.071,ft+ot*Et/2,Nt/2,0,U,!1);for(const ot of[.035,Nt-.025])Ut(j,Et,.054,.071,ft,ot,0,U,!1);Ut(j,Et-.087,.29,.015,ft,1.08,.027,$,!1);const ht=-R*(Ft-.16);Ei(j,[ht,.93,.075],[ht,1.3,.075],.018,U);for(const ot of[.96,1.27])Ut(j,.028,.025,.063,ht,ot,.05,U,!1)}function _t(R){st[0].rotation.y=R?-Math.PI*.49:0,st[1].rotation.y=R?Math.PI*.49:0}const dt=Tt/2-Ft;for(const R of[-1,1])Ut(Y,dt-.035,Nt,.049,R*(Ft+dt/2),Nt/2,0,W,!1),Ut(Y,.063,lt,.094,R*Tt/2,lt/2,0,U,!1),Ut(Y,.061,Nt,.097,R*(Ft+.04),Nt/2,0,U,!1);const xt=lt-Nt;Ut(Y,Tt,xt,.06,0,Nt+xt/2,0,W,!1);for(let R=1;R<4;R++)Ut(Y,.052,xt,.1,-Tt/2+Tt*R/4,Nt+xt/2,.01,U,!1);for(let R=0;R<=3;R++)Ut(Y,Tt,.055,.1,0,Nt+xt*R/3,.01,U,!1);const Ot=Math.min(.53,xt*.29);Ut(Y,2*Ft,Ot,.075,0,Nt+Ot/2+.09,.058,O),eo(Y,{width:2*Ft-.045,height:Ot-.03,x:0,y:Nt+Ot/2+.09,z:.099,color:d});const K=Rt+.045,T=St-K,x=K+T*.53,_=Math.min(.75,T*.13),w=nt-.22,L=w*.56,P=new pe;P.name="Muro azul y directorio de escuelas",i.add(P),Ut(P,.23,w,x-_/2-K,it-.12,w/2,(K+x-_/2)/2,frontBlue),Ut(P,.23,w,St-x-_/2,it-.12,w/2,(St+x+_/2)/2,frontBlue),Ut(P,.23,L,_,it-.12,L/2,x,frontBlue),Ut(P,.09,w-L,_,it+.02,(L+w)/2,x,C),Ut(P,.28,w,wt-gt,it-.04,w/2,(wt+gt)/2,M);const B=(x-_/2-K)*.91;eo(P,{width:B,height:w*.69,x:it-.242,y:w*.6,z:K+B*.54,rotation:-Math.PI/2,lines:["› Escuela de Tecnologías","  de la Información","› Escuela de Confecciones","› Centro de Tecnologías"]});const G=it-X,k=new pe;k.name="Vuelos, barandas y paños azules del lateral",t.add(k);const at=[nt,o*1.72,o*3.52,o*4.48];for(const R of at){if(R>=v-.55)continue;if(R===nt||R>o*2.5){Ut(k,G+.12,.30,yt,X+(G-.12)/2,R,It,frontConcrete),Ut(k,G+.12,.055,yt,X+(G-.12)/2,R-.18,It,E);continue}Ut(k,G+.12,.45,yt,X+(G-.12)/2,R,It,M),Ut(k,G+.12,.06,yt,X+(G-.12)/2,R-.255,It,E),Ut(k,.31,.55,yt,X+.08,R+.49,It,M);const j=X+.08;for(const ft of[R+.84,R+1.05])Ei(k,[j,ft,gt+.12],[j,ft,St-.12],.024,U);for(let ft=0;ft<=8;ft++){const Et=gt+.12+(yt-.24)*ft/8;Ei(k,[j,R+.75,Et],[j,R+1.08,Et],.027,U)}}const Z=o*1.72+.39,et=Math.min(v-.55,o*3.52-.33);if(et>Z){const R=Math.min(.7,yt*.064),j=(yt-R)/2;for(const ft of[-1,1])Ut(k,.3,et-Z,j,it-.22,(et+Z)/2,It+ft*(R+j)/2,frontBlue);Ut(k,.09,et-Z,R,it+.03,(et+Z)/2,It,C)}Ut(k,.24,v-et,yt,it+.06,(v+et)/2,It,M);for(const R of[o*4.02,o*4.94]){if(R>=v-.65)continue;const j=10,ft=yt/j;for(let Et=0;Et<j;Et++){const ht=gt+(Et+.5)*ft;Ut(k,.085,1.02,ft-.032,it-.25,R,ht,z[Et%z.length],!1),Ut(k,.12,1.06,.035,it-.29,R,ht+ft/2,U,!1)}}const pt=Math.min(3.4,o*.9),ut=v-pt/2+.12;(function addReferenceFacade(group, walls, put, rod, mat, panel, mark, sx, sz, H, lh, west, entry, left, right, rear, fore, rearProfile, frontProfile, cement, metal, light, brandColor) {
+    // Envolvente arquitectónica basada en la fotografía de la Dirección Nacional.
+    // El acceso, los núcleos, las plantas, los límites y las colisiones no se trasladan.
     const detail = new group.constructor();
-    detail.name = 'Fachada de la plaza · referencia fotográfica';
+    detail.name = 'Fachada SENATI · volúmenes de la referencia';
     walls.add(detail);
-    const joint = mat('#71665d',.97);
-    const steel = mat('#717b83',.57,.38);
-    // Juntas horizontales visibles sobre los paños trapezoidales de concreto.
-    for (const profile of [rearProfile,frontProfile]) {
-      const leftSide = profile===rearProfile;
-      const low = leftSide?profile[0][0]:profile[1][0];
-      const high = leftSide?profile[3][0]:profile[2][0];
-      const edge = leftSide?left:right;
-      const top = profile[2][1];
-      for(let yy=lh*.45;yy<top-.18;yy+=lh*.43) {
-        const slope = low+(high-low)*yy/top;
-        const span = Math.abs(edge-slope);
-        if(span>.10) put(detail,.014,.025,span-.08,west-.009,yy,(edge+slope)/2,joint,false);
+    const blue = mat(brandColor,.48,.12);
+    const blueShade = mat('#173d72',.53,.12);
+    const ivory = mat('#f4f4ef',.72);
+    const stone = mat('#aaa89e',.92);
+    const glass = mat('#263640',.24,.23);
+    const frame = mat('#42484a',.56,.28);
+    const joint = mat('#89877e',.94);
+    const span = right-left;
+    const center = (left+right)/2;
+    const recess = entry-west;
+    const face = west-.48;
+    const capH = Math.min(3.4,lh*.9);
+    const capY = H-capH/2+.12;
+    const slotH = capH*.43;
+    const slotY = capY-.07;
+    const slotW = span*.86;
+    const band = (capH-slotH)/2;
+    // Cuerpo blanco volado: marco macizo y huecos verticales con profundidad real.
+    put(detail,recess+.48,band,span-.11,west+(recess-.48)/2,capY+capH/2-band/2,center,ivory);
+    put(detail,recess+.48,band,span-.11,west+(recess-.48)/2,capY-capH/2+band/2,center,ivory);
+    const edgeW = (span-.11-slotW)/2;
+    for(const s of [-1,1]) {
+      put(detail,recess+.48,slotH,edgeW,west+(recess-.48)/2,capY,center+s*(slotW+edgeW)/2,ivory);
+    }
+    put(detail,.10,slotH,slotW,west-.15,capY,center,glass,false);
+    const count=10;
+    for(let i=0;i<=count;i++) {
+      const zz=center-slotW/2+slotW*i/count;
+      put(detail,.36,slotH,.16,west-.28,capY,zz,ivory);
+    }
+    // Torre azul vertical del lado izquierdo del volumen blanco.
+    const towerW=sz(2.8),towerZ=left-towerW*.53,towerH=H+lh*.37;
+    put(detail,.32,towerH,towerW,west-.04,towerH/2,towerZ,blue);
+    put(detail,.12,towerH,sz(.16),west-.22,towerH/2,towerZ+towerW/2-sz(.08),blueShade,false);
+    for(let y=lh;y<towerH-.2;y+=lh)
+      put(detail,.012,.025,towerW-.03,west-.207,y,towerZ,blueShade,false);
+    // Ala blanca estrecha y ventanas oscuras apiladas, al costado de la torre.
+    const whiteZ=towerZ-towerW/2-sz(1.15),whiteW=sz(2.30);
+    put(detail,.12,H,whiteW,west-.064,H/2,whiteZ,ivory);
+    for(let y=lh*.53;y<H-.45;y+=lh) {
+      put(detail,.045,lh*.39,whiteW*.58,west-.148,y,whiteZ,glass,false);
+      put(detail,.09,.055,whiteW*.64,west-.16,y-lh*.21,whiteZ,frame,false);
+    }
+    // Paño de concreto del lado derecho, con marca vertical como en la foto.
+    const wingTop=frontProfile[2][1];
+    const wingOuter=frontProfile[2][0];
+    const wingWidth=Math.min(fore,wingOuter)-right;
+    const logoWidth=Math.min(sz(5.3),wingWidth*.90);
+    const logoZ=right+wingWidth*.49;
+    const logoY=Math.min(H*.56,wingTop-lh*1.20);
+    if(logoWidth>sz(1.2) && logoY>lh*1.5) {
+      const plaqueH=Math.min(lh*1.65,logoWidth*1.10);
+      put(detail,.10,plaqueH+.25,logoWidth+.10,west-.055,logoY,logoZ,stone);
+      const sign=panel(detail,{width:logoWidth,height:plaqueH,x:west-.125,y:logoY,z:logoZ,rotation:-Math.PI/2});
+      const canvas=sign.material.map.image,ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+      ctx.clearRect(0,0,w,h);
+      mark(ctx,w*.5,h*.33,Math.min(w*.67,h*.62));
+      ctx.fillStyle='#ffffff';ctx.font='900 '+Math.min(h*.23,w*.21)+'px Arial';
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SENATI',w*.5,h*.78,w*.94);
+      sign.material.map.needsUpdate=true;
+      sign.name='Emblema y nombre SENATI de la fachada';
+    }
+    // Juntas discretas en los dos paños de concreto, siguiendo su inclinación.
+    for(const profile of [rearProfile,frontProfile]) {
+      const isRear=profile===rearProfile;
+      const low=isRear?profile[0][0]:profile[1][0];
+      const high=isRear?profile[3][0]:profile[2][0];
+      const edge=isRear?left:right,top=profile[2][1];
+      for(let yy=lh*.47;yy<top-.18;yy+=lh*.50) {
+        const slope=low+(high-low)*yy/top,run=Math.abs(edge-slope);
+        if(run>.20)put(detail,.012,.025,run-.10,west-.008,yy,(edge+slope)/2,joint,false);
       }
     }
-    // Torre vertical a la derecha del cuerpo blanco: no invade el vano ni los interiores.
-    const coreW=sz(1.30),coreH=H+lh*.52;
-    put(detail,sx(1.48),coreH,coreW,west+sx(.76),coreH/2,right+coreW/2,cement);
-    // Vuelos escalonados a la izquierda del vacío central.
-    const levels=[lh*1.92,lh*2.52,lh*3.12,lh*3.82];
-    levels.forEach((yy,index)=>{
-      if(yy>H-.8)return;
-      const run=Math.max(sx(.12),Math.min(sx(2.1-index*.24),entry-west-.04));
-      put(detail,run,.24,sz(1.08),entry-run/2,yy,left+sz(.54),cement);
-      put(detail,run,.065,sz(1.08),entry-run/2,yy-.16,left+sz(.54),light,false);
-    });
-    // Marcos de los dos letreros superiores vistos de canto desde la plaza.
-    for(const [zz,rise] of [[rear+sz(2.6),lh*1.16],[fore-sz(2.4),lh*.96]]) {
-      const a=[west+sx(.35),H+.18,zz], b=[west+sx(5.9),H+.18,zz], c=[west+sx(5.9),H+rise,zz];
-      rod(detail,a,b,.055,steel);rod(detail,b,c,.055,steel);rod(detail,c,a,.055,steel);
-      for(let i=1;i<5;i++){
-        const k=i/5,xx=a[0]+(b[0]-a[0])*k;
-        rod(detail,[xx,a[1],zz],[xx,a[1]+(c[1]-a[1])*k,zz],.023,steel);
-      }
+    // Acceso acristalado existente: remate azul elevado, sin invadir el vano peatonal.
+    const canopyY=lh*1.29;
+    const canopyZ=sz(-.75);
+    const canopyW=Math.min(span*.53,sz(6.8));
+    put(detail,recess+.36,.34,canopyW,west+(recess-.36)/2,canopyY,canopyZ,blue);
+    put(detail,.12,.075,canopyW,west-.40,canopyY-.20,canopyZ,ivory,false);
+    // Letrero superior azul continuo con el lema de la referencia.
+    const crownW=Math.max(span,fore-rear-sz(3.0));
+    const crownZ=(fore+rear)/2;
+    const crownH=Math.min(4.15,lh*1.06);
+    const crownY=H+crownH/2+.12;
+    put(detail,.32,crownH,crownW,west+.24,crownY,crownZ,blue);
+    const crown=panel(detail,{width:crownW-.10,height:crownH-.08,x:west+.065,y:crownY,z:crownZ,rotation:-Math.PI/2,color:brandColor});
+    const c=crown.material.map.image,ctx=c.getContext('2d'),w=c.width,h=c.height;
+    ctx.fillStyle=brandColor;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='italic 700 '+Math.round(h*.32)+'px Arial';
+    ctx.fillText('El futuro está',w*.5,h*.30,w*.82);
+    ctx.fillText('en nuestras manos',w*.5,h*.70,w*.88);
+    crown.material.map.needsUpdate=true;crown.name='Lema institucional · coronación azul';
+    for(let i=0;i<8;i++){
+      const zz=crownZ-crownW/2+crownW*(i+.5)/8;
+      rod(detail,[west+.18,H+.35,zz],[west-.75,H+1.05,zz],.025,frame);
+      put(detail,.24,.10,.19,west-.75,H+1.07,zz,metal,false);
     }
-    // Pequeñas luminarias sobre la coronación frontal.
-    for(let i=0;i<5;i++){
-      const zz=left+(right-left)*(i+.5)/5;
-      rod(detail,[west+.12,H+.25,zz],[west+.12,H+.72,zz],.022,metal);
-      put(detail,.23,.12,.18,west+.05,H+.75,zz,metal,false);
-    }
-  })(i,t,Ut,Ei,Se,p,m,v,o,X,it,gt,St,Wt,Qt,N,ct,frontConcrete,U,E);Ut(t,.43,v,l-c,y+.11,v/2,(l+c)/2,M),Ut(t,1.21,v,2.65,y+.67,v/2,l-1.2,O);for(let R=1;R<a;R++){const j=o*(R+.39);Ut(i,.096,.83,2.2,y+1.3,j,l-1.2,z[R%4],!1),Ut(i,.28,.23,2.64,y+1.26,j+.59,l-1.2,E)}const mt=it-.06,Pt=y+1.35;return Ut(n,Pt-mt,.45,l-c+.35,(mt+Pt)/2,v+.15,(l+c)/2,I),{entry:{side:"left",x:it,z:zt,halfWidth:Ft,frontZ:l,approach:{x:X-p(6.6),z:zt,yaw:-Math.PI/2}},entranceLayout:{westX:X,recessStart:gt,recessEnd:St,blueStart:K,doorX:it,doorZ:zt,halfWidth:Ft},rightBoundary:y+1.3,obstacles:tt,setDoorOpen:_t}}function $c({shell:i,envelope:t,roof:e,interior:n,mode:s="exterior",roofVisible:r=!1}){for(const o of[i,t])o.traverse(a=>{a.isMesh&&a.userData.originalMaterial&&(a.material=s==="transparente"?a.userData.ghostMaterial:a.userData.originalMaterial)});i.visible=s!=="estructura",t.visible=s!=="estructura",n.visible=s!=="exterior",e.visible=!!r&&s!=="estructura"}function scaleGroundV13(plan,X,Z){
+  })(i,t,Ut,Ei,Se,eo,Jc,p,m,v,o,X,it,gt,St,Wt,Qt,N,ct,frontConcrete,U,E,d);Ut(t,.43,v,l-c,y+.11,v/2,(l+c)/2,M),Ut(t,1.21,v,2.65,y+.67,v/2,l-1.2,O);for(let R=1;R<a;R++){const j=o*(R+.39);Ut(i,.096,.83,2.2,y+1.3,j,l-1.2,z[R%4],!1),Ut(i,.28,.23,2.64,y+1.26,j+.59,l-1.2,E)}const mt=it-.06,Pt=y+1.35;return Ut(n,Pt-mt,.45,l-c+.35,(mt+Pt)/2,v+.15,(l+c)/2,I),{entry:{side:"left",x:it,z:zt,halfWidth:Ft,frontZ:l,approach:{x:X-p(6.6),z:zt,yaw:-Math.PI/2}},entranceLayout:{westX:X,recessStart:gt,recessEnd:St,blueStart:K,doorX:it,doorZ:zt,halfWidth:Ft},rightBoundary:y+1.3,obstacles:tt,setDoorOpen:_t}}function $c({shell:i,envelope:t,roof:e,interior:n,mode:s="exterior",roofVisible:r=!1}){for(const o of[i,t])o.traverse(a=>{a.isMesh&&a.userData.originalMaterial&&(a.material=s==="transparente"?a.userData.ghostMaterial:a.userData.originalMaterial)});i.visible=s!=="estructura",t.visible=s!=="estructura",n.visible=s!=="exterior",e.visible=!!r&&s!=="estructura"}function scaleGroundV13(plan,X,Z){
  const room=r=>({...r,x0:X(r.x0),x1:X(r.x1),z0:Z(r.z0),z1:Z(r.z1)});
  const core=r=>({...r,x:X(r.x),xMin:X(r.xMin),xMax:X(r.xMax),zTop:Z(r.zTop),zBottom:Z(r.zBottom),...(r.accessZ===undefined?{}:{z:Z(r.z),accessZ:Z(r.accessZ)})});
  return {rooms:plan.rooms.map(room),bathrooms:plan.bathrooms.map(room),walls:plan.walls.map(room),doors:plan.doors.map(d=>({...d,x:X(d.x),z:Z(d.z)})),stairs:plan.stairs.map(core),elevators:plan.elevators.map(core),skylight:room(plan.skylight),patio:room(plan.patio)};

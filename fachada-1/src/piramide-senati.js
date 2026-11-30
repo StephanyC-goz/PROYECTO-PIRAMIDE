@@ -335,56 +335,114 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
   }
   const cantileverHeight = Math.min(3.4,levelHeight*.9);
   const cantileverY = height-cantileverHeight/2+.12;
-  box(envelope,recessDepth+.48,cantileverHeight,westSpan-.11,westX+(recessDepth-.48)/2,cantileverY,westCenter,white);
-  for (let seam=1;seam<13;seam++) box(envelope,.018,cantileverHeight-.07,.022,westX-.49,cantileverY,recessStart+westSpan*seam/13,trim,false);
+  // El cuerpo blanco y sus huecos se construyen en el bloque de fachada fotográfica.
 
 
-  (function addReferenceFacade(group, walls, put, rod, mat, sx, sz, H, lh, west, entry, left, right, rear, fore, rearProfile, frontProfile, cement, metal, light) {
+  (function addReferenceFacade(group, walls, put, rod, mat, panel, mark, sx, sz, H, lh, west, entry, left, right, rear, fore, rearProfile, frontProfile, cement, metal, light, brandColor) {
+    // Envolvente arquitectónica basada en la fotografía de la Dirección Nacional.
+    // El acceso, los núcleos, las plantas, los límites y las colisiones no se trasladan.
     const detail = new group.constructor();
-    detail.name = 'Fachada de la plaza · referencia fotográfica';
+    detail.name = 'Fachada SENATI · volúmenes de la referencia';
     walls.add(detail);
-    const joint = mat('#71665d',.97);
-    const steel = mat('#717b83',.57,.38);
-    // Juntas horizontales visibles sobre los paños trapezoidales de concreto.
-    for (const profile of [rearProfile,frontProfile]) {
-      const leftSide = profile===rearProfile;
-      const low = leftSide?profile[0][0]:profile[1][0];
-      const high = leftSide?profile[3][0]:profile[2][0];
-      const edge = leftSide?left:right;
-      const top = profile[2][1];
-      for(let yy=lh*.45;yy<top-.18;yy+=lh*.43) {
-        const slope = low+(high-low)*yy/top;
-        const span = Math.abs(edge-slope);
-        if(span>.10) put(detail,.014,.025,span-.08,west-.009,yy,(edge+slope)/2,joint,false);
+    const blue = mat(brandColor,.48,.12);
+    const blueShade = mat('#173d72',.53,.12);
+    const ivory = mat('#f4f4ef',.72);
+    const stone = mat('#aaa89e',.92);
+    const glass = mat('#263640',.24,.23);
+    const frame = mat('#42484a',.56,.28);
+    const joint = mat('#89877e',.94);
+    const span = right-left;
+    const center = (left+right)/2;
+    const recess = entry-west;
+    const face = west-.48;
+    const capH = Math.min(3.4,lh*.9);
+    const capY = H-capH/2+.12;
+    const slotH = capH*.43;
+    const slotY = capY-.07;
+    const slotW = span*.86;
+    const band = (capH-slotH)/2;
+    // Cuerpo blanco volado: marco macizo y huecos verticales con profundidad real.
+    put(detail,recess+.48,band,span-.11,west+(recess-.48)/2,capY+capH/2-band/2,center,ivory);
+    put(detail,recess+.48,band,span-.11,west+(recess-.48)/2,capY-capH/2+band/2,center,ivory);
+    const edgeW = (span-.11-slotW)/2;
+    for(const s of [-1,1]) {
+      put(detail,recess+.48,slotH,edgeW,west+(recess-.48)/2,capY,center+s*(slotW+edgeW)/2,ivory);
+    }
+    put(detail,.10,slotH,slotW,west-.15,capY,center,glass,false);
+    const count=10;
+    for(let i=0;i<=count;i++) {
+      const zz=center-slotW/2+slotW*i/count;
+      put(detail,.36,slotH,.16,west-.28,capY,zz,ivory);
+    }
+    // Torre azul vertical del lado izquierdo del volumen blanco.
+    const towerW=sz(2.8),towerZ=left-towerW*.53,towerH=H+lh*.37;
+    put(detail,.32,towerH,towerW,west-.04,towerH/2,towerZ,blue);
+    put(detail,.12,towerH,sz(.16),west-.22,towerH/2,towerZ+towerW/2-sz(.08),blueShade,false);
+    for(let y=lh;y<towerH-.2;y+=lh)
+      put(detail,.012,.025,towerW-.03,west-.207,y,towerZ,blueShade,false);
+    // Ala blanca estrecha y ventanas oscuras apiladas, al costado de la torre.
+    const whiteZ=towerZ-towerW/2-sz(1.15),whiteW=sz(2.30);
+    put(detail,.12,H,whiteW,west-.064,H/2,whiteZ,ivory);
+    for(let y=lh*.53;y<H-.45;y+=lh) {
+      put(detail,.045,lh*.39,whiteW*.58,west-.148,y,whiteZ,glass,false);
+      put(detail,.09,.055,whiteW*.64,west-.16,y-lh*.21,whiteZ,frame,false);
+    }
+    // Paño de concreto del lado derecho, con marca vertical como en la foto.
+    const wingTop=frontProfile[2][1];
+    const wingOuter=frontProfile[2][0];
+    const wingWidth=Math.min(fore,wingOuter)-right;
+    const logoWidth=Math.min(sz(5.3),wingWidth*.90);
+    const logoZ=right+wingWidth*.49;
+    const logoY=Math.min(H*.56,wingTop-lh*1.20);
+    if(logoWidth>sz(1.2) && logoY>lh*1.5) {
+      const plaqueH=Math.min(lh*1.65,logoWidth*1.10);
+      put(detail,.10,plaqueH+.25,logoWidth+.10,west-.055,logoY,logoZ,stone);
+      const sign=panel(detail,{width:logoWidth,height:plaqueH,x:west-.125,y:logoY,z:logoZ,rotation:-Math.PI/2});
+      const canvas=sign.material.map.image,ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+      ctx.clearRect(0,0,w,h);
+      mark(ctx,w*.5,h*.33,Math.min(w*.67,h*.62));
+      ctx.fillStyle='#ffffff';ctx.font='900 '+Math.min(h*.23,w*.21)+'px Arial';
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SENATI',w*.5,h*.78,w*.94);
+      sign.material.map.needsUpdate=true;
+      sign.name='Emblema y nombre SENATI de la fachada';
+    }
+    // Juntas discretas en los dos paños de concreto, siguiendo su inclinación.
+    for(const profile of [rearProfile,frontProfile]) {
+      const isRear=profile===rearProfile;
+      const low=isRear?profile[0][0]:profile[1][0];
+      const high=isRear?profile[3][0]:profile[2][0];
+      const edge=isRear?left:right,top=profile[2][1];
+      for(let yy=lh*.47;yy<top-.18;yy+=lh*.50) {
+        const slope=low+(high-low)*yy/top,run=Math.abs(edge-slope);
+        if(run>.20)put(detail,.012,.025,run-.10,west-.008,yy,(edge+slope)/2,joint,false);
       }
     }
-    // Torre vertical a la derecha del cuerpo blanco: no invade el vano ni los interiores.
-    const coreW=sz(1.30),coreH=H+lh*.52;
-    put(detail,sx(1.48),coreH,coreW,west+sx(.76),coreH/2,right+coreW/2,cement);
-    // Vuelos escalonados a la izquierda del vacío central.
-    const levels=[lh*1.92,lh*2.52,lh*3.12,lh*3.82];
-    levels.forEach((yy,index)=>{
-      if(yy>H-.8)return;
-      const run=Math.max(sx(.12),Math.min(sx(2.1-index*.24),entry-west-.04));
-      put(detail,run,.24,sz(1.08),entry-run/2,yy,left+sz(.54),cement);
-      put(detail,run,.065,sz(1.08),entry-run/2,yy-.16,left+sz(.54),light,false);
-    });
-    // Marcos de los dos letreros superiores vistos de canto desde la plaza.
-    for(const [zz,rise] of [[rear+sz(2.6),lh*1.16],[fore-sz(2.4),lh*.96]]) {
-      const a=[west+sx(.35),H+.18,zz], b=[west+sx(5.9),H+.18,zz], c=[west+sx(5.9),H+rise,zz];
-      rod(detail,a,b,.055,steel);rod(detail,b,c,.055,steel);rod(detail,c,a,.055,steel);
-      for(let i=1;i<5;i++){
-        const k=i/5,xx=a[0]+(b[0]-a[0])*k;
-        rod(detail,[xx,a[1],zz],[xx,a[1]+(c[1]-a[1])*k,zz],.023,steel);
-      }
+    // Acceso acristalado existente: remate azul elevado, sin invadir el vano peatonal.
+    const canopyY=lh*1.29;
+    const canopyZ=sz(-.75);
+    const canopyW=Math.min(span*.53,sz(6.8));
+    put(detail,recess+.36,.34,canopyW,west+(recess-.36)/2,canopyY,canopyZ,blue);
+    put(detail,.12,.075,canopyW,west-.40,canopyY-.20,canopyZ,ivory,false);
+    // Letrero superior azul continuo con el lema de la referencia.
+    const crownW=Math.max(span,fore-rear-sz(3.0));
+    const crownZ=(fore+rear)/2;
+    const crownH=Math.min(4.15,lh*1.06);
+    const crownY=H+crownH/2+.12;
+    put(detail,.32,crownH,crownW,west+.24,crownY,crownZ,blue);
+    const crown=panel(detail,{width:crownW-.10,height:crownH-.08,x:west+.065,y:crownY,z:crownZ,rotation:-Math.PI/2,color:brandColor});
+    const c=crown.material.map.image,ctx=c.getContext('2d'),w=c.width,h=c.height;
+    ctx.fillStyle=brandColor;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='italic 700 '+Math.round(h*.32)+'px Arial';
+    ctx.fillText('El futuro está',w*.5,h*.30,w*.82);
+    ctx.fillText('en nuestras manos',w*.5,h*.70,w*.88);
+    crown.material.map.needsUpdate=true;crown.name='Lema institucional · coronación azul';
+    for(let i=0;i<8;i++){
+      const zz=crownZ-crownW/2+crownW*(i+.5)/8;
+      rod(detail,[west+.18,H+.35,zz],[west-.75,H+1.05,zz],.025,frame);
+      put(detail,.24,.10,.19,west-.75,H+1.07,zz,metal,false);
     }
-    // Pequeñas luminarias sobre la coronación frontal.
-    for(let i=0;i<5;i++){
-      const zz=left+(right-left)*(i+.5)/5;
-      rod(detail,[west+.12,H+.25,zz],[west+.12,H+.72,zz],.022,metal);
-      put(detail,.23,.12,.18,west+.05,H+.75,zz,metal,false);
-    }
-  })(shell,envelope,box,beam,standard,X,Z,height,levelHeight,westX,entryX,recessStart,recessEnd,wallBack,wallFront,rearWing,frontWing,frontConcrete,aluminum,white);
+  })(shell,envelope,box,beam,standard,signPanel,drawSenatiMark,X,Z,height,levelHeight,westX,entryX,recessStart,recessEnd,wallBack,wallFront,rearWing,frontWing,frontConcrete,aluminum,white,signColor);
 
   // El extremo opuesto conserva el remate azul vertical y las ventanas estrechas.
   box(envelope,.43,height,front-back,mainRight+.11,height/2,(front+back)/2,concrete);
