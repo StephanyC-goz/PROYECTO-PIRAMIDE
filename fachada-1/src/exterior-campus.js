@@ -77,17 +77,17 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   }
   function texture(kind){
     const c=document.createElement('canvas');c.width=c.height=256;const t=c.getContext('2d');
-    t.fillStyle=kind==='brick'?'#8d9290':kind==='grass'?'#6f9245':kind==='tile'?'#bcbeb9':'#b5b4ad';t.fillRect(0,0,256,256);
+    t.fillStyle=kind==='asphalt'?'#26292c':kind==='brick'?'#8d9290':kind==='grass'?'#6f9245':kind==='tile'?'#bcbeb9':'#b5b4ad';t.fillRect(0,0,256,256);
     // Semilla fija: el mismo entorno en cada carga.
     let seed=78;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     for(let i=0;i<2400;i++){const a=rand();t.fillStyle=`rgba(${a>.5?'255,255,230':'40,48,30'},.09)`;t.fillRect(rand()*256,rand()*256,1+rand()*3,1+rand()*3);}
     t.strokeStyle=kind==='brick'?'#616a68':'#92948e';t.lineWidth=1;
     if(kind==='brick'){for(let y=-32;y<288;y+=32)for(let x=-64;x<288;x+=64){t.strokeRect(x+(y%64?32:0),y,64,32);}}
     else if(kind==='tile'){for(let i=0;i<4;i++)t.strokeRect(i*64,0,64,256);}
-    else if(kind!=='grass'){t.strokeRect(0,0,256,256);}
+    else if(kind!=='grass'&&kind!=='asphalt'){t.strokeRect(0,0,256,256);}
     const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return tx;
   }
-  const textures={brick:texture('brick'),concrete:texture('concrete'),grass:texture('grass'),tile:texture('tile')};
+  const textures={asphalt:texture('asphalt'),brick:texture('brick'),concrete:texture('concrete'),grass:texture('grass'),tile:texture('tile')};
   const surfaceMaterials=new Map();
   function surface(name,x,z,w,d,y=0,kind='concrete'){
     x=X(x);z=Z(z);w=X(w);d=Z(d);
@@ -101,6 +101,10 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }
     // Separación subcentimétrica para evitar parpadeo en cruces de pavimentos.
     const o=box(root,w,.12,d,x,y-.06+(surfaces.length+1)*.00015,z,surfaceMaterials.get(key));o.name=name;
+    if(y>-1.1){
+      // Relleno macizo hasta el terreno: sin huecos por debajo de las plataformas.
+      const top=y-.10,skirt=box(root,w-.02,top+1.31,d-.02,x,(top-1.31)/2,z,M.concrete);skirt.name='Relleno · '+name;
+    }
     surfaces.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y});return o;
   }
   function board(g,text,w,h,x,y,z,color='#1251cb',rotation=0){
@@ -173,7 +177,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }}return g;
   }
   function agave(x,z,y=0){const g=group('Agave',X(x),y,Z(z));for(let i=0;i<9;i++){const a=i*2.4;const o=new THREE.Mesh(new THREE.ConeGeometry(.11,.85,4),M.leaf);o.position.set(Math.cos(a)*.22,.32,Math.sin(a)*.22);o.rotation.set(Math.cos(a)*.5,0,Math.sin(a)*.5);g.add(o);}}
-  function bench(x,z,rot=0){const g=group('Banca de granito oscuro',X(x),0,Z(z));g.rotation.y=rot;box(g,3.3,.16,.72,0,.47,0,M.black,true);for(const xx of [-1.2,1.2])box(g,.24,.4,.62,xx,.2,0,M.stone);}
+  function bench(x,z,rot=0,y=0){const g=group('Banca de granito oscuro',X(x),y,Z(z));g.rotation.y=rot;box(g,3.3,.16,.72,0,.47,0,M.black,true);for(const xx of [-1.2,1.2])box(g,.24,.4,.62,xx,.2,0,M.stone);}
   function pole(x,z,double=false){const g=group(double?'Farola doble':'Poste rojo con luminaria',X(x),-1.15,Z(z));box(g,.30,.30,.30,0,.15,0,M.red);beam(g,[0,0,0],[0,6,0],.065,double?M.steel:M.red);for(const s of double?[-1,1]:[1]){beam(g,[0,5.5,0],[s*.95,6.2,0],.045);box(g,.43,.09,.22,s*1.0,6.2,0,M.white);}}
   function cone(x,z,y=-1.15){const g=group('Cono naranja',X(x),y,Z(z));box(g,.45,.045,.45,0,.025,0,M.orange);const o=new THREE.Mesh(new THREE.ConeGeometry(.19,.67,10),M.orange);o.position.y=.36;g.add(o);const r=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,.11,10),M.white);r.position.y=.40;g.add(r);}
   function fence(name,x,z,len,rot=0,gate=false){const g=group(name,X(x),0,Z(z));g.rotation.y=rot;for(let xx=-len/2;xx<=len/2;xx+=gate?.20:.35)box(g,.035,2.45,.035,xx,1.23,0,M.black);for(const yy of [.2,1.2,2.4])box(g,len,.055,.065,0,yy,0,M.black);for(const xx of [-len/2,len/2])box(g,.12,2.65,.12,xx,1.32,0,M.black);if(gate)rail(g,[-len/2,0,0],[len/2,0,0]);}
@@ -186,9 +190,9 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   }
   // Viales a una cota inferior; todas las plataformas junto al edificio llegan a Y=0.
   surface('Suelo general',4,0,144,112,-1.30);
-  surface('Calle del inicio y retorno',0,27,91,9,-1.15);
-  surface('Pasaje entre talleres y pirámide',1,-25.2,92,6,-1.15);
-  surface('Estacionamiento del extremo 6',49,0,27,69,-1.15);
+  surface('Calle del inicio y retorno',0,27,91,9,-1.15,'asphalt');
+  surface('Pasaje entre talleres y pirámide',1,-25.2,92,6,-1.15,'asphalt');
+  surface('Estacionamiento del extremo 6',49,0,27,69,-1.15,'asphalt');
   const plazaRight=entrance ? entrance.westX/sx : -29;
   surface('Plaza de las zonas de seguridad 3 y 4',(plazaRight-49)/2,0,plazaRight+49,46,0);
   surface('Vereda frontal adoquinada',0,21,59,4,0,'brick');
@@ -197,11 +201,13 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   surface('Jardín exterior del tramo 7',24,34,21,7,-1.0,'grass');
   surface('Vereda exterior del tramo 7',27,29.2,24,2.6,-.96,'brick');
   // Bordillos y franjas amarillas de la calle.
-  for(const z of [22.4,31.6])box(root,X(87),.18,.16,0,-1.08,Z(z),M.yellow);
-  for(const z of [-28.2,-22.2])box(root,X(89),.16,.14,0,-1.08,Z(z),M.yellow);
+  box(root,X(87),.18,.16,0,-1.08,Z(31.6),M.yellow);
+  // Franja junto a la vereda: continua y por delante del muro azul.
+  box(root,X(72.3),.18,.16,X(7.35),-1.08,Z(23.16),M.yellow);
+  for(const z of [-28.2,-22.55])box(root,X(89),.16,.14,0,-1.08,Z(z),M.yellow);
   const entry=group('Acceso 2 · muro azul y escalinata');
   const stairsX = -34.4;
-  box(entry, X(26), 1.25, .25, X(-13.5), -.57, Z(22.5), M.blue, true);
+  box(entry, X(56), 1.25, .14, X(1.5), -.57, Z(22.96), M.blue, true);
   stairs('Escalinata amarilla del inicio', stairsX, 24.8, X(5.8), Z(3.6), -1.15, 0, 0, true);
   for (let i = 0; i < 8; i++) {
     box(root, X(.45), .012, Z(4.8), X(stairsX + i * .75 - 2.625), -1.135, Z(29), M.white);
@@ -230,7 +236,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     board(g,'SENATI\nEscuela de Tecnologías\nde la Información',1.6,3.2,X(-28.25),2,Z(z),'#147faa',-Math.PI/2);
   }
   if(entrance){
-    const {westX,recessStart,recessEnd,blueStart,doorX,doorZ,halfWidth}=entrance;
+    const {westX,blueX,recessStart,recessEnd,blueStart,doorX,doorZ,halfWidth}=entrance;
     const atriumStart=X(-31.8);
     const atriumDepth=doorX-atriumStart;
     surface('Atrio de concreto de la entrada', (atriumStart+doorX)/(2*sx),(recessStart+recessEnd)/(2*sz),
@@ -239,22 +245,29 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     surface('Losetas grises bajo el pórtico',(doorX-tilesLength/2)/sx,doorZ/sz,
       tilesLength/sx,(2*halfWidth+.36)/sz,0,'tile');
 
-    const posters=group('Carteles de la entrada lateral');
-    board(posters,'SENATI\nTECNOLOGÍAS\nDE LA INFORMACIÓN',1.24,2.40,westX-.025,1.48,recessStart-Z(1.0),'#137ab7',-Math.PI/2);
-    board(posters,'SENATI\nPROGRAMAS MODULARES\nDE CAPACITACIÓN',1.15,2.36,westX+X(.90),1.48,recessStart+.024,'#20a0bd');
-
     const threshold=group('Borde amarillo y rejilla frente al acceso');
     box(threshold,.065,.016,Z(2.55),doorX-X(2.5),.016,doorZ,M.yellow);
     const grilleX=westX-X(1.6);
     box(threshold,.58,.018,2*halfWidth+.17,grilleX,.014,doorZ,M.stone);
     for(let stripe=0;stripe<9;stripe++)box(threshold,.021,.008,2*halfWidth+.11,grilleX-.25+stripe*.062,.026,doorZ,M.black);
 
-    const plantX=(doorX-X(1.2))/sx;
+    // Vereda sobresalida con borde amarillo. El paso central a la puerta queda a nivel (rampa).
+    const rise=.18,curbX=westX-X(2.6),pathLeft=doorZ-halfWidth-.55,pathRight=blueStart-.05;
+    const walkway=(name,x0,x1,z0,z1)=>surface(name,(x0+x1)/(2*sx),(z0+z1)/(2*sz),(x1-x0)/sx,(z1-z0)/sz,rise,'concrete');
+    walkway('Vereda elevada izquierda',curbX,westX,-Z(19),pathLeft);
+    walkway('Vereda elevada derecha',curbX,westX,pathRight,Z(19));
+    walkway('Vereda elevada bajo el pórtico',westX,blueX,pathRight,recessEnd);
+    for(const [z0,z1] of [[-Z(19),pathLeft],[pathRight,Z(19)]]){
+      box(root,.18,rise+.012,z1-z0,curbX+.07,(rise+.012)/2,(z0+z1)/2,M.yellow);
+    }
+    for(const z of [pathLeft,pathRight])box(root,westX-curbX,.02,.12,(westX+curbX)/2,rise+.008,z,M.yellow);
+    // Palmera, agave y bancas donde se sientan los estudiantes, sobre la vereda.
+    const plantX=(blueX-X(.75))/sx;
     const plantZ=(blueStart+(recessEnd-blueStart)*.57)/sz;
-    planter(plantX,plantZ,1.25,2.3);
-    tree(plantX,plantZ,0,true,false,2.68);
-    agave(plantX-.25,plantZ+.72);
-    bench((westX-X(.95))/sx,(blueStart+(recessEnd-blueStart)*.66)/sz,Math.PI/2);
+    planter(plantX,plantZ,1.1,2.3,rise);
+    tree(plantX,plantZ,rise,true,false,2.68);
+    agave(plantX-.2,plantZ+.72,rise);
+    for(const k of [.34,.82])bench((westX-X(.75))/sx,(blueStart+(recessEnd-blueStart)*k)/sz,Math.PI/2,rise);
   }
   // Caseta técnica y cafetería observadas frente a la plaza.
   const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));box(cafe,5,3.5,10,0,1.75,0,M.white,true);box(cafe,5.3,.24,10.4,0,3.6,0,M.blue);box(cafe,.04,2.2,5.8,2.51,1.6,0,M.glass);board(cafe,'SENATI · CAFETERÍA',7,1.05,2.55,3,0,'#174b96',Math.PI/2);
@@ -277,11 +290,11 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   for(const x of [-37,-5,31]){vehicle(x,-26.2,'#e5e7df',Math.PI/2,true);cone(x-3,-23.4);cone(x+3,-23.4);}
   fence('Vallado móvil naranja',-40,-25,4,Math.PI/2);for(const x of [-41,-40,-39,-38])cone(x,-25);
   // Jardines que recorren ambos lados largos del edificio.
-  planter(0,-20,53,3.5,0);
-  planter(0,19,50,2.4,0,true);
-  for(const x of [-22,-12,0,12,23]){tree(x,-20,0,x===-22||x===12,x===0);if(x!==0)tree(x,19,0,x===12);}
-  for(const x of [-19,-9,1,11,21])agave(x,-20,0);
-  const fire=group('Gabinete rojo e hidrante',X(17),-1.15,Z(-22.15));box(fire,.7,1.45,.28,0,1.0,0,M.red,true);board(fire,'EXTINTOR\nINCENDIOS',.52,.7,0,1.25,.15,'#a72d26');for(const xx of [-.26,.26])box(fire,.05,.35,.06,xx,.18,0,M.red);
+  // Sin jardineras junto a las caras largas: la base inclinada del edificio ocupa esa franja.
+  // Las palmeras, árboles y agaves pasan a un jardín al otro lado de la calle.
+  planter(-9,34.2,40,3.4,-1.0);
+  for(const x of [-26,-19,-12,-5,2,9]){tree(x,34.2,-1,x===-26||x===-12||x===2,x===-5);agave(x+3.2,34.2,-.95);}
+  const fire=group('Gabinete rojo e hidrante',X(17),-1.15,Z(-28.1));box(fire,.7,1.45,.28,0,1.0,0,M.red,true);board(fire,'EXTINTOR\nINCENDIOS',.52,.7,0,1.25,.15,'#a72d26');for(const xx of [-.26,.26])box(fire,.05,.35,.06,xx,.18,0,M.red);
   beam(root,[X(24),0,Z(-18.8)],[X(24),3,Z(-18.8)],.075,M.red);beam(root,[X(24),.4,Z(-18.8)],[X(25),.4,Z(-18.8)],.075,M.red);
   // Canaletas y tapas de registro a lo largo de los viales.
   for(const z of [-28.1,23]){box(root,X(82),.02,.2,0,-1.132,Z(z),M.black);for(let x=-40;x<=40;x+=1)box(root,.05,.025,.23,X(x),-1.12,Z(z),M.steel);}
@@ -309,7 +322,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   for(let i=0;i<13;i++){const bag=new THREE.Mesh(leafGeo,M.bag);bag.scale.set(.35+(i%3)*.05,.32,.30);bag.position.set(X(15+i*1.38),-.65,Z(32.4+(i%2)*2.7));gardening.add(bag);const tie=new THREE.Mesh(new THREE.ConeGeometry(.10,.15,5),M.bag);tie.position.copy(bag.position).add(new THREE.Vector3(0,.35,0));gardening.add(tie);}
   const cart=group('Carretilla de jardinería',X(17),-1.05,Z(29));box(cart,1.3,.15,.85,0,.35,0,M.trunk);for(const xx of [-.5,.5]){beam(cart,[xx,.1,0],[xx,1.0,-.7],.028,M.black);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.08,10),M.black);wheel.rotation.z=Math.PI/2;wheel.position.set(xx,.16,.3);cart.add(wheel);}for(let i=0;i<3;i++)box(cart,.25,.4,.25,-.4+i*.38,.64,0,[M.red,M.yellow,M.green][i]);
   // Equipamiento menor en ambos frentes.
-  for(const x of [-25,-7,15,31]){pole(x,23);pole(x,-22.2);}pole(42,-20,true);pole(-44,22,true);
+  for(const x of [-25,-7,15,31]){pole(x,23);pole(x,-28);}pole(42,-20,true);pole(-44,22,true);
   for(const z of [-14,12]){const g=group('Papelera exterior',X(-32),0,Z(z));box(g,.48,.82,.48,0,.41,0,M.black);}
   const sign=group('Señal de salida y punto de reunión',X(37),-1.15,Z(-25));beam(sign,[0,0,0],[0,3,0],.045);board(sign,'SALIDA →',1.8,.65,0,2.6,0,'#28734f');
   // Edificios colindantes vistos al fondo, sin añadir interiores ajenos al encargo.

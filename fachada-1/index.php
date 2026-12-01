@@ -172,7 +172,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
             <option value="estructura">Plantas y soportes esquemáticos</option>
           </select>
         </label>
-        <div class="color-grid"><label>Hormigón<input id="pyramid-facade-color" type="color" value="#afa59b"></label><label>Cartel<input id="pyramid-sign-color" type="color" value="#1251cb"></label></div>
+        <div class="color-grid"><label>Hormigón<input id="pyramid-facade-color" type="color" value="#988e83"></label><label>Cartel<input id="pyramid-sign-color" type="color" value="#1251cb"></label></div>
         <p class="pyramid-warning">Recreación educativa basada en fotografías. Las losas, alturas y distribución interior son orientativas y no representan el plano estructural real.</p>
         <div class="pyramid-reference-grid">
           <a href="./referencias/senati_frontal.jpg" target="_blank" rel="noopener"><img src="./referencias/senati_frontal.jpg" alt="Fotografía fachada frontal" loading="lazy">Frente</a>

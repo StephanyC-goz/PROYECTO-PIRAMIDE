@@ -87,8 +87,8 @@ assert(Math.abs((EV52_DOORS[0].x - EV52_ROOMS[0].x0) - (EV52_ROOMS[0].x1-EV52_RO
 assert(m.elevator.depth>2 && m.elevator.depth<3);
 assert(m.staircase.length>7 && m.staircase.length<8);
 
-assert.equal(EV52_GROUND.rooms.filter(r=>r.kind==='classroom').length,7);
-assert.equal(EV52_GROUND.rooms.filter(r=>r.kind==='auditorium').length,1);
-assert.equal(EV52_GROUND.rooms.filter(r=>r.kind==='lab').length,1);
-assert.equal(ev52DeskPositions(1,1,0).length,32);
+assert.deepEqual(EV52_GROUND.rooms.map(r=>r.label),['Salón 211','Salón 210'],'El desvío izquierdo lleva a los salones 211 y 210');
+assert.equal(EV52_GROUND.bathrooms.length,2,'SS. HH. de hombres y de mujeres');
+assert(EV52_GROUND.corridor.x1-EV52_GROUND.corridor.x0>=10,'Pasillo de entrada de al menos 10 m');
+assert.equal(ev52DeskPositions(1,1,0).length,8);
 assert.equal(ev52DeskPositions(1,1,1).length,40);

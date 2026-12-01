@@ -4,6 +4,7 @@
  * NO representa planos arquitectónicos ni estructuras certificadas.
  * Las medidas están elegidas para una maqueta de demostración.
  */
+import {buildAtrio} from './senati-atrio.js';
 import * as THREE from 'three';
 import { buildCampusExterior } from './exterior-campus.js';
 import {createPolishedFloorTexture} from './calidad-grafica.js';
@@ -136,8 +137,11 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
 
   // Los ventanales de ambos lados largos se apoyan en franjas de concreto.
   // La envolvente retrocede en altura y los apoyos siguen esa inclinación.
-  const outerFace = (side,y) => (side>0?front:back) + side*Z(.14+1.15*(1-y/height));
-  box(envelope,facadeWidth,.48,depth-2.4,centerX,-.15,0,spandrel);
+  const LEAN = Z(4.2);
+  const outerFace = (side,y) => (side>0?front:back) + side*(Z(.14)+LEAN*(1-y/height));
+  const tiltAngle = Math.atan(LEAN/height);
+  const tilt = (mesh,side) => { mesh.rotation.x = -side*tiltAngle; return mesh; };
+  box(envelope,facadeWidth,.48,depth-2.4,centerX,-.18,0,spandrel); // queda bajo el piso interior
   for (const side of [1,-1]) {
     const wallSide = new THREE.Group();
     wallSide.name = side>0?'Fachada larga del jardín frontal':'Fachada larga del pasaje de talleres';
@@ -151,20 +155,24 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
       const windowHeight = levelHeight*.39;
       const upperBandY = base + levelHeight*.90;
       const windowZ = outerFace(side,windowY) - side*.12;
-      box(wallSide,facadeWidth,levelHeight*.36,.38,centerX,lowerBandY,outerFace(side,lowerBandY),spandrel);
-      box(wallSide,facadeWidth,levelHeight*.44+.04,.18,centerX,base+levelHeight*.58,windowZ-side*.10,shadow,false);
-      box(wallSide,facadeWidth,levelHeight*.20,.35,centerX,upperBandY,outerFace(side,upperBandY),concrete);
+      tilt(box(wallSide,facadeWidth,levelHeight*.36,.38,centerX,lowerBandY,outerFace(side,lowerBandY),spandrel),side);
+      tilt(box(wallSide,facadeWidth,levelHeight*.44+.04,.18,centerX,base+levelHeight*.58,windowZ-side*.10,shadow,false),side);
+      tilt(box(wallSide,facadeWidth,levelHeight*.20,.35,centerX,upperBandY,outerFace(side,upperBandY),concrete),side);
       for (let bay=0;bay<bays;bay++) {
         const x = mainLeft + bayWidth*(bay+.5);
         const glazing = windowTones[(floor*3+bay*7+(side>0?0:2))%windowTones.length];
-        box(wallSide,bayWidth-.085,windowHeight-.075,.055,x,windowY,windowZ+side*.035,glazing,false);
-        box(wallSide,.045,windowHeight,.11,x+bayWidth/2-.025,windowY,windowZ+side*.08,trim,false);
+        tilt(box(wallSide,bayWidth-.085,windowHeight-.075,.055,x,windowY,windowZ+side*.035,glazing,false),side);
+        tilt(box(wallSide,.045,windowHeight,.11,x+bayWidth/2-.025,windowY,windowZ+side*.08,trim,false),side);
         box(wallSide,bayWidth-.04,.055,.11,x,windowY+windowHeight*.26,windowZ+side*.08,trim,false);
         if ((bay+floor)%3===0) box(wallSide,.038,windowHeight*.74,.085,x,windowY-windowHeight*.11,windowZ+side*.075,trim,false);
       }
       for (const y of [windowY-windowHeight/2,windowY+windowHeight/2]) {
         box(wallSide,facadeWidth,.075,.23,centerX,y,windowZ+side*.06,trim,false);
       }
+    }
+    for (let bar=0;bar<=bays*6;bar++) {
+      const y = levelHeight*.575;
+      tilt(box(wallSide,.035,levelHeight*.42,.06,mainLeft+facadeWidth*bar/(bays*6),y,outerFace(side,y)+side*.09,shadow,false),side);
     }
     for (let rib=0;rib<=5;rib++) {
       const x = mainLeft + facadeWidth * rib / 5;
@@ -190,7 +198,7 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
     }
     const roofZ = outerFace(side,height)+side*.13;
     const signWidth = facadeWidth*.97;
-    const signHeight = Math.min(4.25,levelHeight*1.1);
+    const signHeight = Math.min(5.6,levelHeight*1.45);
     const signY = height+signHeight/2+.17;
     box(shell,signWidth,signHeight,.28,centerX,signY,roofZ,blue);
     signPanel(shell,{width:signWidth-.16,height:signHeight-.14,x:centerX,y:signY,z:roofZ+side*.151,
@@ -200,12 +208,21 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
       box(shell,.09,.27,.13,x,height+.14,roofZ,shadow);
       beam(shell,[x,height+.08,roofZ-side*1.2],[x,signY+.18,roofZ-side*.15],.028,shadow);
     }
-    obstacles.push({x0:mainLeft,x1:mainRight,z0:Math.min(side>0?front:back,outerFace(side,0)),z1:Math.max(side>0?front:back,outerFace(side,0))});
+    const truss = standard('#7d848a',.62,.3);
+    for (const x of [centerX-signWidth/2+.08,centerX+signWidth/2-.08]) {
+      const foot = roofZ-side*Z(3.6), face = roofZ-side*.16;
+      sideVolume(shell,'Armazón lateral del letrero',x-.05,x+.05,
+        [[foot,height+.2],[face,height+.2],[face,signY+signHeight/2]],truss);
+      for (const k of [.33,.66]) beam(shell,[x,height+.2,foot+(face-foot)*k],
+        [x,height+.2+(signHeight+.1)*k,foot+(face-foot)*k],.055,shadow);
+    }
+    const baseFace = outerFace(side,0)+side*.86;
+    obstacles.push({x0:mainLeft,x1:mainRight,z0:Math.min(side>0?front:back,baseFace),z1:Math.max(side>0?front:back,baseFace)});
   }
 
   // El extremo de la plaza tiene dos masas de concreto y un cuerpo central retirado.
   const entryX = walkBounds.left;
-  const westX = Math.min(entryX-X(.85),mainLeft-X(.12)); // Paños frontales unidos a los laterales, sin bloque saliente.
+  const westX = Math.min(entryX-X(4),mainLeft-X(.12)); // Los paños sobresalen: la puerta y el muro azul quedan hundidos.
   const recessStart = Z(-3.25);
   const recessEnd = Z(10.6);
   const westSpan = recessEnd-recessStart;
@@ -221,6 +238,7 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
   const wallBack = outerFace(-1,0),wallFront = outerFace(1,0);
   const frontConcrete = standard(new THREE.Color(facadeColor).multiplyScalar(.79),.94);
   frontConcrete.map = concrete.map;
+  frontConcrete.color.set(facadeColor).multiplyScalar(.92);
   const frontBlue = standard(new THREE.Color(signColor).multiplyScalar(.58),.72);
   const rearWing = [[wallBack,0],[recessStart,0],[recessStart,height+.21],[Math.min(recessStart-Z(2),outerFace(-1,height)-Z(.16)),height+.21]];
   const frontWing = [[recessEnd,0],[wallFront,0],[Math.max(recessEnd+Z(1.8),outerFace(1,height-levelHeight*.82)+Z(.16)),height-levelHeight*.82],[recessEnd,height-levelHeight*.82]];
@@ -254,10 +272,12 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
     beam(leaf,[handleX,.93,.075],[handleX,1.30,.075],.018,aluminum);
     for (const y of [.96,1.27]) box(leaf,.028,.025,.063,handleX,y,.05,aluminum,false);
   }
-  function setDoorOpen(open) {
-    leaves[0].rotation.y = open ? -Math.PI*.49 : 0;
-    leaves[1].rotation.y = open ? Math.PI*.49 : 0;
+  // Las puertas principales se mantienen siempre abiertas.
+  function setDoorOpen() {
+    leaves[0].rotation.y = -Math.PI*.49;
+    leaves[1].rotation.y = Math.PI*.49;
   }
+  setDoorOpen();
   const margin = glassWidth/2-halfWidth;
   for (const side of [-1,1]) {
     box(portal,margin-.035,doorHeight,.049,side*(halfWidth+margin/2),doorHeight/2,0,entryGlass,false);
@@ -270,7 +290,19 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
   for (let row=0;row<=3;row++) box(portal,glassWidth,.055,.10,0,doorHeight+transomHeight*row/3,.01,aluminum,false);
   const entrySignHeight = Math.min(.53,transomHeight*.29);
   box(portal,2*halfWidth,entrySignHeight,.075,0,doorHeight+entrySignHeight/2+.09,.058,darkBlue);
-  signPanel(portal,{width:2*halfWidth-.045,height:entrySignHeight-.03,x:0,y:doorHeight+entrySignHeight/2+.09,z:.099,color:signColor});
+  {
+    const w = 2*halfWidth-.045, h = entrySignHeight-.03;
+    const sign = signPanel(portal,{width:w,height:h,x:0,y:doorHeight+entrySignHeight/2+.09,z:.099,color:signColor});
+    const canvas = sign.material.map.image, ctx = canvas.getContext('2d'), cw = canvas.width, ch = cw*h/w;
+    ctx.save(); ctx.scale(1,canvas.height/ch);
+    ctx.fillStyle = signColor; ctx.fillRect(0,0,cw,ch);
+    drawSenatiMark(ctx,cw*.17,ch*.5,ch*.68);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `800 ${ch*.62}px Arial`;
+    ctx.fillText('SENATI',cw*.34,ch*.53,cw*.58);
+    ctx.restore();
+    sign.material.map.needsUpdate = true;
+  }
 
   const blueStart = glassEnd+.045;
   const blueSpan = recessEnd-blueStart;
@@ -281,39 +313,45 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
   const ground = new THREE.Group();
   ground.name = 'Muro azul y directorio de escuelas';
   shell.add(ground);
-  box(ground,.23,groundWallHeight,slitCenter-slitWidth/2-blueStart,entryX-.12,groundWallHeight/2,(blueStart+slitCenter-slitWidth/2)/2,frontBlue);
-  box(ground,.23,groundWallHeight,recessEnd-slitCenter-slitWidth/2,entryX-.12,groundWallHeight/2,(recessEnd+slitCenter+slitWidth/2)/2,frontBlue);
-  box(ground,.23,slitBottom,slitWidth,entryX-.12,slitBottom/2,slitCenter,frontBlue);
-  box(ground,.09,groundWallHeight-slitBottom,slitWidth,entryX+.02,(slitBottom+groundWallHeight)/2,slitCenter,shadow);
+  const blueX = entryX - Math.min(X(2.3), entryX-westX-1);
+  const blueDepth = entryX+.10-blueX, blueMid = blueX+blueDepth/2;
+  box(ground,blueDepth,groundWallHeight,slitCenter-slitWidth/2-blueStart,blueMid,groundWallHeight/2,(blueStart+slitCenter-slitWidth/2)/2,frontBlue);
+  box(ground,blueDepth,groundWallHeight,recessEnd-slitCenter-slitWidth/2,blueMid,groundWallHeight/2,(recessEnd+slitCenter+slitWidth/2)/2,frontBlue);
+  box(ground,blueDepth,slitBottom,slitWidth,blueMid,slitBottom/2,slitCenter,frontBlue);
+  box(ground,.09,groundWallHeight-slitBottom,slitWidth,blueX+.55,(slitBottom+groundWallHeight)/2,slitCenter,shadow);
+  obstacles.push({x0:blueX,x1:entryX,z0:blueStart,z1:recessEnd});
   box(ground,.28,groundWallHeight,glassStart-recessStart,entryX-.04,groundWallHeight/2,(glassStart+recessStart)/2,concrete);
   const directoryWidth = (slitCenter-slitWidth/2-blueStart)*.91;
-  signPanel(ground,{width:directoryWidth,height:groundWallHeight*.69,x:entryX-.242,
+  signPanel(ground,{width:directoryWidth,height:groundWallHeight*.69,x:blueX-.014,
     y:groundWallHeight*.60,z:blueStart+directoryWidth*.54,rotation:-Math.PI/2,
-    lines:['› Escuela de Tecnologías','  de la Información','› Escuela de Confecciones','› Centro de Tecnologías']});
+    lines:['› Escuela de Tecnologías','  de la Información','› Escuela de Confecciones','› Centro de Idiomas']});
 
   const recessDepth = entryX-westX;
   const balcony = new THREE.Group();
   balcony.name = 'Vuelos, barandas y paños azules del lateral';
   envelope.add(balcony);
-  const ledgeY = [canopyY,levelHeight*1.72,levelHeight*3.52,levelHeight*4.48];
+  const ledgeY = [canopyY,levelHeight*1.72,levelHeight*3.52];
   for (const y of ledgeY) {
     if (y>=height-.55) continue;
-    if (y===canopyY || y>levelHeight*2.5) {
-      box(balcony,recessDepth+.12,.30,westSpan,westX+(recessDepth-.12)/2,y,westCenter,frontConcrete);
-      box(balcony,recessDepth+.12,.055,westSpan,westX+(recessDepth-.12)/2,y-.18,westCenter,white);
+    if (y===canopyY) continue;
+    if (y>levelHeight*2.5) {
+      const run = recessDepth-.9;
+      box(balcony,run,.30,westSpan,entryX+.1-run/2,y,westCenter,frontConcrete);
+      box(balcony,run,.055,westSpan,entryX+.1-run/2,y-.18,westCenter,white);
       continue;
     }
-    box(balcony,recessDepth+.12,.45,westSpan,westX+(recessDepth-.12)/2,y,westCenter,concrete);
-    box(balcony,recessDepth+.12,.06,westSpan,westX+(recessDepth-.12)/2,y-.255,westCenter,white);
-    box(balcony,.31,.55,westSpan,westX+.08,y+.49,westCenter,concrete);
-    const railingX = westX+.08;
-    for (const railY of [y+.84,y+1.05]) beam(balcony,[railingX,railY,recessStart+.12],[railingX,railY,recessEnd-.12],.024,aluminum);
-    for (let post=0;post<=8;post++) {
-      const z = recessStart+.12+(westSpan-.24)*post/8;
-      beam(balcony,[railingX,y+.75,z],[railingX,y+1.08,z],.027,aluminum);
+    // Banda maciza entre la planta baja y el balcón: sin huecos a la vista.
+    const bandBottom = canopyY-.22, bandTop = y-.20, frontX = westX+.30;
+    box(balcony,entryX+.10-frontX,bandTop-bandBottom,westSpan,(entryX+.10+frontX)/2,(bandTop+bandBottom)/2,westCenter,concrete);
+    box(balcony,entryX+.10-frontX,.07,westSpan,(entryX+.10+frontX)/2,bandBottom-.03,westCenter,white);
+    const railingX = frontX+.08;
+    for (const railY of [bandTop+.32,bandTop+.55]) beam(balcony,[railingX,railY,recessStart+.12],[railingX,railY,recessEnd-.12],.024,aluminum);
+    for (let post=0;post<=16;post++) {
+      const z = recessStart+.12+(westSpan-.24)*post/16;
+      beam(balcony,[railingX,bandTop,z],[railingX,bandTop+.58,z],.027,aluminum);
     }
   }
-  const upperPanelBottom = levelHeight*1.72+.39;
+  const upperPanelBottom = levelHeight*1.72-.20;
   const upperPanelTop = Math.min(height-.55,levelHeight*3.52-.33);
   if (upperPanelTop>upperPanelBottom) {
     const middleGap = Math.min(.70,westSpan*.064);
@@ -323,71 +361,107 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
     box(balcony,.09,upperPanelTop-upperPanelBottom,middleGap,entryX+.03,(upperPanelTop+upperPanelBottom)/2,westCenter,shadow);
   }
   box(balcony,.24,height-upperPanelTop,westSpan,entryX+.06,(height+upperPanelTop)/2,westCenter,concrete);
-  for (const y of [levelHeight*4.02,levelHeight*4.94]) {
+  // Dos franjas corridas de ventanas con marcos blancos bajo el volumen volado.
+  for (const y of [levelHeight*3.98,levelHeight*4.62]) {
     if (y>=height-.65) continue;
-    const count = 10;
-    const paneWidth = westSpan/count;
+    const count = 12, paneWidth = westSpan/count, paneHeight = levelHeight*.30;
     for (let i=0;i<count;i++) {
       const z = recessStart+(i+.5)*paneWidth;
-      box(balcony, .085,1.02,paneWidth-.032,entryX-.25,y,z,windowTones[i%windowTones.length],false);
-      box(balcony, .12,1.06,.035,entryX-.29,y,z+paneWidth/2,aluminum,false);
+      box(balcony,.085,paneHeight,paneWidth-.05,entryX-.25,y,z,windowTones[i%windowTones.length],false);
+      box(balcony,.12,paneHeight,.055,entryX-.29,y,z+paneWidth/2,white,false);
     }
+    for (const edge of [-1,1]) box(balcony,.14,.08,westSpan,entryX-.30,y+edge*paneHeight/2,westCenter,white,false);
   }
-  const cantileverHeight = Math.min(3.4,levelHeight*.9);
-  const cantileverY = height-cantileverHeight/2+.12;
-  box(envelope,recessDepth+.48,cantileverHeight,westSpan-.11,westX+(recessDepth-.48)/2,cantileverY,westCenter,white);
-  for (let seam=1;seam<13;seam++) box(envelope,.018,cantileverHeight-.07,.022,westX-.49,cantileverY,recessStart+westSpan*seam/13,trim,false);
-
-
-  (function addReferenceFacade(group, walls, put, rod, mat, sx, sz, H, lh, west, entry, left, right, rear, fore, rearProfile, frontProfile, cement, metal, light) {
-    const detail = new group.constructor();
-    detail.name = 'Fachada de la plaza · referencia fotográfica';
-    walls.add(detail);
-    const joint = mat('#71665d',.97);
-    const steel = mat('#717b83',.57,.38);
-    // Juntas horizontales visibles sobre los paños trapezoidales de concreto.
-    for (const profile of [rearProfile,frontProfile]) {
-      const leftSide = profile===rearProfile;
-      const low = leftSide?profile[0][0]:profile[1][0];
-      const high = leftSide?profile[3][0]:profile[2][0];
-      const edge = leftSide?left:right;
-      const top = profile[2][1];
-      for(let yy=lh*.45;yy<top-.18;yy+=lh*.43) {
-        const slope = low+(high-low)*yy/top;
-        const span = Math.abs(edge-slope);
-        if(span>.10) put(detail,.014,.025,span-.08,west-.009,yy,(edge+slope)/2,joint,false);
+  addPlazaFacade();
+  function addPlazaFacade() {
+    const detail = new THREE.Group();
+    detail.name = 'Fachada SENATI · volúmenes de la referencia';
+    shell.add(detail);
+    const ribbed = standard('#d9dcda',.78);
+    const joint = standard('#b4b8b6',.85);
+    const recess = entryX-westX;
+    // Volumen blanco macizo en voladizo, con juntas verticales.
+    const capHeight = levelHeight*1.02, capY = height-capHeight/2+.40;
+    const capDepth = recess+1.35, capX = entryX-capDepth/2+.1;
+    box(detail,capDepth,capHeight,westSpan*.97,capX,capY,westCenter,ribbed);
+    for (let i=1;i<12;i++) box(detail,.025,capHeight-.12,.05,capX-capDepth/2-.012,capY,
+      westCenter+westSpan*.97*(i/12-.5),joint,false);
+    // Cierre retranqueado sobre el paño derecho, que es más bajo que el izquierdo.
+    const stepBase = height-levelHeight*.82;
+    sideVolume(detail,'Cierre superior del paño derecho',entryX+.9,entryX+1.25,
+      [[recessEnd,stepBase-.1],[outerFace(1,stepBase),stepBase-.1],[outerFace(1,height),height+.2],[recessEnd,height+.2]],concrete);
+    // Escalonado del lado izquierdo del vano: se angosta hacia arriba.
+    const steps = [[2.12,2.80,.55],[2.80,3.55,1.05],[3.55,4.35,1.50],[4.35,5.05,1.90]];
+    for (const [from,to,reach] of steps) {
+      const y0 = levelHeight*from, y1 = levelHeight*to, run = recess-.15;
+      box(detail,run,y1-y0,reach,entryX+.1-run/2,(y0+y1)/2,recessStart+reach/2,frontConcrete);
+      box(detail,run,.12,reach+.04,entryX+.1-run/2,y0-.04,recessStart+reach/2+.02,white);
+    }
+    // Torre de concreto que sobresale de la azotea, a la derecha del volumen blanco.
+    const towerWidth = Math.min(Z(3.5),westSpan*.27), towerHeight = height+levelHeight*.86;
+    const towerBack = entryX+.8, towerFront = westX-1.45;
+    const towerConcrete = frontConcrete.clone();
+    towerConcrete.color.multiplyScalar(1.08);
+    box(detail,towerBack-towerFront,towerHeight+1.35,towerWidth,(towerBack+towerFront)/2,(towerHeight-1.35)/2,
+      recessEnd+towerWidth/2-.12,towerConcrete);
+    obstacles.push({x0:towerFront,x1:westX,z0:recessEnd-.12,z1:recessEnd+towerWidth-.12});
+    // Luminarias sobre la azotea.
+    for (let i=0;i<6;i++) {
+      const z = recessStart-Z(2.6)+i*(westSpan+Z(1.6))/6;
+      beam(detail,[westX+.35,height,z],[westX+.35,height+1.55,z],.03,aluminum);
+      box(detail,.22,.24,.30,westX+.28,height+1.6,z,white);
+    }
+    // Banderola "Tecnologías de la Información" a la izquierda del acceso.
+    const bannerWidth = Math.min(Z(2.7),westSpan*.2), bannerHeight = levelHeight*1.18;
+    const standOff = .55;
+    const banner = (title,w,h,x,y,z,rotation,color) => {
+      const panel = signPanel(detail,{width:w,height:h,x,y,z,rotation,color});
+      const canvas = panel.material.map.image, ctx = canvas.getContext('2d'), cw = canvas.width;
+      const ch = cw*h/w; // Alto lógico: evita estirar el texto en paneles verticales.
+      ctx.save(); ctx.scale(1,canvas.height/ch);
+      ctx.fillStyle = color; ctx.fillRect(0,0,cw,ch);
+      drawSenatiMark(ctx,cw*.22,ch*.075,cw*.17);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.font = `800 ${cw*.14}px Arial`; ctx.fillText('SENATI',cw*.35,ch*.075,cw*.55);
+      ctx.textAlign = 'center'; ctx.font = `800 ${cw*.13}px Arial`;
+      title.forEach((line,i) => ctx.fillText(line,cw*.5,ch*(.18+.095*i),cw*.9));
+      ctx.fillStyle = '#35b8e8'; ctx.fillRect(cw*.08,ch*.43,cw*.84,ch*.012);
+      for (let i=0;i<7;i++) ctx.fillRect(cw*.12,ch*(.50+.06*i),cw*(.76-.07*(i%3)),ch*.009);
+      ctx.restore();
+      panel.material.map.needsUpdate = true;
+      panel.name = 'Banderola · '+title.join(' ');
+      // Cartel independiente: caja con grosor, separada de la pared y sujeta por dos brazos.
+      const normal = {x:Math.sin(rotation), z:Math.cos(rotation)}, side = {x:Math.cos(rotation), z:-Math.sin(rotation)};
+      const body = box(detail,w+.10,h+.10,.12,x-normal.x*.07,y,z-normal.z*.07,aluminum);
+      body.rotation.y = rotation;
+      for (const dy of [-.32,.32]) for (const dx of [-.30,.30]) {
+        const px = x+side.x*w*dx, pz = z+side.z*w*dx;
+        beam(detail,[px-normal.x*.12,y+h*dy,pz-normal.z*.12],[px-normal.x*standOff,y+h*dy,pz-normal.z*standOff],.035,aluminum);
       }
-    }
-    // Torre vertical a la derecha del cuerpo blanco: no invade el vano ni los interiores.
-    const coreW=sz(1.30),coreH=H+lh*.52;
-    put(detail,sx(1.48),coreH,coreW,west+sx(.76),coreH/2,right+coreW/2,cement);
-    // Vuelos escalonados a la izquierda del vacío central.
-    const levels=[lh*1.92,lh*2.52,lh*3.12,lh*3.82];
-    levels.forEach((yy,index)=>{
-      if(yy>H-.8)return;
-      const run=Math.max(sx(.12),Math.min(sx(2.1-index*.24),entry-west-.04));
-      put(detail,run,.24,sz(1.08),entry-run/2,yy,left+sz(.54),cement);
-      put(detail,run,.065,sz(1.08),entry-run/2,yy-.16,left+sz(.54),light,false);
-    });
-    // Marcos de los dos letreros superiores vistos de canto desde la plaza.
-    for(const [zz,rise] of [[rear+sz(2.6),lh*1.16],[fore-sz(2.4),lh*.96]]) {
-      const a=[west+sx(.35),H+.18,zz], b=[west+sx(5.9),H+.18,zz], c=[west+sx(5.9),H+rise,zz];
-      rod(detail,a,b,.055,steel);rod(detail,b,c,.055,steel);rod(detail,c,a,.055,steel);
-      for(let i=1;i<5;i++){
-        const k=i/5,xx=a[0]+(b[0]-a[0])*k;
-        rod(detail,[xx,a[1],zz],[xx,a[1]+(c[1]-a[1])*k,zz],.023,steel);
-      }
-    }
-    // Pequeñas luminarias sobre la coronación frontal.
-    for(let i=0;i<5;i++){
-      const zz=left+(right-left)*(i+.5)/5;
-      rod(detail,[west+.12,H+.25,zz],[west+.12,H+.72,zz],.022,metal);
-      put(detail,.23,.12,.18,west+.05,H+.75,zz,metal,false);
-    }
-  })(shell,envelope,box,beam,standard,X,Z,height,levelHeight,westX,entryX,recessStart,recessEnd,wallBack,wallFront,rearWing,frontWing,frontConcrete,aluminum,white);
+    };
+    banner(['TECNOLOGÍAS','DE LA','INFORMACIÓN'],bannerWidth,bannerHeight,
+      westX-standOff,bannerHeight/2+.62,recessStart-bannerWidth/2-Z(.35),-Math.PI/2,'#0b3f9c');
+    banner(['PROGRAMAS','MODULARES','DE CAPACITACIÓN'],Math.min(1.5,recess*.8),bannerHeight*.9,
+      westX+(entryX-westX)*.42,bannerHeight*.45+.62,recessStart+standOff,0,'#0a6f9e');
+  }
+
+  // Zócalo: la calle está más baja que la plaza; así el edificio no se ve flotando.
+  const plinthDepth = 1.35, plinthTop = -.012;
+  const faceBack = outerFace(-1,0)-.86, faceFront = outerFace(1,0)+.86;
+  const plinth = (name,x0,x1,z0,z1,material,top=plinthTop) => {
+    const mesh = box(shell,x1-x0,plinthDepth+top,z1-z0,(x0+x1)/2,(top-plinthDepth)/2,(z0+z1)/2,material);
+    mesh.name = name;
+  };
+  plinth('Relleno de la base',entryX,mainRight+.30,faceBack+.2,faceFront-.2,concrete,-.40);
+  plinth('Base del paño izquierdo',westX+.02,entryX,faceBack+.2,recessStart,concrete);
+  plinth('Base del paño derecho',westX+.02,entryX,recessEnd,faceFront-.2,concrete);
+  for (const [z0,z1] of [[faceBack-.08,faceBack+.22],[faceFront-.22,faceFront+.08]])
+    plinth('Muro azul de la base',westX,mainRight+.55,z0,z1,blue,.10);
+  plinth('Muro azul del extremo',mainRight+.25,mainRight+.55,faceBack+.22,faceFront-.22,blue,.10);
 
   // El extremo opuesto conserva el remate azul vertical y las ventanas estrechas.
-  box(envelope,.43,height,front-back,mainRight+.11,height/2,(front+back)/2,concrete);
+  sideVolume(envelope,'Extremo opuesto trapezoidal',mainRight-.10,mainRight+.33,
+    [[outerFace(-1,0),0],[outerFace(1,0),0],[outerFace(1,height),height],[outerFace(-1,height),height]],concrete);
   box(envelope,1.21,height,2.65,mainRight+.67,height/2,front-1.20,darkBlue);
   for (let floor=1;floor<levels;floor++) {
     const y = levelHeight*(floor+.39);
@@ -399,7 +473,7 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
 
   return {
     entry:{side:'left',x:entryX,z:doorZ,halfWidth,frontZ:front,approach:{x:westX-X(6.6),z:doorZ,yaw:-Math.PI/2}},
-    entranceLayout:{westX,recessStart,recessEnd,blueStart,doorX:entryX,doorZ,halfWidth},
+    entranceLayout:{westX,blueX,recessStart,recessEnd,blueStart,doorX:entryX,doorZ,halfWidth},
     rightBoundary: mainRight+1.3,
     obstacles,
     setDoorOpen,
@@ -418,9 +492,9 @@ function useMode({shell,envelope,roof,interior,mode='exterior',roofVisible=false
 function scaleGroundV13(plan,X,Z){
  const room=r=>({...r,x0:X(r.x0),x1:X(r.x1),z0:Z(r.z0),z1:Z(r.z1)});
  const core=r=>({...r,x:X(r.x),xMin:X(r.xMin),xMax:X(r.xMax),zTop:Z(r.zTop),zBottom:Z(r.zBottom),...(r.accessZ===undefined?{}:{z:Z(r.z),accessZ:Z(r.accessZ)})});
- return {rooms:plan.rooms.map(room),bathrooms:plan.bathrooms.map(room),walls:plan.walls.map(room),doors:plan.doors.map(d=>({...d,x:X(d.x),z:Z(d.z)})),stairs:plan.stairs.map(core),elevators:plan.elevators.map(core),skylight:room(plan.skylight),patio:room(plan.patio)};
+ return {rooms:plan.rooms.map(room),bathrooms:plan.bathrooms.map(room),walls:plan.walls.map(room),atrium:room(plan.atrium),corridor:{...plan.corridor},doors:plan.doors.map(d=>({...d,x:X(d.x),z:Z(d.z)})),stairs:plan.stairs.map(core),elevators:plan.elevators.map(core)};
 }
-export function buildPiramideSENATI(parent,{width=56,depth=38,levelHeight=3.8,levels=6,mode='exterior',roofVisible=false,facadeColor='#afa59b',signColor='#1251cb'}={}){
+export function buildPiramideSENATI(parent,{width=56,depth=38,levelHeight=3.8,levels=6,mode='exterior',roofVisible=false,facadeColor='#988e83',signColor='#1251cb'}={}){
   const root=new THREE.Group();root.name='Dirección Nacional SENATI · V10: geometría a escala humana';parent.add(root);
   // V10: no estirar la escena, ya que Three.js también estira puertas, escaleras,
   // ventanales y carteles. Recalculamos las coordenadas físicas en metros.
@@ -465,7 +539,8 @@ export function buildPiramideSENATI(parent,{width=56,depth=38,levelHeight=3.8,le
     ...liftLayouts.map(l=>({x0:l.xMin,x1:l.xMax,z0:l.zTop,z1:l.zBottom}))];
   // Cortar las losas, sin cubrir accidentalmente los huecos del elevador y escaleras.
   function makeSlab(y,withHoles){
-    const slabHoles=withHoles?(Math.abs(y-levelHeight)<.001?[...holes,...ground.stairs.map(st=>({x0:st.xMin,x1:st.xMax,z0:st.zTop,z1:st.zBottom}))]:holes):[];
+    const a=ground.atrium,atriumHole={x0:a.x0,x1:a.x1,z0:a.z0,z1:a.z1};
+    const slabHoles=withHoles?[...holes,atriumHole,...(Math.abs(y-levelHeight)<.001?ground.stairs.map(st=>({x0:st.xMin,x1:st.xMax,z0:st.zTop,z1:st.zBottom})):[])]:[];
     const xs=[floorBounds.left,floorBounds.right,...(withHoles?slabHoles.flatMap(h=>[h.x0,h.x1]):[])].sort((a,b)=>a-b);
     const zs=[floorBounds.back,floorBounds.front,...(withHoles?slabHoles.flatMap(h=>[h.z0,h.z1]):[])].sort((a,b)=>a-b);
     for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){
@@ -503,12 +578,6 @@ export function buildPiramideSENATI(parent,{width=56,depth=38,levelHeight=3.8,le
       halfWidth:half});
     wallZ(g,door.z,door.x-half,door.x+half,base+2.44,Math.max(.05,wallHeight-2.44));
   }
-function groundDetailsV13(g,plan,boxes,put,mat,label){
- const auditorium=plan.rooms.find(r=>r.kind==='auditorium'),seat=mat('#244f88',.75),stage=mat('#a58b6d',.8),dark=mat('#39434a',.7),floor=mat('#d6e4e0',.85);
- if(auditorium){const r=auditorium,cx=(r.x0+r.x1)/2;for(const frac of [.24,.46,.68])for(const pos of [-.28,-.11,.11,.28]){const x=cx+pos*(r.x1-r.x0),z=r.z0+frac*(r.z1-r.z0);put(g,.45,.10,.43,x,.48,z,seat,false);put(g,.45,.45,.08,x,.75,z+.19,seat,false);put(g,.08,.44,.08,x,.24,z,dark,false);boxes.push({x0:x-.225,x1:x+.225,z0:z-.215,z1:z+.23})}put(g,(r.x1-r.x0)*.70,.18,.65,cx,.165,r.z0+.45,stage,false);boxes.push({x0:cx-(r.x1-r.x0)*.35,x1:cx+(r.x1-r.x0)*.35,z0:r.z0+.125,z1:r.z0+.775})}
- const p=plan.patio;put(g,p.x1-p.x0,.014,p.z1-p.z0,(p.x0+p.x1)/2,.083,(p.z0+p.z1)/2,floor,false);label(g,'PATIO',(p.x0+p.x1)/2,(p.z0+p.z1)/2,1.8,'#427366',.102);
- const a=plan.skylight;label(g,'ZONA DEL TRAGALUZ',(a.x0+a.x1)/2,(a.z0+a.z1)/2,4.8,'#246a61',.102);
-}
 function protectGroundOpeningV13(g,stairs,boxes,base,put,mat){
  const rail=mat('#506573',.58,.26);
  function barrier(w,d,x,z){put(g,w,1.05,d,x,base+.6,z,rail,false);boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2})}
@@ -541,10 +610,10 @@ function protectGroundOpeningV13(g,stairs,boxes,base,put,mat){
       {x0:lf.xMin-.12,x1:lf.xMax+.12,z0:lf.zBottom-.12,z1:lf.zBottom+.12}
     );
     for(const door of (f===0?ground.doors:doors))addDoor(floor,door,f,base);
-    furnishServices(floor,floorBaths,floorStairs,floorWallBoxes[f],base,levelHeight,box,standard,placeFloorLabel);
+    if(f!==0)furnishServices(floor,floorBaths,floorStairs,floorWallBoxes[f],base,levelHeight,box,standard,placeFloorLabel);
     for(const r of floorRooms){
       const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;
-      placeFloorLabel(floor,`${f+1} · ${r.label}`,cx,cz,Math.min(2.8,r.x1-r.x0-.20),'#2e5680',base+.09);
+      if(f!==0)placeFloorLabel(floor,`${f+1} · ${r.label}`,cx,cz,Math.min(2.8,r.x1-r.x0-.20),'#2e5680',base+.09);
       if(r.pcs){
         const tx=cx+(r.side==='lower'?-1.7*scaleX:0),tz=r.z0+.75;
         box(floor,Math.min(1.60,r.x1-r.x0-.22),.80,.07,tx,base+1.69,r.z0+.18,boardSurface,false);
@@ -553,13 +622,8 @@ function protectGroundOpeningV13(g,stairs,boxes,base,put,mat){
         floorWallBoxes[f].push({x0:tx-.525,x1:tx+.525,z0:tz-.28,z1:tz+.28});
       }
     }
-    // Franja continua de circulación: ~3,23 m en la escala 56 × 38.
-    if(f===0)groundDetailsV13(floor,ground,floorWallBoxes[f],box,standard,placeFloorLabel);
-    else {
-    if(f!==1)box(floor,X(17.9*56/34),.018,Z(1.70*38/20),X(.40*56/34),base+.088,Z(-2.36*38/20),standard(0xb4d7ce,.95),false);
-    placeFloorLabel(floor,'PASADIZO · 3,2 m APROX.',0,Z(-2.36*38/20),4.60,'#246a61',base+.108);
-    placeFloorLabel(floor,f===0?'VESTÍBULO CENTRAL':'VESTÍBULO · PISO '+(f+1),0,.15,4.10,'#246a61',base+.055);
-    }
+    // Galerías alrededor del hall; la planta baja se detalla en senati-atrio.js.
+    if(f!==0)placeFloorLabel(floor,'GALERÍA · PISO '+(f+1),0,Z(5.55),4.10,'#246a61',base+.092);
     if(f===1)protectGroundOpeningV13(floor,ground.stairs,floorWallBoxes[f],base,box,standard);
     for(const lift of floorLifts){
       placeFloorLabel(floor,lift.id.toUpperCase(),lift.x,lift.accessZ+.20,1.85,'#126f7a',base+.075);
@@ -567,6 +631,7 @@ function protectGroundOpeningV13(g,stairs,boxes,base,put,mat){
       label.position.set(lift.x,base+2.90,lift.zBottom+.08);floor.add(label);
     }
   }
+  buildAtrio({parent:interior,levelHeight,levels,X,Z,floorWallBoxes,put:box,mat:standard});
   // Las dos escaleras tienen peldaños con alturas coherentes con cada nivel.
   for(const [st,start,end] of [...ground.stairs.map(st=>[st,0,Math.min(1,levels-1)]),...stairsLayout.map(st=>[st,1,levels-1])]){
     const steps=21,stepZ=(st.zBottom-st.zTop)/steps;
