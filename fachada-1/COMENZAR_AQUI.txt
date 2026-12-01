@@ -1,26 +1,19 @@
-FACHADA-1 - PROYECTO LISTO PARA LARAGON
+FACHADA-1 - INICIO RAPIDO
 
-1. Extrae el ZIP. Dentro debe quedar UNA carpeta llamada fachada-1.
-2. Copia esa carpeta a C:\laragon\www\
-   El archivo debe estar exactamente en:
-   C:\laragon\www\fachada-1\FACHADA_EXTERIOR.html
-3. En Laragon pulsa INICIAR TODO.
-4. Abre http://localhost/fachada-1/FACHADA_EXTERIOR.html
-   O ejecuta INICIAR_LARAGON.bat dentro de fachada-1.
+Si clonaste el repositorio en C:\laragon\www\Tarea-67:
+  http://localhost/Tarea-67/
 
-PROYECTO COMPLETO:
-http://localhost/fachada-1/login.php
-Si nunca creaste una cuenta, abre registro.php: la primera cuenta
-creada desde localhost sera administradora.
+Si copiaste solo fachada-1 a C:\laragon\www\fachada-1:
+  http://localhost/fachada-1/FACHADA_EXTERIOR.html
 
-El visor exterior funciona sin iniciar sesion y sin MySQL.
-El proyecto completo utiliza la base de datos aula3d.
-Si ya la tienes, conserva esa base y tus usuarios: no la importes otra vez.
-Solo en una instalacion nueva importa database/schema.sql.
+Inicia Apache desde Laragon. El visor exterior funciona sin MySQL.
+Para el proyecto completo abre login.php en la misma carpeta e inicia MySQL.
+Solo en una instalacion nueva importa database/schema.sql; conserva tus datos existentes.
 
-Los archivos 3D estan compilados. No necesitas npm ni Git para abrirlos.
-No abras los archivos PHP haciendo doble clic: usa localhost.
-Si Apache usa otro puerto, anadelo: http://localhost:8080/fachada-1/
+Para actualizar los recursos graficos, abre PowerShell dentro de fachada-1:
+  npm ci
+  npm run check
+  npm run build
 
-La piramide y sus interiores se conservan. El exterior es una
-reconstruccion visual del video con distancias aproximadas.
+Recarga con Ctrl+F5. Si Apache usa 8080, agrega :8080 tras localhost.
+No abras PHP haciendo doble clic. Consulta README.md para mas detalles.

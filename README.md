@@ -1,19 +1,18 @@
-# Pirámide SENATI 3D · proyecto principal
+# Pirámide SENATI 3D
 
-El **único proyecto activo** está en [fachada-1](fachada-1/).
-
-La rama principal conserva la estructura y funcionalidades originales y añade **solo la actualización de calidad gráfica 3D**. Ya no incluye duplicados de aplicaciones completas, grandes ZIP de respaldo ni el proyecto repetido en la raíz.
+El proyecto activo de `main` está en [fachada-1/](fachada-1/). La rama independiente `keniber_piramide` no se modifica.
 
 ## Abrir en Laragon
 
-Clona el repositorio en `C:\laragon\www\Tarea-67` y abre:
-- `http://localhost/Tarea-67/fachada-1/FACHADA_EXTERIOR.html` — fachada y exterior
-- `http://localhost/Tarea-67/fachada-1/login.php` — inicio de sesión
-- `http://localhost/Tarea-67/fachada-1/recorrer.php` — recorrido 3D
+Clona el repositorio en `C:\laragon\www\Tarea-67`, inicia Apache en Laragon y abre:
 
-Si copias `fachada-1` directamente a `C:\laragon\www\fachada-1`, las rutas son `http://localhost/fachada-1/...`. Si Apache usa el puerto 8080, añade `:8080` después de `localhost`.
+- http://localhost/Tarea-67/ — acceso directo a la fachada exterior.
+- http://localhost/Tarea-67/fachada-1/login.php — acceso al proyecto completo.
+- http://localhost/Tarea-67/fachada-1/VISTA_DIMENSIONES_V10.html — plano de dimensiones.
 
-**Debes compilar los cambios gráficos** desde la carpeta `fachada-1`:
+Si Apache usa el puerto 8080, añade `:8080` después de `localhost`. Si instalaste solo la carpeta fachada-1 directamente en www, usa `http://localhost/fachada-1/` y las rutas correspondientes.
+
+Para actualizar los recursos 3D compilados:
 
 ```powershell
 cd "C:\laragon\www\Tarea-67\fachada-1"
@@ -22,6 +21,6 @@ npm run check
 npm run build
 ```
 
-Luego recarga el navegador con `Ctrl + F5`. En las vistas 3D encontrarás los perfiles **Rendimiento, Equilibrado, Alto y Ultra**.
+Recarga con Ctrl+F5. La fachada exterior no requiere MySQL; el acceso completo sí. Consulta [la guía de instalación](fachada-1/README.md).
 
-Las versiones anteriores y todos los archivos retirados continúan disponibles en el historial de Git y en la rama `proyecto-unificado`, pero no ocupan espacio innecesario en el árbol actual de `main`.
+Se conservan el código fuente, recursos compilados, fotografías de referencia y base de datos. Las vistas y guías obsoletas se retiraron del árbol activo; permanecen en el historial de Git.

@@ -64,7 +64,7 @@ assert(content('src/piramide-senati.js').includes('root.scale.set(1,1,1)'), 'No 
 assert(m.exampleClassroom.width>=5&&m.exampleClassroom.depth>=6);
 assert(m.corridorWidth>=3&&m.staircase.width>=3.5&&m.elevator.width>=2);
 assert.equal(m.rooms.length,10);
-for(const doc of ['VISTA_DIMENSIONES_V10.html','INSTRUCCIONES_V9.md','assets/ev52-layout-public.js','src/piramide-senati.js','src/editor.js','src/recorrer.js'])assert(existsSync(resolve(root,doc)),`Existe: ${doc}`);
+for(const doc of ['VISTA_DIMENSIONES_V10.html','INSTRUCCIONES_V10.md','assets/ev52-layout-public.js','src/piramide-senati.js','src/editor.js','src/recorrer.js'])assert(existsSync(resolve(root,doc)),`Existe: ${doc}`);
 const view=content('VISTA_DIMENSIONES_V10.html');
 assert(view.includes("'./assets/ev52-layout-public.js'"),'Visor utiliza módulo público accesible en Apache');
 assert.equal(content('assets/ev52-layout-public.js'),content('src/ev52-layout.js'),'El visor comparte el código geométrico de la escena');
