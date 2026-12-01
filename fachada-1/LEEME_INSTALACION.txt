@@ -1,0 +1,31 @@
+SENATI 3D - copia completa (nueva piramide + multijugador + chat)
+
+INSTALAR EN LARAGON
+1. Copia la carpeta fachada-1 en C:\laragon\www\
+   (si ya tienes una, guardala antes con otro nombre).
+2. En Laragon pulsa "Iniciar todo" (Apache y MySQL).
+3. Base de datos: en phpMyAdmin o HeidiSQL importa
+   database\INSTALAR_TODO.sql   (solo en una instalacion nueva).
+   Crea aula3d (usuarios y escenarios) y senati_world (multijugador y chat).
+   No incluye cuentas ni datos de otra computadora.
+   Si ya tienes la base aula3d, consérvala y no la importes otra vez:
+   senati_world se crea sola al entrar al multijugador.
+4. Abre http://localhost/fachada-1/login.php
+   La primera cuenta registrada desde esta PC es la administradora.
+   Las cuentas nuevas de alumno o visitante quedan pendientes hasta
+   que el administrador las active en Usuarios.
+
+MULTIJUGADOR Y MENSAJES
+- Desde "recorrer.php" pulsa "Empezar recorrido multiplayer".
+- Entrada rapida sin cuenta:
+  http://localhost/fachada-1/multiplayer-valery.php?guest=1
+- Para probar en una sola PC usa dos navegadores distintos
+  (o una ventana normal y otra de incognito).
+- Otras PC de la misma red: usen la IP de tu PC, no "localhost":
+  http://TU-IP/fachada-1/multiplayer-valery.php?guest=1
+  (el firewall de Windows debe permitir Apache en la red privada).
+- Chat: pulsa + en "SENATI WORLD" (o la tecla T).
+- El microfono normalmente requiere HTTPS en las otras PC.
+
+La base usa usuario root sin clave (valor por defecto de Laragon).
+No necesitas Node: los archivos 3D ya estan compilados.
