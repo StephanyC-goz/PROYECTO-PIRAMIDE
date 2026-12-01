@@ -152,7 +152,7 @@ if (isset($_GET['mp'])) {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SENATI · 3D | Explora el edificio — V29 Mixamo</title>
+<title>SENATI · 3D | Explora el edificio — V30 Mixamo</title>
 <style>
   :root{
     --bg:#07182f;
@@ -874,63 +874,103 @@ function solvePlantedFoot(leg,target,roll=0){
 // V29 · Captura de movimiento de los cuatro FBX aportados por el estudiante.
 // Curvas remuestreadas, normalizadas al frente del avatar y adaptadas a sus articulaciones.
 // 17 valores por pose: pelvis, brazos, tobillos y balanceo de pies. No se usa la malla Mixamo.
-const MIX29={walk:Int8Array.from(atob('//v/AAn5/fPx/AoAIvwA/v3//P4KBvf18+v8BRAD/QD3/fz8/hEC+O3z5/0EHub9AO//+/z9Ff/86vPn/AUi4/0B5wj6+/0X/Pvq8+f6Ahzu+wPgHvv7/hX++vHz6foAFfz6B+Am/Pv+DQP7+vPt+gAN/vsL5yb++v0CB/cD8/H6AAT+/AnzJv/6/fcK7wz19PoA/QD6BQIS/vv97Q3nE/n4+gH1AfoCEvf9/P7lDeQY+/r6Ae4C+gUe4/v8/+IN5Rr7+/wC5wr6BSDj/Pr+4wvoGfz6AQTiIfoBGfH8+v7nCvEV+voDCOEm+gAS+/75/u0K+A31+QEN5yb6AAv9//r+9gr6BPP2/g3yJvoABf8='),c=>c.charCodeAt(0)),run:Int8Array.from(atob('+QsAPA2v9vOg/xj2JgID6Bz7CQA9DaX086ABFgAmAAfeJvwIAD0MpPXzoAENCRsAEdgm/QgAPAmp+/OgAQcS+wAY1Sb9CAA0CqsE86D/BBflAhjXJvwJACsNpRHzoPsCFugFGN4m+goBHw2gHPOg+gAO/AYY5yb5DAMODaAl86f6AAP8AxjyJvgOBPwNoC7zp/0A9v0BGPgm+A0D7Q2gOPWgAAPpEgAY+ib5CgLjDaA9+aAACN0m/xj+JvsJAuANoD0AoAES1Sb+EgYm/QkC5Q2gPQegAhjRJv4LDg/+CAPxDaA6CKACGNMm/gUW8f4JAwINoDIDoAEY2Cb/Bh30/AoDEg2gKfqg/xjgJgECGgb7DQMgDagd86P8GOkmBAAO/PoOASsNtw3zqvwY8CYEAQEB+Q0BMw25/vOq/hj0JgMC9gw='),c=>c.charCodeAt(0)),idle:Int8Array.from(atob('APwCAg32B/b1BgAHAQUA/v8A/AECDfYI9PAGAAcBBQD+/wD7AQUN7gvz6wYABwEFAP7/APsBBQ3sC/PpBgAHAQUA/v8A/AEDDfMJ9O4GAAgBBQD+/gD8AQEN9wj18wYACAEFAP7+APwBAQ33B/b1BgAHAQUA/v4A/AECDfYI9vMGAAcBBQD+/wD8AQYN7gv07QYABwEFAP7/APwCBw3qC/PqBgAHAQYA/f8A/AEFDfAJ9O8GAAcBBgD+/wD8AgIN9gf29AYACAAFAP7/'),c=>c.charCodeAt(0)),jump:Int8Array.from(atob('ABAABw2w4/OlAwkDAAIJBP4AEAERDbjy87MDEAMBARAEAAAQAg0NpuzzqwMUAQwBFAIOABAC9g2g2/OgAxT7HQAU/B4A/wPrDaDX86AEEvUm/hH2JgD9A/INoNvzoAMR+Sb+DvomAP8C/Q2g2fOgBgYBGf4DAyIAAAMFDaDc86AGBAno+wMLCwAGAwYNoOLzoAYQC/f/EAoHAA0E+g264vOrBhQL//4UCQEAEAP1Dcfh87kGFAr//hQJAAAQA/UNv9/zsgYUCf/+FAgAAA8B+g2r2POgBhAI//8QB/4AAQH1DbPU86IGBgUA/gYE/AD4AfsNudnzoAYBAv/+AQH+'),c=>c.charCodeAt(0))};
-function mix29sample(name,phase,loop=true){
- const data=MIX29[name],n=data.length/17;
- const pos=loop?(((phase%1)+1)%1)*n:Math.max(0,Math.min(n-1,phase));
- const i=Math.floor(pos),j=loop?(i+1)%n:Math.min(n-1,i+1),f=pos-i;
- return Array.from({length:17},(_,k)=>(data[i*17+k]*(1-f)+data[j*17+k]*f)/64);
+// V30: samples derived from the original FBX files at 30fps.
+// 17 channels in each clip, signed 16-bit delta encoding. No clipping during extraction.
+// Walking Left Turn: pelvis heading removed. Jumping Down: landing motion only.
+// PHP decodes once per page; the binary checksum and length are validated.
+const mix30Encoded=<?= json_encode(base64_encode(function_exists('gzdecode') ? (gzdecode(base64_decode('H4sIAAAAAAAC/81aCZhU1ZU+91V10fsONIsIGFEQ2VREFkWCGFBUaCLgApJIFLcPhWwjMKCoCEnU0YAi+QxRidFEB8VEdNRMxAXZZJOtCc0OzdL0Bl1dVffMf89bqqqrqhsyM19S96uqt9zlLP8595zz3mjyUYjr+CvewEe5kk9zgHJIUSa1pPPQSiiX/BThM3ySd/MJ9KhmoiyMyqQi3G1FxejfgiwaygU4zqMg5vBRGmmu5QhbxJi9GtcacDUDI3PRJw1zWtTAx9FOc5DrcVfhagAtk9awH/cVZqrCupoZ5xm468OYIGY7g/4as7XAyvmYz3BQjb5mFeYWlO60AOZYSIvpaXqYxtH11J/Op0LMs5lf4Ud4JFopf5/H82SextN5Br/EX2MWBb560nCaQJNpGj1Dr9JSWkSd1WbeyGt5PW/mrfwtjr8F3V1oIOYdg959MeZi6kgdqA2kEKA6zLQPfXeD1mzwRJBhEBRWc1vI+RDXcB5dQYMwxqLDfASUZ4Gfw/wNr+CX+Wl+nJ/kZbwd1OSBxwtpLM1Cm0qTaAikHoFsq9FrNi/gufwUL+GP+CCk1IluBM1P0y/pWXoBnL9A82kGTaHRGHUVXYQV6qDBLfweRsziH/KDWOVX/Az/Z2QXuNoOik9CZ2kU5jCobgVJtKI+NBQ83oSZB4Pi7tQO9Cj0yIIsgxjzGShewasgmbW8jrvrtzD3O+CjAnNYQEE6taXO1JX60fcwU0/qRpdglsuoF6RVAIrCkFQNMOUHUur5FCT2Of+Z3+dBGJ2PNbLRp4EP8GqsdYj38t9xfBwoYM7E3RLQ0wEzdYYke0Cew6GRXDoCHjfwNvTdx8e4p/oLfwJ9NXAHoLoM93Y5nFrQiwJ+DLKUNAu6M5wZmvvSKLqdRkBuIS7jL3klL+c6DPCrvUDFSCrn13kptPUkdDAXGpvNc3D8C0j0WX6e5+P3BV4IrH2K0US96S56Clj6gNbRAXrMP0zfon+gx+sHtNb96Vo1TrVVC2kA8En4tnYsy9hDIWQ3ESP96k11RLWw3leTaQr354/1nXqSXgS7y5fmp9NARSXvATrPcA5mKMHYCDSxHZoxGtoDCfshnzSq51yR2HeoPWSSh1aAnn6Rg4X7OVi9rUj1e3QdaM+mY5DbF/xX2Eg55u4OTWqssw6yPAhtaMjS57XF/ByksIAf5Z8CnUYef+T96DGQfkpLaDl9QWVURUoF1FFaD4S2p9VAzQKR2a95Mf8Wcl0Kyb0MueUCF5pbQrMz6G0K0ouq1MqxLlLPcBrv1Iv1TLSp+ke6UldHanU9V9BVKkd9RnPoSvDSBhxegNaGNvKl8ACdoMs18HY7QXc6/MH16NWVaoGO9aDwCCTwM7UC987Av7SEzYyC9ldBi5+J/8qlYfQQXU77oNN1XAgJZwCbQdhyD2hsO/AWhv/xw27a4/oW3gHJjM1SCh5OP67H6OWRb8PvhHtE8nUp19B9VomvnW+5dVT9Rv1B3WYtAXre4ktoLWWpKZDhImirDaxuPs2FPiZyP6y6lQ/UfajL+U3YZT+erF/Xh3kmPcOr9GAeQgVqjRqM+W6kT3RX/QSPJqZ1aqx1GTDznqpWr6g36Se8RP9QT9BfR7aFr4nM1O+GfwxrvRqS+Q48zAr4mFsguzraDh1P5zL9G301vNNbXFIzJPJ7PZx20UOqXN2tSiidD+k50MyNdCv9nFbRGdjy5sgyHgAs1cH+ZvPfuAfdgPt5mPtC3N0FFL4OmQyHhJ7yX60360HwFe8CU8YO76Y36Bq1SM1SF6kVdDO9wD24vy7Q09T9aoT6lqr4HX2H7qgL9WBdrqfwKFpJvdRIdYz+A3qcmV0Xuid0MjQuMoEeh2Fb9LH1J9/t/g+sqb5ytZiyeI+eqNeEx9NO4Ok0D4aHv4T+C75mG3xOGfyJwcPVNB4I2YQrU+gx6qbuU7cqpV4CpifxBv25PqQzeCyQvAQeqkgsqEt4sS7G/jEOeL5XzVObcfU1uljdpIYqS73Ghbq3HqEzdLZvrH+0r4/1iaWse2gF3xIOhaZH8iMbw6XhETTSWq+X0ERVr+hf4MMcPVbn1Ptcxp3rR/2veYn/3MXJe7N87H/3zD2OfpuaOZ7aeGlGxyfvr7zjxr/uDmW+llyx54ldye2tvN/GNCSjPba3SinFxiOj5+41lUL6R7ipOeNpSZR57Ce2d6zE3KuN52pO0rFnKo4DdQ44bKyjRPk37hU/SxRt0XOVhNamEW60Pzhm9ei8WqJojZgtCztWC0QVLdAynOM0icfNvu13ji0nHopfJYLdrQF7UpAbJGavxy4ZlNaAFpJf+2o12xwYpMajMV7KyTCv4uRoIfIowr6bTYb2TLQMoT0g2YJNrR21mBUt4crswLY0fDKXoTvkUFov2UPQ4aLBoz/ocGRzUo8RZj7dBO4qVSJaWeQcwa9fYko3vvRL8zky9nvnVgyfyjtz54nOGYlpWs4NR2GhNNEOU1lNMsuPIs1EnZmOZF1q3ZjO8qi3HL4MUkxfH8V6HBtpNr1hr0Vpj7/i8mVToTne70Y/3+im/Ox+xJ8ViOZN/ncS0f4xZKlVyI9qscebVidHIUei8bI0PKcLsrIQYeUibimSVkAmps4B6rIRuxTK9fNFm//IfpXog44i5jBUHwfFp4TyGqG4VjLEaqE4CPrMpwE9KsBTPdvWFJG8JQCcZ0v+WwjaioXGfNBqOMmWnDFfuDDX8+RaPjhtzrdVOOhjWcvnWFlANG0ft/CabX32ffvYkuYTrPidM9eLsIMLLfp3rdH1HGHPFkMOSkIOSly0h+VOFNnauRfv6ZWzvt+hKuBQnA5ppTtUR+mNx3n8bunahY7BcdijMSRUu9RHhNawR6fdwkKhO5tre1quE32q3Wvak0nI86Ih72uvq4V3HeNVleORbTkk7o+WY6mGP5vPtDjf4/dyNb+X/5ITWcT6fveK5Xlln8jKtoVYWw85tAcdmcTSpT2/oD27d/ck7XCmHIp9ng79Mec2oqIeye/wFPWjsV5Ded6U+WWt2farGpSZDPkUWiUs74T3PeH4jzrZF+xd4gx624iLyPlp2R1cvbpo8wu6MsV/5Ik12p4jR/xJvtSnMgV7GbJ7GQ9r20yGjEp3di+f6Mneh+2PzZ0SzISwfp14slp4imqH+uPiP4y3qPP2M5tyd5dr8NAU9ryv2Ztcn5fpUJmL/0y5kivHWRIbuBRnye5r77w+h6LonuUXGzPVm5dTxN2x+05inNZ4Z2q8S6lmoq7m47Kmor/mR6kmIsfYZsVFXqki5/ij+CwjMSJOlWFk/lMywfhIO7nUzi1z/Nf/bDoL6cTmKYnIVSli/mR5QWxPlZChJM/ekttOY4qaQ1RiJpLcGpNRGB/dqyYj/eS5n/kNcSpri41RybO05HJIbvGq0WzuvuRe0+yOVjErJtLuzpRKislsPX5sdO3ECDHR1mJpUdR07SH59WTyWJvEthP9cTIEJffeZ1NrUWftsymJ1JNl66ksJ9HmGnvoKEaT5dCJMkj8ptq1Uunw/8r/JsqoOXv+Z33U/wO3Tc0+N2kFKhGnUZtvDqWp/FyyGh2lqJ01FQNxXG7QuOaYzAs3vh6bKyfHXTIeVKP/5q0yHtu5MZ5WnUXtM95vJK/kJfOEjWOj5H5OJYxtagdItSelqrUlVghTx3gqLkKyv5oTK5BnKzeibZaNVvtXx1RRGhDxH+O9vI3X8ee8ir/itWhfoa3hTVzGFVi5mLrT9XQrTaBS6kcdEfOf5r/zF/wWL+ApfAN35gAHdUT35nv5IX5VnpBWcRZ1o2sxahJNpnvxvZ1upmF0JV1M7eUJY8R50hfdJ62YqvadXCDPhnNwHEaecYb9Ur1rTZdTH7qCBtJQuoGmgKaJdAuNwdxXYvwB/ob/xhv5I17Jj/IkvoOf5A04r+R8Oh902/m0nXu0AiXmvYSOdBPdj/kU7rbF1Wx5G6EKXPwCo+fzMv4Y85XzUTa54gnIK8R2JTFX3l7wYV4LmY4tXTujMfm0kuevRsdp6BegsOgwzBno66d6ZFs5kruZCqOhx2Q+JvPzkcmAA5KZBiXDN3Iy71AoOim1Gx91xr1TyN/sfKwK/B3nI6DMkuqMmaFactFaya5MXhhBX/Nx828j6+MqT46L5SluBST3Nr/Gz/IicLyOD3G66P1h+hHdDRmPhS6vxcwf8sPchy/l7jwe7d/5j1hrEPWia+hOeoDG0Wh8J6JdR5dSX+pEa3kmj0K/L6GJD6GfHLqQulAP6LCQjgJzG7FSS7oMev0+xt6GNQpBcUgqU2lOBapInj+3o6nKzjzNE/siSKQb9aZLqCvm64oZemLmTpAUAS0VvIN3IjvvgnVG0HjQNAz6bid5dAbVQJ8bgO8v+b/5A9BUA7RdTAMwRzrt4K+B/W8g+ZOgrBJaKwC1/TBPB+hjP+hdz1vwuwV28hm/z+/idysknUNtQVEbZO3p0AA72t5cF3DeQKnEbLt5F2zqAGY2KMyH5E3F7TzwXkr3wUb6Ux2sajqP4Rshswn8IM/g5/lPWLFS5NaXhqBdAR4P8HJ+jhcCmQF6jErUPPWGmqpCNAe01vKbfBt35d58H+yA5Jn/A5BBf2C9CBINQNuHYaNrwMFWeX+hzqlGmXdhvgq1lncpNG/nv/AbsIJfQ8d/BdWtQEFPuopGQtNP06/oJVqA/x8DI4f5JVjsEFjc/byYl0K2lZwHiyyBPDpA6jV8UJ6JW9DPYCDpDtCUTfshn9ZAZhnuhkDHR1jvS0hzNdoeSLQd+O1Gg2DvA4FElopQFnhvI3Zr3hAylpRJo8KWU7ex5E2eQrEiu7qkgYG9oP0U5NAR+u0OC28Ab4dxdSe43wgEfgoU7ADFdvUjTeqhBkP74A//DD2bt2G6A53z6FX6iObSd+GFgvJ2yXLIdxPsLAc8tgItlfClJ0FnmlR8a8HzdrQ9WN08zc+QKrd5j+nTGuXkCkrqPqZa0hL4aY+ZcyCRSjSCtEvp5/QkPQJbyqKt/HueCw97M38X6HiIXxFUKKzTGvjvCxn1AvLWAROP8YvQbn9aSV1UqRqgqug53K+BdGdwKXD1E34HuiiAZopAjfEU1ZCIqSQ14PpueafFUOxzKvg+qfjZ1Te7+mXXBdO8Gqgvplbmd9Bv9/I59TTDZxYQnwa5msrTGXiXEnDYDZbbGe0C2F9rnJ/C2sbqw+jBXl3dcuqdYWfPMh7AruPVY67TXlUq6FVMG7hrgBrto9HMzOdpQju1cds3pjv+xv4WQ6td4RWGQXoB+hy7wXjIfiAP4Mu5C3eCfc0A0o0k0p1qosu38rJLy1nFll44Zs+Lzd5s+pbhvv2USbON5YDU17KlclYo7/EUS5XevElXBVTvExRvwW69kn/Hs3kaz4OPPQQ89sN+ey9Nhz+YT8/S8/QE7HQyDYcPyMDubd7eOiHPNw7IO1AnYA/lsAHz3slezFqOtgetXO7Xsk+qi0azOo7iWWQJGsxuzpD7aakU1sgzCPMkogLnOUC1eVfOPGsohp6vowdhQ0/Aa82mF6marlOPqEvVMqB3Nd/NEf2eXqTv0r10mr5HXwvt7KfWajUQUgykRhwNBuWNMEvwFZC3jkJSyQxKhdPGbUSOQ85+bMcVEfgU2/LcSMPGgv0cM92p5/ucpxFE9viIUw2tk0puA36rEA2cAk7zoRvbqoPgdTdkV8/nAzHFsP1K8SQGxxEnGnBjHi2eLORFCiFnBbfGGnQq30HZ310cx0eI7tMR5dTOo1gyuMkW32ieOeXKk51i2LrZK8+jY7D9mdhZRvL1PIKHcg9ui/htKRBxEay/EmuaZxvsSNpGrCLLe/4Z+6QkVQ2vzBlt49jnvEGZLvXqDNnNi6GzIsGxDzg+CNTtB9rMjrSSf8tzsAPOw758mIuA1x/Qv8EHPk+LaREtpF/So4j2/LRP3hcMSgW6Hmg7AdQekVr2QWhhD2bcAbvYhLbDeXcvKJSz97yOvGcPzO0dr2ZsNSTP+urxPYJ5yoDjTNlzCiTeM60lYo6bYF0/g3eeQbNA3xO0hvqoJWqa+hpe/G3guIDX6LX6uC6GnxiP3fEKcDMGHu5RNu+EKZGE2ZtMhFEjlrJP0NUCtnIB+uUJJWfQM+A9/9UczdL/B2t3LbRuKwAA')) ?: '') : '')) ?>;
+const MIX30=(()=>{
+ const raw=atob(mix30Encoded);
+ if(raw.length!==11118)throw new Error('No se pudieron cargar las animaciones de Mixamo (V30). Comprueba la extensión zlib de PHP.');
+ const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),view=new DataView(bytes.buffer);
+ const out={};
+ for(const [name,n,offset] of [['walk',37,0],['run',20,629],['idle',181,969],['jump',89,4046]]){
+   const frames=new Float32Array(n*17);
+   for(let k=0;k<17;k++){let sum=0;for(let i=0;i<n;i++){sum+=view.getInt16(2*(offset+k*n+i),true);frames[i*17+k]=sum/2048;}}
+   out[name]={frames,n};
+ }
+ return out;
+})();
+function mix30Sample(name,phase,out,loop=true){
+ const {frames,n}=MIX30[name],period=n-1;
+ const pos=loop?((phase%1+1)%1)*period:Math.max(0,Math.min(n-1,phase));
+ const i=Math.floor(pos),t=pos-i,t2=t*t,t3=t2*t;
+ const idx=x=>loop?(x%period+period)%period:Math.max(0,Math.min(n-1,x));
+ const a=idx(i-1)*17,b=idx(i)*17,c=idx(i+1)*17,d=idx(i+2)*17;
+ for(let k=0;k<17;k++){
+   const v0=frames[a+k],v1=frames[b+k],v2=frames[c+k],v3=frames[d+k];
+   const v=.5*((2*v1)+(-v0+v2)*t+(2*v0-5*v1+4*v2-v3)*t2+(-v0+3*v1-3*v2+v3)*t3);
+   out[k]=Math.max(Math.min(v1,v2),Math.min(Math.max(v1,v2),v));
+ }
+ return out;
 }
-function mix29blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
+const mix30Buffer=()=>new Float32Array(17);
+const mix30lerp=(a,b,w)=>a+(b-a)*w;
 function mix29Pose(dt){
  const anim=state.anim,walking=anim==='walk',running=anim==='run',jumping=anim==='jump';
- if(!walking&&!running&&!jumping&&anim!=='idle'){parts.mix29=null;return null;}
+ if(!walking&&!running&&!jumping&&anim!=='idle'){parts.mix30=null;return null;}
+ const scale=Math.max(.45,(state.heightScale||1)*.65);
  const speed=walking||running?(playing?Math.max(0,parts.motionSpeed??(running?2.65:1.35)):(running?2.65:1.35)):0;
- const scale=Math.max(.45,(state.heightScale||1)*.65),e=1-Math.exp(-dt*11);
- const g=parts.mix29||(parts.mix29={phase:0,idle:0,run:0,weight:0,last:null,kind:''});
- g.idle=(g.idle+dt/6)%1;
- g.weight+=(Math.min(1,speed/.45)-g.weight)*e;
- g.run+=((running?1:0)-g.run)*e;
- const cadence=(.8333+(1.578947-.8333)*g.run)*Math.max(.35,Math.min(2.1,speed/(1.35+1.3*g.run)));
- if(speed>.02)g.phase=(g.phase+dt*cadence)%1;
- const idle=mix29sample('idle',g.idle),walk=mix29sample('walk',g.phase),run=mix29sample('run',g.phase+.08);
- let p=mix29blend(idle,mix29blend(walk,run,g.run),g.weight),previewLift=0;
+ const g=parts.mix30||(parts.mix30={phase:0,idle:0,run:0,weight:0,speed:0,kind:'',ready:false,a:mix30Buffer(),b:mix30Buffer(),c:mix30Buffer(),j:mix30Buffer(),p:mix30Buffer(),last:mix30Buffer(),feet:[{leg:parts.rightLeg,target:{x:0,y:0,z:0},roll:0},{leg:parts.leftLeg,target:{x:0,y:0,z:0},roll:0}]});
+ const e=1-Math.exp(-dt*9);
+ g.speed+=(speed-g.speed)*e;g.idle=(g.idle+dt/6)%1;
+ g.weight+=(Math.min(1,g.speed/.32)-g.weight)*e;g.run+=((running?1:0)-g.run)*e;
+ const cadence=(.833333+.55*g.run)*Math.min(2,Math.max(.25,g.speed/(1.35+1.3*g.run)));
+ if(g.speed>.025)g.phase=(g.phase+dt*cadence)%1;
+ // Align the heel contact of the same anatomical foot (walking frame 7, running frame 4).
+ mix30Sample('idle',g.idle,g.a);mix30Sample('walk',g.phase+7/36,g.b);mix30Sample('run',g.phase+4/19,g.c);
+ const p=g.p;
+ for(let k=0;k<17;k++)p[k]=mix30lerp(g.a[k],mix30lerp(g.b[k],g.c[k],g.run),g.weight);
+ let previewLift=0;
  if(jumping){
    let stage=parts.jumpStage,u=parts.jumpProgress||0;
    if(!playing||!stage){const t=timer%.79;stage=t<.10?'prep':t<.61?'air':'land';u=stage==='prep'?t/.10:stage==='air'?(t-.10)/.51:(t-.61)/.18;if(!playing&&stage==='air')previewLift=4*.34*u*(1-u)/scale;}
    u=Math.max(0,Math.min(1,u));
-   const frame=stage==='prep'?u*3:stage==='air'?3+u*5:8+u*6;
-   const captured=mix29sample('jump',frame,false),weight=stage==='prep'?Math.min(1,u*1.5):stage==='land'?1-u*.9:1;
-   p=mix29blend(idle,captured,weight);
-   // El FBX original baja de un escalón. La física del juego conserva un salto desde el suelo.
-   p[0]=stage==='prep'?-.105*Math.sin(u*Math.PI/2):stage==='air'?-.045*Math.sin(u*Math.PI):-.14*Math.pow(1-u,1.3);
-   for(const k of [10,14])p[k]=stage==='air'?Math.min(.18,p[k])*.75:0;
-   // Evitar la postura de brazos de la caída desde altura; conservar el impulso y recepción.
-   p[3]*=.58;p[6]*=.58;p[5]*=.56;p[8]*=.56;
- }else if(g.kind==='jump'){g.last=null;}
- if(g.last){const smooth=1-Math.exp(-dt*(jumping?30:24));p=mix29blend(g.last,p,smooth);}
- g.kind=anim;g.last=p.slice();
- const root=parts.root;root.position.y=.38+p[0]+previewLift;root.rotation.set(p[1],0,p[2]*.65);
- // Mixamo usa Left en +X, que corresponde al pivote positivo de esta malla.
- const arms=[[parts.rightArm,3,1],[parts.leftArm,6,-1]];
- for(const [arm,k,side] of arms){arm.group.rotation.set(p[k],0,side*Math.max(.075,Math.min(.23,Math.abs(p[k+1]))));arm.joint.rotation.set(p[k+2],0,0);}
- parts.headPivot.rotation.x=-p[1]*.6;parts.headPivot.rotation.y=(parts.lookYaw||0)*.45;
+   // Original FBX has a raised platform. Select the push-off, flight and landing segments
+   // but do not reproduce the drop or horizontal root translation.
+   const frame=stage==='prep'?16+15*u:stage==='air'?35+17*u:52+22*u;
+   mix30Sample('jump',frame,g.j,false);
+   const w=stage==='prep'?u:stage==='land'?1-u:1;
+   for(let k=0;k<17;k++)p[k]=mix30lerp(g.a[k],g.j[k],w);
+   p[0]=stage==='prep'?-.13*Math.sin(u*Math.PI/2):stage==='air'?-.035*Math.sin(u*Math.PI):-.15*Math.pow(1-u,1.4);
+   // Use the original asymmetry of the legs, with a modest tuck instead of a platform drop.
+   const tuck=stage==='air'?Math.sin(Math.PI*u):0;
+   p[10]=(.065+Math.max(0,p[10]-p[14])*.12)*tuck;
+   p[14]=(.065+Math.max(0,p[14]-p[10])*.12)*tuck;
+   p[11]*=.40;p[15]*=.40;p[3]*=.55;p[6]*=.55;p[5]*=.60;p[8]*=.60;
+   p[12]*=.22;p[16]*=.22;
+ }else{
+   // Running clip is a sprint (~5.9 m/s). Retarget it to the 2.65 m/s in-game run.
+   // Body and ankles share a common height target; feet do not inherit the sprint's large lift.
+   const liftScale=mix30lerp(.74,.34,g.run),strideScale=mix30lerp(.76,.57,g.run);
+   p[0]=p[0]*.55-g.weight*(.065+.065*g.run);
+   p[10]=Math.max(0,p[10])*liftScale;p[14]=Math.max(0,p[14])*liftScale;
+   p[11]*=strideScale;p[15]*=strideScale;
+   p[3]*=mix30lerp(.85,.63,g.run);p[6]*=mix30lerp(.85,.63,g.run);
+   p[5]*=mix30lerp(1,.74,g.run);p[8]*=mix30lerp(1,.74,g.run);
+   p[12]*=.40;p[16]*=.40;
+ }
+ const f=g.ready?1-Math.exp(-dt*(jumping?26:22)):1;
+ for(let k=0;k<17;k++){g.last[k]+=(p[k]-g.last[k])*f;p[k]=g.last[k];}
+ g.ready=true;g.kind=anim;
+ const root=parts.root;root.position.y=.38+p[0]+previewLift+(parts.groundOffset||0)/scale;root.rotation.set(p[1]*.65,0,p[2]*.6);
+ parts.rightArm.group.rotation.set(p[3],0,Math.max(.08,Math.min(.29,Math.abs(p[4]))));
+ parts.leftArm.group.rotation.set(p[6],0,-Math.max(.08,Math.min(.29,Math.abs(p[7]))));
+ parts.rightArm.joint.rotation.set(p[5],0,0);parts.leftArm.joint.rotation.set(p[8],0,0);
+ parts.headPivot.rotation.x=-p[1]*.45;parts.headPivot.rotation.y=(parts.lookYaw||0)*.45;
  const d=playing?(parts.gaitDirection||[0,1]):[0,1],dir=walking||running?d:[0,1];
- const footTargets=[];
- const stride=walking||running?Math.max(.45,Math.min(1.4,speed/(1.35+1.3*g.run))):1;
- for(const [leg,k] of [[parts.rightLeg,9],[parts.leftLeg,13]]){
-   const x=leg.group.position.x+p[k]*.65+p[k+2]*dir[0]*stride,z=p[k+2]*dir[1]*stride;
-   let y=.275+p[k+1]+previewLift,roll=p[k+3]*.55;
+ for(let i=0;i<2;i++){
+   const foot=g.feet[i],leg=foot.leg,k=i===0?9:13;
+   const x=leg.group.position.x+p[k]*.42+p[k+2]*dir[0],z=p[k+2]*dir[1];
+   let y=.275+Math.max(0,p[k+1])+previewLift,roll=p[k+3];
    const step=parts.stepGround;
    if(playing&&step&&step.floor===0&&building&&activeScene==='piramide'&&!insideFootprint(step.x,step.z,building.footprint)){
      const c=Math.cos(step.yaw),q=Math.sin(step.yaw),wx=step.x+(x*c+z*q)*scale,wz=step.z+(-x*q+z*c)*scale;
-     if(outdoorStair(step.x,step.z)||outdoorStair(wx,wz))y+=Math.max(-.14,Math.min(.29,(outdoorHeight(wx,wz)-step.y)/scale));
+     if(outdoorStair(step.x,step.z)||outdoorStair(wx,wz))y+=Math.max(-.22,Math.min(.34,(outdoorHeight(wx,wz)-step.y)/scale));
    }
-   // Mantener la suela por encima del suelo al rotar el tobillo.
-   y+=Math.max(0,Math.sin(Math.abs(roll))*.10);
-   footTargets.push({leg,target:{x,y,z},roll});
+   y+=Math.abs(Math.sin(roll))*.09;foot.target.x=x;foot.target.y=y;foot.target.z=z;foot.roll=roll;
  }
- return footTargets;
+ return g.feet;
 }
 function gaitFoot(t,amp,clearance,stance){
   t=((t%1)+1)%1;
@@ -990,69 +1030,7 @@ function animateAvatar(dt){
   const ra=parts.rightLeg.ankle,la=parts.leftLeg.ankle;
   rk.rotation.x=lk.rotation.x=(state.anim==='sit'||state.anim==='type')?1.25:0;
   ra.rotation.x=la.rotation.x=0;
-  let plantedFeet=null;
-  const gaitActive=locomotion||state.anim==='idle';
-  if(gaitActive){
-    const scale=Math.max(.45,(state.heightScale||1)*.65);
-    const speed=locomotion?(playing?(parts.motionSpeed??(run?2.65:1.35)):(run?2.65:1.35)):0;
-    const ease=1-Math.exp(-dt*12);
-    parts.gaitSpeed=(parts.gaitSpeed??0)+(speed-(parts.gaitSpeed??0))*ease;
-    parts.runBlend=(parts.runBlend??0)+((run?1:0)-(parts.runBlend??0))*ease;
-    const b=parts.runBlend,v=Math.max(0,parts.gaitSpeed),stance=.65-.19*b;
-    // Ciclo derivado de la distancia recorrida, no de un temporizador arbitrario.
-    // A velocidad normal: ~2 pasos/s al caminar y ~3 al correr.
-    const maxAmp=.51+.09*b;
-    const cadence=Math.max(v/(1.22+.34*b),v*stance/(2*scale*maxAmp),.001);
-    const amp=v>0.025?v*stance/(2*scale*cadence):0;
-    const weight=Math.min(1,v/.28);
-    parts.gaitPhase=((parts.gaitPhase??.25)+dt*cadence)%1;
-    const p=parts.gaitPhase,angle=p*2*Math.PI;
-    const drop=weight*(.105+.028*b+.014*Math.cos(angle*2));
-    root.position.y=.38-drop;
-    root.rotation.y=weight*.025*Math.cos(angle);
-    root.rotation.x=weight*(.018+.082*b);
-    root.rotation.z=weight*.018*Math.sin(angle);
-    const local=parts.gaitDirection||[0,1];
-    const dx=playing?local[0]:0,dz=playing?local[1]:1;
-    plantedFeet=[];
-    for(const [leg,t] of [[parts.rightLeg,p],[parts.leftLeg,p+.5]]){
-      const foot=gaitFoot(t,amp,(.125+.15*b)*weight,stance);
-      const fx=leg.group.position.x+foot.z*dx,fz=foot.z*dz;
-      let extra=0;const step=parts.stepGround;
-      if(playing&&step&&step.floor===0&&building&&activeScene==='piramide'&&!insideFootprint(step.x,step.z,building.footprint)){
-        const c=Math.cos(step.yaw),q=Math.sin(step.yaw),wx=step.x+(fx*c+fz*q)*scale,wz=step.z+(-fx*q+fz*c)*scale;
-        if(outdoorStair(step.x,step.z)||outdoorStair(wx,wz))extra=Math.max(-.16,Math.min(.31,(outdoorHeight(wx,wz)-step.y)/scale));
-      }
-      // Pie de apoyo: altura fija y movimiento inverso a la velocidad de avance.
-      // Pie en vuelo: arco bajo, aterrizaje suave.
-      plantedFeet.push({leg,target:{x:fx,y:.275+foot.lift+extra,z:fz},roll:0});
-    }
-    const swing=Math.cos(angle)*weight,armAmp=.31+.23*b;
-    rArm.rotation.x=swing*armAmp;lArm.rotation.x=-swing*armAmp;
-    rArm.rotation.z=.11;lArm.rotation.z=-.11;
-    parts.rightArm.joint.rotation.x=-.12-.62*b-.09*Math.max(0,swing);
-    parts.leftArm.joint.rotation.x=-.12-.62*b-.09*Math.max(0,-swing);
-    head.rotation.x=-root.rotation.x*.72;head.rotation.y=(parts.lookYaw||0)*.45;
-    if(!locomotion&&weight<.05){root.position.y=.38+Math.sin(timer*2.1)*.006;root.rotation.set(0,0,0);}
-  }else if(state.anim==='jump'){
-    parts.gaitSpeed=0;
-    let stage=parts.jumpStage,progress=parts.jumpProgress||0,previewLift=0;
-    if(!playing||!stage){
-      const t=timer%.79;stage=t<.10?'prep':t<.61?'air':'land';
-      progress=stage==='prep'?t/.10:stage==='air'?(t-.10)/.51:(t-.61)/.18;
-      if(!playing&&stage==='air')previewLift=4*.34*progress*(1-progress)/.65;
-    }
-    progress=Math.max(0,Math.min(1,progress));
-    let kneeLift=0,lead=0,drop=0,armSwing=0;
-    if(stage==='prep'){const f=Math.sin(progress*Math.PI/2);drop=.13*f;armSwing=.26*f;}
-    else if(stage==='air'){const f=Math.sin(progress*Math.PI);drop=.025+.02*f;kneeLift=.10*f;lead=.065*f;armSwing=-.27*f;}
-    else{const f=Math.pow(1-progress,1.6);drop=.14*f;armSwing=-.12*f;}
-    root.position.y=.38-drop+previewLift;root.rotation.x=.045*(drop/.14);
-    plantedFeet=[{leg:parts.rightLeg,target:{x:parts.rightLeg.group.position.x,y:.275+kneeLift+previewLift,z:lead},roll:0},{leg:parts.leftLeg,target:{x:parts.leftLeg.group.position.x,y:.275+kneeLift*.8+previewLift,z:-lead*.45},roll:0}];
-    rArm.rotation.x=armSwing;lArm.rotation.x=armSwing*.85;rArm.rotation.z=.12;lArm.rotation.z=-.12;
-    parts.rightArm.joint.rotation.x=parts.leftArm.joint.rotation.x=-.22;
-  }else if(state.anim==='idle'){root.rotation.z=Math.sin(phase*.17)*.013;head.rotation.y=(parts.lookYaw||0)+Math.sin(phase*.12)*.055;}
-  const recordedPose=mix29Pose(dt);if(recordedPose)plantedFeet=recordedPose;
+  const plantedFeet=mix29Pose(dt);
   root.rotation.z+=(parts.turnLean||0);if(parts.torso)parts.torso.scale.z=1+Math.sin(phase*.23)*(state.anim==='tired'?.028:state.anim==='idle'?.012:.006);
   if(parts.hairMotion){const amp=run?.08:walk?.04:.012;parts.hairMotion.rotation.x=(parts.hairRest||0)+Math.sin(phase-.6)*amp;parts.hairMotion.rotation.z=Math.cos(phase-.7)*amp*.5;}
   const rest=parts.faceRest;if(rest){parts.blinkClock=(parts.blinkClock||0)+dt;const period=4.2;const t=parts.blinkClock%period;const blink=t<.16&&parts.blinkClock>.2?Math.max(.10,1-Math.sin(t/.16*Math.PI)*.92):1;
@@ -1164,16 +1142,31 @@ function interact(){if(liftRequest||liftTrip)return;if(pcSeat){leaveSeat();retur
 window.addEventListener('keydown',e=>{if(!playing||!$('liftPanel').hidden||!$('worldQuiz').hidden||!$('v23Social').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift',' ','v','c','e','1','3'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v')camMode();if(k==='c'){crouched=!crouched;sitting=false;}if(k==='e')interact();if(k==='1'){gesture='wave';waveUntil=performance.now()+2200;}if(k==='3')sitting=!sitting;if(k===' '&&jumpY===0&&vy===0&&!jumpPrep&&!landPose&&!pcSeat&&!liftTrip&&!liftRequest){jumpPrep=.10;sitting=false;crouched=false;}}gameKeys.add(k);}});
 window.addEventListener('keyup',e=>gameKeys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>gameKeys.clear());document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)gameKeys.clear()});document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement===renderer.domElement){const sens=Number($('sensitivity').value)/.85;yaw-=e.movementX*.0025*sens;pitch=Math.max(-1.45,Math.min(1.45,pitch-e.movementY*.0022*sens));}});
 let velX=0,velZ=0,cameraReady=false,landing=0,gameDistance=3.0;
-function updateGame(dt){tickLift();if(liftRequest||liftTrip||pcSeat)gameKeys.clear();let x=Number(gameKeys.has('d')||gameKeys.has('arrowright'))-Number(gameKeys.has('a')||gameKeys.has('arrowleft')),z=Number(gameKeys.has('s')||gameKeys.has('arrowdown'))-Number(gameKeys.has('w')||gameKeys.has('arrowup'));let moving=!!(x||z),run=moving&&!crouched&&gameKeys.has('shift');let speed=(crouched?.85:run?2.65:1.35)*(Number($('speed').value)/6.5)*(jumpPrep?.85:landPose?.92:1),n=Math.hypot(x,z)||1;const moveYaw=cameraView==='front'?yaw-Math.PI:yaw;let dx=(x*Math.cos(moveYaw)+z*Math.sin(moveYaw))*speed*dt/n,dz=(-x*Math.sin(moveYaw)+z*Math.cos(moveYaw))*speed*dt/n;const targetYaw=firstPerson?yaw:moving?Math.atan2(-dx,-dz):playerYaw;parts.turnLean=(parts.turnLean||0)*Math.exp(-dt*8)+Math.max(-.12,Math.min(.12,Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*.035))*(1-Math.exp(-dt*10));playerYaw+=Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*(firstPerson?1:1-Math.exp(-dt*15));if(moving&&!pcSeat)sitting=false;const acc=1-Math.exp(-dt*(moving?10:14));velX+=(dx/Math.max(dt,.0001)-velX)*acc;velZ+=(dz/Math.max(dt,.0001)-velZ)*acc;dx=velX*dt;dz=velZ*dt;const prevX=px,prevZ=pz;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px+dx,pz)&&peerClear(px+dx,pz))px+=dx;else velX=0;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px,pz+dz)&&peerClear(px,pz+dz))pz+=dz;else velZ=0;if(!pcSeat&&!liftTrip&&!liftRequest)groundY=campusHeight(prevZ);if(pcSeat||liftTrip||liftRequest){velX=velZ=0;}const traveled=Math.hypot(px-prevX,pz-prevZ);motionSpeed=traveled/Math.max(.0001,dt);moving=motionSpeed>.08;run=run&&moving;
+function updateGame(dt){tickLift();if(liftRequest||liftTrip||pcSeat)gameKeys.clear();let x=Number(gameKeys.has('d')||gameKeys.has('arrowright'))-Number(gameKeys.has('a')||gameKeys.has('arrowleft')),z=Number(gameKeys.has('s')||gameKeys.has('arrowdown'))-Number(gameKeys.has('w')||gameKeys.has('arrowup'));let moving=!!(x||z),run=moving&&!crouched&&gameKeys.has('shift');let speed=(crouched?.85:run?2.65:1.35)*(Number($('speed').value)/6.5)*(jumpPrep?.85:landPose?.92:1),n=Math.hypot(x,z)||1;const moveYaw=cameraView==='front'?yaw-Math.PI:yaw;let dx=(x*Math.cos(moveYaw)+z*Math.sin(moveYaw))*speed*dt/n,dz=(-x*Math.sin(moveYaw)+z*Math.cos(moveYaw))*speed*dt/n;const targetYaw=firstPerson?yaw:moving?Math.atan2(-dx,-dz):playerYaw;parts.turnLean=(parts.turnLean||0)*Math.exp(-dt*8)+Math.max(-.12,Math.min(.12,Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*.035))*(1-Math.exp(-dt*10));playerYaw+=Math.max(-Math.PI*2.5*dt,Math.min(Math.PI*2.5*dt,Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*(1-Math.exp(-dt*10))));if(moving&&!pcSeat)sitting=false;const acc=1-Math.exp(-dt*(moving?10:14));velX+=(dx/Math.max(dt,.0001)-velX)*acc;velZ+=(dz/Math.max(dt,.0001)-velZ)*acc;dx=velX*dt;dz=velZ*dt;const prevX=px,prevZ=pz;
+if(!pcSeat&&!liftTrip&&!liftRequest){
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.05));
+ const sx=dx/steps,sz=dz/steps;
+ for(let i=0;i<steps;i++){
+   if(valid(px+sx,pz+sz)&&peerClear(px+sx,pz+sz)){px+=sx;pz+=sz;continue;}
+   if(valid(px+sx,pz)&&peerClear(px+sx,pz))px+=sx;
+   if(valid(px,pz+sz)&&peerClear(px,pz+sz))pz+=sz;
+ }
+ const smooth=1-Math.exp(-dt*18);
+ velX+=((px-prevX)/Math.max(dt,.0001)-velX)*smooth;
+ velZ+=((pz-prevZ)/Math.max(dt,.0001)-velZ)*smooth;
+}else velX=velZ=0;if(!pcSeat&&!liftTrip&&!liftRequest)groundY=campusHeight(prevZ);if(pcSeat||liftTrip||liftRequest){velX=velZ=0;}const traveled=Math.hypot(px-prevX,pz-prevZ);motionSpeed+=(traveled/Math.max(.0001,dt)-motionSpeed)*(1-Math.exp(-dt*12));moving=motionSpeed>.07;run=run&&moving;
 if(jumpPrep>0){jumpPrep=Math.max(0,jumpPrep-dt);jumpStage='prep';jumpProgress=1-jumpPrep/.10;if(jumpPrep===0){vy=2.8;jumpStage='air';jumpProgress=0;}}
-else if(jumpY>0||vy>0){jumpY=Math.max(0,jumpY+vy*dt-.5*11.5*dt*dt);vy-=11.5;jumpStage='air';jumpProgress=Math.max(0,Math.min(1,(2.8-vy)/5.6));if(jumpY===0&&vy<=0){vy=0;landPose=.18;jumpStage='land';jumpProgress=0;landing=.035;playFX('land');}}
+else if(jumpY>0||vy>0){jumpY=Math.max(0,jumpY+vy*dt-.5*11.5*dt*dt);vy-=11.5*dt;jumpStage='air';jumpProgress=Math.max(0,Math.min(1,(2.8-vy)/5.6));if(jumpY===0&&vy<=0){vy=0;landPose=.18;jumpStage='land';jumpProgress=0;landing=.035;playFX('land');}}
 else if(landPose>0){landPose=Math.max(0,landPose-dt);jumpStage=landPose?'land':'';jumpProgress=1-landPose/.18;}
 else{jumpStage='';jumpProgress=0;}
 landing*=Math.exp(-dt*12);
 if(moving)cancelFollow();let anim=pcSeat?'type':jumpStage?'jump':sitting?'sit':moving?(run?'run':'walk'):performance.now()<waveUntil?gesture:'idle';if(anim!==state.anim){state.anim=anim;timer=0;}parts.lookYaw=lookAtNearby(px,pz,playerYaw+Math.PI)||Math.max(-.55,Math.min(.55,Math.atan2(Math.sin(yaw-playerYaw),Math.cos(yaw-playerYaw))*.40));parts.speaking=voiceTalking;parts.voiceLevel=measureVoice(dt);parts.motionSpeed=motionSpeed;
 const gy=playerYaw+Math.PI,gd=Math.hypot(px-prevX,pz-prevZ);
 if(gd>.0001){const vx=(px-prevX)/gd,vz=(pz-prevZ)/gd,tx=vx*Math.cos(gy)-vz*Math.sin(gy),tz=vx*Math.sin(gy)+vz*Math.cos(gy),old=parts.gaitDirection||[0,1],f=1-Math.exp(-dt*16);const nx=old[0]+(tx-old[0])*f,nz=old[1]+(tz-old[1])*f,n=Math.hypot(nx,nz);parts.gaitDirection=n>.001?[nx/n,nz/n]:[tx,tz];}
-parts.jumpStage=jumpStage;parts.jumpProgress=jumpProgress;parts.stepGround={x:px,z:pz,y:groundY,floor:currentFloor,yaw:playerYaw+Math.PI};animateAvatar(dt);
+parts.jumpStage=jumpStage;parts.jumpProgress=jumpProgress;parts.stepGround={x:px,z:pz,y:groundY,floor:currentFloor,yaw:playerYaw+Math.PI};
+const priorGround=parts.visualGround;
+parts.visualGround=(!cameraReady||priorGround===undefined||Math.abs(groundY-priorGround)>.6)?groundY:priorGround+Math.max(-2.8*dt,Math.min(2.8*dt,(groundY-priorGround)*(1-Math.exp(-dt*18))));
+parts.groundOffset=parts.visualGround-groundY;animateAvatar(dt);
 let scale=state.heightScale*HUMAN;avatarRoot.scale.set(scale,scale*(crouched?.75:1),scale);avatarRoot.position.set(px,groundY+jumpY-.165*scale,pz);avatarRoot.rotation.y=playerYaw+Math.PI;avatarRoot.visible=!firstPerson;
 let eyeHeight=(crouched?1.72:sitting?1.85:2.52)*scale+groundY+jumpY,dxCam=Math.sin(yaw),dzCam=Math.cos(yaw);
 camera.fov=Number($('fov').value);
@@ -1241,7 +1234,7 @@ async function mpPoll(gen){if(gen!==mpGeneration||!playing)return;
   finally{clearTimeout(timeout);if(gen===mpGeneration&&playing)mpTimer=setTimeout(()=>mpPoll(gen),retryDelay);}
 }
 function updatePeers(dt){const savedRoot=avatarRoot,savedParts=parts,savedState={...state},savedTimer=timer;
-  try{for(const r of remote.values()){const p=r.data,g=r.group,k=1-Math.exp(-13*dt),h=p.avatar.heightScale*HUMAN;const prevGX=g.position.x,prevGZ=g.position.z;g.position.x+=(p.x-g.position.x)*k;g.position.z+=(p.z-g.position.z)*k;g.position.y+=(p.y-.165*h-g.position.y)*k;let angle=p.yaw+Math.PI-g.rotation.y;g.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*k;g.scale.set(h,h*(p.crouch?.75:1),h);avatarRoot=g;parts=r.parts;Object.assign(state,p.avatar,{anim:p.anim,autoRotate:false});timer=r.time;parts.lookYaw=lookAtNearby(p.x,p.z,p.yaw+Math.PI,p.id);parts.speaking=!!p.speaking;parts.voiceLevel=p.voiceLevel||0;parts.motionSpeed=p.speed??(p.anim==='run'?2.65:1.35);
+  try{for(const r of remote.values()){const p=r.data,g=r.group,k=1-Math.exp(-13*dt),h=p.avatar.heightScale*HUMAN;const prevGX=g.position.x,prevGZ=g.position.z;g.position.x+=(p.x-g.position.x)*k;g.position.z+=(p.z-g.position.z)*k;g.position.y+=(p.y-.165*h-g.position.y)*k;let angle=p.yaw+Math.PI-g.rotation.y;g.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*k;g.scale.set(h,h*(p.crouch?.75:1),h);avatarRoot=g;parts=r.parts;Object.assign(state,p.avatar,{anim:p.anim,autoRotate:false});timer=r.time;parts.lookYaw=lookAtNearby(p.x,p.z,p.yaw+Math.PI,p.id);parts.speaking=!!p.speaking;parts.voiceLevel=p.voiceLevel||0;parts.motionSpeed=(parts.motionSpeed||0)+(Math.hypot(g.position.x-prevGX,g.position.z-prevGZ)/Math.max(.001,dt)-(parts.motionSpeed||0))*(1-Math.exp(-dt*10));
 const dx=g.position.x-prevGX,dz=g.position.z-prevGZ,d=Math.hypot(dx,dz),a=g.rotation.y;
 if(d>.0001)parts.gaitDirection=[(dx*Math.cos(a)-dz*Math.sin(a))/d,(dx*Math.sin(a)+dz*Math.cos(a))/d];parts.jumpStage=p.jumpStage||'';parts.jumpProgress=p.jumpProgress||0;parts.stepGround={x:g.position.x,z:g.position.z,y:p.y-(p.jumpHeight||0),floor:p.floor??0,yaw:g.rotation.y};animateAvatar(dt);r.tag.querySelector('.peername').classList.toggle('talking',!!p.speaking);r.tag.querySelector('.peername').textContent=(p.speaking?'🎙 ':'')+p.avatar.name;r.tag.querySelector('.peerIdentity').textContent=studentInfo(p.avatar)+' · '+(statuses[p.status]||'Disponible');r.tag.querySelector('.peerReaction').textContent=p.reaction||'';r.tag.querySelector('.peerTyping').textContent=p.typing?'Escribiendo…':'';updateShadow(r.shadow,g.position.x,g.position.z,h,p.jumpHeight||0,p.y-(p.jumpHeight||0));r.time=timer;}}
   finally{avatarRoot=savedRoot;parts=savedParts;Object.assign(state,savedState);timer=savedTimer;}
