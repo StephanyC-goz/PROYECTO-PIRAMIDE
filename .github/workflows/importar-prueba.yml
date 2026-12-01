@@ -1,0 +1,37 @@
+name: Importar ZIP original en prueba
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - '.github/workflows/importar-prueba.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.ref == 'refs/heads/prueba'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraer y comprobar archivos
+        run: |
+          python - <<'PY'
+          import zipfile, hashlib, pathlib
+          p = pathlib.Path('SENATI-3D-completo-v4.zip')
+          b = p.read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest() == '81483c9e899ff791c6625724d4137475952d4f1e'
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              for i in z.infolist():
+                  path = pathlib.PurePosixPath(i.filename)
+                  assert not path.is_absolute() and '..' not in path.parts and path.parts[0] == 'fachada-1'
+              z.extractall('.')
+              for i in z.infolist():
+                  if not i.is_dir():
+                      assert pathlib.Path(i.filename).read_bytes() == z.read(i)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f fachada-1/
+          git rm SENATI-3D-completo-v4.zip
+          git commit -m "Extraer proyecto original de Keniber sin modificar su contenido"
+          git push origin HEAD:refs/heads/prueba
