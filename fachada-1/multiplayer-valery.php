@@ -152,7 +152,7 @@ if (isset($_GET['mp'])) {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SENATI · 3D | Explora el edificio</title>
+<title>SENATI · 3D | Explora el edificio — V27</title>
 <style>
   :root{
     --bg:#07182f;
@@ -231,6 +231,7 @@ if (isset($_GET['mp'])) {
 #v23Social{position:absolute;z-index:15;right:18px;bottom:24px;width:min(310px,85vw);max-height:80%;overflow:auto;background:#11263e;border:1px solid #6384a6;border-radius:20px;padding:15px;color:white;box-shadow:0 14px 45px #07132299}#v23Social button{background:#254b72;color:white;border:1px solid #6689ad;border-radius:9px;padding:9px;cursor:pointer;margin:3px}#v23Social .socialgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}#v23Social h3{margin:8px 0;color:#add4ff}.photo-mode .photo-mode #v23Social{visibility:hidden}
 
 /* Panel compartido con el recorrido original: una sola barra lateral. */
+#tabAvatar[hidden],#backIndividual[hidden]{display:none!important}
 body{background:#edf3f9;font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
 .app-nav{height:66px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 18px;background:white;border-bottom:1px solid #dfe8f3;color:#132849}
 .brand{display:flex;align-items:center;gap:11px;color:#1455b5;text-decoration:none}.brand-icon{font-size:24px;font-weight:950;background:#155acc;color:white;border-radius:12px;padding:7px 14px}.brand small{display:block;font-size:11px;color:#71819a}.nav-buttons{display:flex;align-items:center;gap:10px}.nav-buttons a,.nav-buttons button{border:0;color:#1b56a2;font-weight:750;text-decoration:none;background:#eef5fd;padding:9px 12px;border-radius:8px;cursor:pointer}.welcome{font-size:13px;color:#586b84}
@@ -262,7 +263,7 @@ body{background:#edf3f9;font-family:Inter,"Segoe UI",system-ui,sans-serif;overfl
 <body>
 <header class="app-nav"><a class="brand" href="recorrer.php"><span class="brand-icon">S</span><span><b>SENATI · 3D</b><small>Dirección Nacional · recorrido interactivo</small></span></a><div class="nav-buttons"><span class="welcome">Hola, <?=h((string)$mpCurrent['full_name'])?> · <?=(($mpCurrent['role']??'visitante')==='admin'?'Administrador':(($mpCurrent['role']??'visitante')==='alumno'?'Alumno':'Visitante'))?></span><?php if(($mpCurrent['role']??'visitante')==='admin'):?><a href="index.php">Editor</a><a href="simulador.php">Simulador</a><a href="admin.php">Usuarios</a><?php elseif(($mpCurrent['role']??'visitante')==='alumno'):?><a href="simulador.php">Simulador</a><?php endif;?><form method="post" action="logout.php"><input type="hidden" name="csrf_token" value="<?=h($mpCsrf)?>"><button>Salir</button></form></div></header>
 <div id="app">
-  <div id="left" class="panel walk-sidebar"><div class="eyebrow">CENTRO DE ESCENARIOS</div><h1 class="walk-title">Explora el edificio</h1><p class="walk-intro">Inicia el recorrido y cambia entre escenarios sin cerrar sesión. Los visitantes tienen acceso limitado; alumnos y administradores desbloquean más funciones.</p><div class="unified-tabs" role="tablist"><button type="button" id="tabWalk" role="tab" aria-selected="true">Recorrido</button><button type="button" id="tabAvatar" role="tab" aria-selected="false">Avatar</button></div><section id="walkTab"><label for="scenario-select">Escenario<select id="scenario-select"><option value="piramide">Pirámide SENATI · 6 pisos</option><option value="aula">Aula de cómputo · 20 estaciones</option></select></label><label for="floor-select">Planta<select id="floor-select"><option value="0">Piso 1 · plano de referencia</option></select></label><button class="primary" type="button" id="start-multi">▶ Empezar recorrido multiplayer</button><button class="secondary" id="start-walk" type="button">Recorrido individual</button><button class="secondary" id="reset-walk" type="button">Reiniciar posición</button><button class="secondary" id="door-button" type="button">Interactuar · puerta / ascensor / asiento (E)</button><div class="walk-quick-actions"><button class="secondary" id="sit-button" type="button">Sentarse (E)</button><button class="primary" id="pc-button" type="button" disabled>Usar PC (F)</button></div><div class="settings"><h2>Ajustes de cámara</h2><label>Velocidad <output id="speed-value">6.5</output> m/s<input id="speed" type="range" min="3" max="12" step=".5" value="6.5"></label><label>Sensibilidad del ratón <output id="sensitivity-value">0.85</output><input id="sensitivity" type="range" min=".35" max="1.8" step=".05" value=".85"></label><label>Campo de visión <output id="fov-value">78</output>°<input id="fov" type="range" min="60" max="95" step="1" value="78"></label><label class="quality-box">Calidad gráfica 3D<select id="fxQuality"><option value="low">Rendimiento</option><option value="medium">Equilibrado</option><option value="high" selected>Alto · recomendado</option><option value="ultra">Ultra · GPU potente</option></select><small>Sombras suaves y superficies nítidas. Ultra consume más GPU.</small></label></div><p class="academic"><a href="VISTA_DIMENSIONES_V9.html" target="_blank" rel="noopener">Ver plano con medidas de aulas, pasillos, escaleras y ascensor</a></p><div class="controls-list"><b>Controles</b><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar</p><p><kbd>Shift</kbd> correr · <kbd>E</kbd> puertas / ascensor / sentarse · <kbd>F</kbd> abrir PC</p><p><kbd>Tab</kbd> siguiente escenario · <kbd>Esc</kbd> libera el ratón.</p><p>Sube o baja por los peldaños caminando. También puedes elegir una planta desde el selector.</p><p><kbd>V</kbd> cámara · <kbd>Espacio</kbd> salto · <kbd>C</kbd> agacharse · <kbd>T</kbd> chat · <kbd>B</kbd> voz · <kbd>G</kbd> compañero</p></div><p class="academic"><a href="referencias/ev52/plano_ev52_foto_1.jpg" target="_blank" rel="noopener">Consultar fotografía del plano EV-52 (primer piso)</a></p><p class="academic">Maqueta educativa aproximada basada en fotografías; los niveles y escaleras no reproducen planos reales ni certifican rutas de evacuación.</p><p id="unifiedStatus" role="status"></p><div id="walkLive" hidden></div></section><section id="avatarTab" hidden>
+  <div id="left" class="panel walk-sidebar"><div class="eyebrow">CENTRO DE ESCENARIOS</div><h1 class="walk-title">Explora el edificio</h1><p class="walk-intro">Inicia el recorrido y cambia entre escenarios sin cerrar sesión. Los visitantes tienen acceso limitado; alumnos y administradores desbloquean más funciones.</p><div class="unified-tabs" role="tablist"><button type="button" id="tabWalk" role="tab" aria-selected="true">Recorrido</button><button type="button" id="tabAvatar" role="tab" aria-selected="false">Avatar</button></div><section id="walkTab"><label for="scenario-select">Escenario<select id="scenario-select"><option value="piramide">Pirámide SENATI · 6 pisos</option><option value="aula">Aula de cómputo · 20 estaciones</option></select></label><label for="floor-select">Planta<select id="floor-select"><option value="0">Piso 1 · plano de referencia</option></select></label><button class="primary" type="button" id="start-multi">▶ Empezar recorrido multiplayer</button><button class="secondary" id="start-walk" type="button">Recorrido individual</button><button class="secondary" id="reset-walk" type="button">Reiniciar posición</button><button class="secondary" id="backIndividual" type="button" hidden>Finalizar recorrido individual</button><button class="secondary" id="door-button" type="button">Interactuar · puerta / ascensor / asiento (E)</button><div class="walk-quick-actions"><button class="secondary" id="sit-button" type="button">Sentarse (E)</button><button class="primary" id="pc-button" type="button" disabled>Usar PC (F)</button></div><div class="settings"><h2>Ajustes de cámara</h2><label>Velocidad <output id="speed-value">6.5</output> m/s<input id="speed" type="range" min="3" max="12" step=".5" value="6.5"></label><label>Sensibilidad del ratón <output id="sensitivity-value">0.85</output><input id="sensitivity" type="range" min=".35" max="1.8" step=".05" value=".85"></label><label>Campo de visión <output id="fov-value">78</output>°<input id="fov" type="range" min="60" max="95" step="1" value="78"></label><label class="quality-box">Calidad gráfica 3D<select id="fxQuality"><option value="low">Rendimiento</option><option value="medium">Equilibrado</option><option value="high" selected>Alto · recomendado</option><option value="ultra">Ultra · GPU potente</option></select><small>Sombras suaves y superficies nítidas. Ultra consume más GPU.</small></label></div><p class="academic"><a href="VISTA_DIMENSIONES_V9.html" target="_blank" rel="noopener">Ver plano con medidas de aulas, pasillos, escaleras y ascensor</a></p><div class="controls-list"><b>Controles</b><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar</p><p><kbd>Shift</kbd> correr · <kbd>E</kbd> puertas / ascensor / sentarse · <kbd>F</kbd> abrir PC</p><p><kbd>Tab</kbd> siguiente escenario · <kbd>Esc</kbd> libera el ratón.</p><p>Sube o baja por los peldaños caminando. También puedes elegir una planta desde el selector.</p><p><kbd>V</kbd> cámara · <kbd>Espacio</kbd> salto · <kbd>C</kbd> agacharse · <kbd>T</kbd> chat · <kbd>B</kbd> voz · <kbd>G</kbd> compañero</p></div><p class="academic"><a href="referencias/ev52/plano_ev52_foto_1.jpg" target="_blank" rel="noopener">Consultar fotografía del plano EV-52 (primer piso)</a></p><p class="academic">Maqueta educativa aproximada basada en fotografías; los niveles y escaleras no reproducen planos reales ni certifican rutas de evacuación.</p><p id="unifiedStatus" role="status"></p><div id="walkLive" hidden></div></section><section id="avatarTab" hidden>
     <div class="sub">EDITOR DE PERSONAJE</div>
 
 
@@ -910,48 +911,49 @@ function animateAvatar(dt){
   rk.rotation.x=lk.rotation.x=(state.anim==='sit'||state.anim==='type')?1.25:0;
   ra.rotation.x=la.rotation.x=0;
   if(locomotion){
-    const amp=run?.56:.43,stance=run?.53:.65,clearance=run?.30:.17;
-    const scale=Math.max(.45,(state.heightScale||1)*.65),speed=playing?(parts.motionSpeed??(run?3:1.45)):(run?3:1.45);
-    const cycle=Math.min(2.2,Math.max(.15,speed/(4*amp*scale)));
+    // Shorter, speed-matched strides; no excessive marching or knee lift.
+    const scale=Math.max(.45,(state.heightScale||1)*.65),speed=playing?(parts.motionSpeed??(run?2.65:1.35)):(run?2.65:1.35);
+    const stance=run?.50:.64,cycle=Math.max(.55,Math.min(run?2.4:1.85,speed/(run?1.25:.90)));
+    const amp=Math.min(run?.49:.37,Math.max(.06,speed*stance/(2*scale*cycle)));
+    const clearance=run?.15:.085;
     parts.gaitPhase=((parts.gaitPhase||0)+dt*cycle)%1;
     const p=parts.gaitPhase,angle=p*2*Math.PI;
-    const drop=(run?.17:.11)+.012*Math.cos(angle*2);
+    const drop=(run?.115:.075)+.009*Math.cos(angle*2);
     root.position.y=.38-drop;
     for(const [leg,t] of [[parts.rightLeg,p],[parts.leftLeg,p+.5]]){
       const foot=gaitFoot(t,amp,clearance,stance);
       const step=parts.stepGround;let extra=0;
       if(playing&&step&&step.floor===0&&building&&!insideFootprint(step.x,step.z,building.footprint)){
         const c=Math.cos(step.yaw),q=Math.sin(step.yaw),side=leg.group.position.x,fx=step.x+(side*c+foot.z*q)*scale,fz=step.z+(-side*q+foot.z*c)*scale;
-        if(outdoorStair(step.x,step.z)||outdoorStair(fx,fz))extra=Math.max(-.13,Math.min(.40,(outdoorHeight(fx,fz)-step.y)/scale));
+        if(outdoorStair(step.x,step.z)||outdoorStair(fx,fz))extra=Math.max(-.10,Math.min(.28,(outdoorHeight(fx,fz)-step.y)/scale));
       }
-      naturalLeg(leg,-1.13+drop+foot.lift+extra,foot.z,foot.roll);
+      naturalLeg(leg,-1.13+drop+foot.lift+extra,foot.z,foot.roll*.45);
     }
-    // Arms counter-swing the legs; elbows, torso and pelvis remain articulated.
-    const swing=Math.cos(angle),swingAmp=run?.69:.35;
+    const swing=Math.cos(angle),swingAmp=run?.42:.25;
     rArm.rotation.x=swing*swingAmp;lArm.rotation.x=-swing*swingAmp;
-    rArm.rotation.z=.10;lArm.rotation.z=-.10;
-    parts.rightArm.joint.rotation.x=-(run?.93:.20)-.16*Math.max(0,swing);
-    parts.leftArm.joint.rotation.x=-(run?.93:.20)-.16*Math.max(0,-swing);
-    root.rotation.y=.065*swing;root.rotation.x=run?.115:.027;root.rotation.z=.022*Math.sin(angle);
-    head.rotation.x=-root.rotation.x*.65;head.rotation.y=(parts.lookYaw||0)*.45;
+    rArm.rotation.z=.12;lArm.rotation.z=-.12;
+    parts.rightArm.joint.rotation.x=-(run?.64:.17)-.09*Math.max(0,swing);
+    parts.leftArm.joint.rotation.x=-(run?.64:.17)-.09*Math.max(0,-swing);
+    root.rotation.y=.032*swing;root.rotation.x=run?.075:.018;root.rotation.z=.013*Math.sin(angle);
+    head.rotation.x=-root.rotation.x*.7;head.rotation.y=(parts.lookYaw||0)*.40;
   }else if(state.anim==='jump'){
     let stage=parts.jumpStage,progress=parts.jumpProgress||0;
-    if(!playing||!stage){const t=timer%1.02;stage=t<.14?'prep':t<.80?'air':'land';progress=stage==='prep'?t/.14:stage==='air'?(t-.14)/.66:(t-.80)/.22;if(!playing&&stage==='air')root.position.y+=Math.sin(Math.PI*progress)*.78;}
+    if(!playing||!stage){const t=timer%.76;stage=t<.085?'prep':t<.60?'air':'land';progress=stage==='prep'?t/.085:stage==='air'?(t-.085)/.515:(t-.60)/.16;if(!playing&&stage==='air')root.position.y+=Math.sin(Math.PI*progress)*.42;}
     progress=Math.max(0,Math.min(1,progress));
     if(stage==='prep'||stage==='land'){
-      const b=stage==='prep'?Math.sin(progress*Math.PI/2):Math.pow(1-progress,1.35);
-      const drop=.23*b;root.position.y-=drop;root.rotation.x=.12*b;
-      naturalLeg(parts.rightLeg,-1.13+drop,.035*b);naturalLeg(parts.leftLeg,-1.13+drop,-.025*b);
-      rArm.rotation.x=lArm.rotation.x=stage==='prep'?.50*b:-.35*b;
-      parts.rightArm.joint.rotation.x=parts.leftArm.joint.rotation.x=-.30-.20*b;
+      const b=stage==='prep'?Math.sin(progress*Math.PI/2):Math.pow(1-progress,1.35),drop=.105*b;
+      root.position.y-=drop;root.rotation.x=.065*b;
+      naturalLeg(parts.rightLeg,-1.13+drop,.025*b);naturalLeg(parts.leftLeg,-1.13+drop,-.02*b);
+      rArm.rotation.x=lArm.rotation.x=stage==='prep'?.19*b:-.13*b;
+      parts.rightArm.joint.rotation.x=parts.leftArm.joint.rotation.x=-.18-.10*b;
     }else{
-      const tuck=Math.sin(Math.PI*progress),drop=.035+.085*tuck;
-      root.position.y-=drop;root.rotation.x=.065*tuck;
-      naturalLeg(parts.rightLeg,-1.13+drop+.30*tuck,.19*tuck,.13*tuck);
-      naturalLeg(parts.leftLeg,-1.13+drop+.23*tuck,.08*tuck,.10*tuck);
-      rArm.rotation.x=-.75-1.0*tuck;lArm.rotation.x=-.68-.85*tuck;
-      rArm.rotation.z=.20;lArm.rotation.z=-.20;
-      parts.rightArm.joint.rotation.x=parts.leftArm.joint.rotation.x=-.45-.30*tuck;
+      const tuck=Math.sin(Math.PI*progress),drop=.025+.03*tuck;
+      root.position.y-=drop;root.rotation.x=.04*tuck;
+      naturalLeg(parts.rightLeg,-1.13+drop+.09*tuck,.065*tuck,.035*tuck);
+      naturalLeg(parts.leftLeg,-1.13+drop+.065*tuck,-.025*tuck,.025*tuck);
+      rArm.rotation.x=-.18-.22*tuck;lArm.rotation.x=-.14-.18*tuck;
+      rArm.rotation.z=.15;lArm.rotation.z=-.15;
+      parts.rightArm.joint.rotation.x=parts.leftArm.joint.rotation.x=-.24-.10*tuck;
     }
   }else if(state.anim==='idle'){root.rotation.z=Math.sin(phase*.17)*.013;head.rotation.y=(parts.lookYaw||0)+Math.sin(phase*.12)*.055;}
   root.rotation.z+=(parts.turnLean||0);if(parts.torso)parts.torso.scale.z=1+Math.sin(phase*.23)*(state.anim==='tired'?.028:state.anim==='idle'?.012:.006);
@@ -970,7 +972,7 @@ function animateAvatar(dt){
     if(parts.surprise)parts.surprise.visible=open<=.025&&state.expression==='surprised';
   }
   const joints=[rArm,lArm,rLeg,lLeg,rk,lk,ra,la,parts.rightArm.joint,parts.leftArm.joint,root,head];
-  const smooth=1-Math.exp(-dt*(locomotion?32:state.anim==='jump'?25:15));if(!parts.poseCache)parts.poseCache=joints.map(j=>[j.rotation.x,j.rotation.y,j.rotation.z]);
+  const smooth=1-Math.exp(-dt*(locomotion?27:state.anim==='jump'?22:15));parts.rootYCache=parts.rootYCache??root.position.y;parts.rootYCache+=(root.position.y-parts.rootYCache)*(1-Math.exp(-dt*24));root.position.y=parts.rootYCache;if(!parts.poseCache)parts.poseCache=joints.map(j=>[j.rotation.x,j.rotation.y,j.rotation.z]);
   joints.forEach((j,i)=>{const prev=parts.poseCache[i];['x','y','z'].forEach((axis,k)=>{const delta=j.rotation[axis]-prev[k];prev[k]+=Math.atan2(Math.sin(delta),Math.cos(delta))*smooth;j.rotation[axis]=prev[k]})});
 }
 
@@ -983,7 +985,7 @@ resize();
 
 
 // Modo de prueba local, reutiliza exactamente el avatar personalizado.
-let jumpPrep=0,landPose=0,jumpStage='',jumpProgress=0,motionSpeed=0;
+let jumpPrep=0,landPose=0,jumpStage='',jumpProgress=0,motionSpeed=0,returnPoint=null;
 let playing=false, firstPerson=false, cameraView='third', playerYaw=0, yaw=0, pitch=0, px=0,pz=5,jumpY=0,vy=0,crouched=false,sitting=false,waveUntil=0,doorOpen=true,oldAnim='idle',oldAngle=0;
 const gameKeys=new Set(),lab=new THREE.Group();scene.add(lab);lab.visible=false;
 const HUMAN=.65,H=T.e;
@@ -1011,6 +1013,9 @@ function openLift(lift){if(liftTrip||liftRequest||pcSeat)return;liftSelected=lif
 $('liftClose').onclick=()=>{if(!liftTrip&&!liftRequest)$('liftPanel').hidden=true;};
 function tickLift(){if(!liftTrip)return;const now=(Date.now()+serverDelta)/1000,t=liftTrip;$('liftPanel').hidden=false;$('liftClose').disabled=true;$('liftChoices').replaceChildren();if(now<t.depart){$('liftTitle').textContent='Puertas abiertas · embarque';$('liftInfo').textContent='Destino piso '+(t.to+1)+' · salida en '+Math.max(0,Math.ceil(t.depart-now))+' s · '+Object.keys(t.members||{}).length+' participante(s)';return;}if(now<t.arrive){$('liftTitle').textContent='Puertas cerradas · en viaje';$('liftInfo').textContent='Subiendo/bajando al piso '+(t.to+1)+' · '+Math.max(1,Math.ceil(t.arrive-now))+' s';return;}teleport(t.to,t.id);const peers=Object.keys(t.members||{}).sort(),index=peers.indexOf(selfId);if(index>=0){const origin=px,off=((index%3)-1)*.55;if(valid(origin+off,pz))px=origin+off;}liftTrip=null;liftSelected=null;$('liftPanel').hidden=true;$('liftClose').disabled=false;toast('Llegaste al piso '+(currentFloor+1));}
 function nearEntry(){return activeScene!=='aula'&&currentFloor===0&&Math.hypot(px-building.entry.x,pz-building.entry.z)<2.7;}
+// The Keniber entrance has a permanent open portal on the west side.
+function atEntrance(x,z,margin=.18){const e=building?.entry;return activeScene==='piramide'&&currentFloor===0&&e?.side==='left'&&Math.abs(x-e.x)<.48&&Math.abs(z-e.z)<Math.max(.25,(e.halfWidth||1.2)-margin);}
+function passEntrance(){const e=building.entry;if(Math.abs(pz-e.z)>(e.halfWidth||1.2)-.15){notice('Alinea el personaje con la abertura de la puerta principal.');return;}const outside=px<=e.x;px=e.x+(outside?.85:-.85);pz=Math.max(e.z-.40,Math.min(e.z+.40,pz));groundY=outside?0:outdoorHeight(px,pz);jumpY=vy=jumpPrep=landPose=velX=velZ=motionSpeed=0;jumpStage='';stairRoute=null;cameraReady=false;cancelFollow();gameKeys.clear();notice(outside?'Ingresaste al edificio.':'Saliste al exterior.');}
 function nearLift(){return building.elevatorsByFloor(currentFloor).find(e=>Math.hypot(px-e.x,pz-e.accessZ)<2.1);}
 function nearClass(){return building.classroomDoors.find(e=>e.floor===currentFloor&&Math.hypot(px-e.x,pz-e.z)<1.7);}
 function outdoorStair(x,z){
@@ -1040,23 +1045,23 @@ function drawMap(){const g=mapCtx,b=building;if(!b)return;g.fillStyle='#0b1d2c';
 function setCameraView(mode){cameraReady=false;cameraView=mode;firstPerson=mode==='first';yaw=playerYaw+(mode==='front'?Math.PI:0);$('crossGame').hidden=!firstPerson;$('gameCamera').textContent=mode==='first'?'Primera persona':mode==='front'?'Vista frontal':'Cámara libre';}
 function camMode(){cancelFollow();setCameraView(cameraView==='third'?'front':cameraView==='front'?'first':'third');}
 function setDoor(){if(!pendingDoor)pendingDoor=makeToken();}
-function valid(x,z){if(!building)return false;const b=building,f=currentFloor,r=f===0?.18:.26;if(activeScene==='aula'){if(x<-9.78||x>9.78||z<-5.78||z>5.78)return false;return !stations.some(p=>x>p.x-.92-r&&x<p.x+.92+r&&z>p.z-.55-r&&z<p.z+1.34+r);}
+function valid(x,z){if(!building)return false;const b=building,f=currentFloor,r=f===0?.18:.26;if(atEntrance(px,pz,r)&&atEntrance(x,z,r))return true;if(activeScene==='aula'){if(x<-9.78||x>9.78||z<-5.78||z>5.78)return false;return !stations.some(p=>x>p.x-.92-r&&x<p.x+.92+r&&z>p.z-.55-r&&z<p.z+1.34+r);}
 for(const w of b.floorWallBoxes[f]||[])if(x>w.x0-r&&x<w.x1+r&&z>w.z0-r&&z<w.z1+r)return false;
 for(const d of b.classroomDoors){if(d.floor!==f)continue;if(d.open){const dx=x-d.pivot.position.x,dz=z-d.pivot.position.z,c=Math.cos(d.pivot.rotation.y),s=Math.sin(d.pivot.rotation.y),along=dx*c-dz*s,across=dx*s+dz*c;if(along>-r&&along<2*d.halfWidth+r&&Math.abs(across)<r+.04)return false;}else if(Math.abs(z-d.z)<r+.075&&Math.abs(x-d.x)<(d.halfWidth||.84)+r)return false;}
 for(const st of b.stairsByFloor(f)){const was=px>st.xMin+.16&&px<st.xMax-.16&&pz<st.zBottom&&pz>st.zTop,now=x>st.xMin+.16&&x<st.xMax-.16&&z<st.zBottom&&z>st.zTop;if(was!==now&&z<st.zBottom-.30&&z>st.zTop+.30)return false;}
 const outside=!insideFootprint(x,z,b.footprint);if(!canCrossBuilding({x:px,z:pz},{x,z},{footprint:b.footprint,entry:b.entry,doorOpen,floor:f,radius:r}))return false;if(!outside&&!canOccupyPyramidInterior(x,z,{walkBounds:b.walkBounds,entry:b.entry,doorOpen,floor:f,radius:r}))return false;if(outside&&(!b.campus.canWalk({x:px,z:pz},{x,z},r)||!outdoorStepClear(x,z)))return false;for(const p of stations)if(x>p.x-.92-r&&x<p.x+.92+r&&z>p.z-.55-r&&z<p.z+1.34+r)return false;return true;}
 function cameraSafe(tx,ty,tz,cx,cy,cz,f){if(!building)return [cx,cy,cz];if(activeScene==='aula'){const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));return [clamp(cx,-9.7,9.7),clamp(cy,.18,3.12),clamp(cz,-5.7,5.7)];}const b=building,r=.13,dx=cx-tx,dy=cy-ty,dz=cz-tz,len=Math.hypot(dx,dy,dz),steps=Math.max(1,Math.ceil(len/.095));let last=[tx,ty,tz];for(let i=1;i<=steps;i++){const k=i/steps,x=tx+dx*k,y=ty+dy*k,z=tz+dz*k;if(insideFootprint(x,z,b.footprint)&&(y>=(f+1)*H-.16||y<f*H+.08))break;let blocked=false;for(const w of b.floorWallBoxes[f]||[]){if(x>w.x0-r&&x<w.x1+r&&z>w.z0-r&&z<w.z1+r){blocked=true;break;}}if(!blocked)for(const d of b.classroomDoors){if(d.floor!==f)continue;if(!d.open){if(Math.abs(z-d.z)<r+.075&&Math.abs(x-d.x)<(d.halfWidth||.84)+r){blocked=true;break;}}else{const a=x-d.pivot.position.x,h=z-d.pivot.position.z,c=Math.cos(d.pivot.rotation.y),q=Math.sin(d.pivot.rotation.y);if(a*c-h*q>-r&&a*c-h*q<2*d.halfWidth+r&&Math.abs(a*q+h*c)<r+.05){blocked=true;break;}}}if(blocked||!canCrossBuilding({x:last[0],z:last[2]},{x,z},{footprint:b.footprint,entry:b.entry,doorOpen,floor:f,radius:r}))break;if(!insideFootprint(x,z,b.footprint)&&!b.campus.canWalk({x:last[0],z:last[2]},{x,z},r))break;last=[x,y,z];}return last;}
-function gameStart(){if(playing)return;const chosen=$('scenario-select').value;if(chosen.startsWith('db:')){showOriginal('individual');notice('Este escenario guardado conserva su recorrido individual.');return;}activeScene=chosen==='aula'?'aula':'piramide';const initialFloor=Number($('floor-select').value)||0;hideOriginal();unifiedMode='multi';selectTab(false);if(!state.name.trim()){alert('Escribe tu nombre');$('playerName').focus();return;}try{ensureCampus();}catch(e){alert('No se pudo cargar la pirámide: '+e.message);console.error(e);return;}oldAnim=state.anim;oldAngle=avatarRoot.rotation.y;cameraReady=false;velX=velZ=0;playing=true;setFloor(0);stairRoute=null;const spawn=building.entry.approach;playerYaw=spawn.yaw||0;pitch=0;setCameraView($('startCamera').value);px=spawn.x;pz=spawn.z;groundY=outdoorHeight(px,pz);if(initialFloor>0&&activeScene==='piramide')teleport(initialFloor);jumpY=0;vy=0;jumpPrep=landPose=motionSpeed=0;jumpStage='';crouched=false;sitting=false;waveUntil=0;gameKeys.clear();lab.visible=true;scene.fog.near=110;scene.fog.far=300;floor.visible=false;platform.visible=false;avatarRoot.visible=!firstPerson;$('app').classList.add('playing');$('gameHUD').hidden=false;$('gameHint').hidden=false;$('crossGame').hidden=!firstPerson;camera.fov=Number($('fov').value);resize();$('gameHint').textContent='Haz clic en el escenario para girar con el mouse';worldStart();mpStart();$('walkLive').hidden=false;syncActions();notice('Multiplayer activo. Haz clic en la vista 3D para controlar el mouse.');$('right').classList.add('v23Transition');setTimeout(()=>$('right').classList.remove('v23Transition'),700);}
+function gameStart(){if(playing)return;const chosen=$('scenario-select').value;if(chosen.startsWith('db:')){showOriginal('individual');notice('Este escenario guardado conserva su recorrido individual.');return;}activeScene=chosen==='aula'?'aula':'piramide';const initialFloor=Number($('floor-select').value)||0;hideOriginal();unifiedMode='multi';selectTab(false);if(!state.name.trim()){alert('Escribe tu nombre');$('playerName').focus();return;}try{ensureCampus();}catch(e){alert('No se pudo cargar la pirámide: '+e.message);console.error(e);return;}oldAnim=state.anim;oldAngle=avatarRoot.rotation.y;cameraReady=false;velX=velZ=0;playing=true;setFloor(0);stairRoute=null;const spawn=building.entry.approach;playerYaw=spawn.yaw||0;pitch=0;setCameraView($('startCamera').value);px=spawn.x;pz=spawn.z;groundY=outdoorHeight(px,pz);if(initialFloor>0&&activeScene==='piramide')teleport(initialFloor);returnPoint={x:px,z:pz,y:groundY,floor:currentFloor,yaw:playerYaw};jumpY=0;vy=0;jumpPrep=landPose=motionSpeed=0;jumpStage='';crouched=false;sitting=false;waveUntil=0;gameKeys.clear();lab.visible=true;scene.fog.near=110;scene.fog.far=300;floor.visible=false;platform.visible=false;avatarRoot.visible=!firstPerson;$('app').classList.add('playing');$('gameHUD').hidden=false;$('gameHint').hidden=false;$('crossGame').hidden=!firstPerson;camera.fov=Number($('fov').value);resize();$('gameHint').textContent='Haz clic en el escenario para girar con el mouse';worldStart();mpStart();$('walkLive').hidden=false;syncActions();notice('Multiplayer activo. Haz clic en la vista 3D para controlar el mouse.');$('right').classList.add('v23Transition');setTimeout(()=>$('right').classList.remove('v23Transition'),700);}
 function gameExit(){resetLift();worldStop();mpStop();playing=false;gameKeys.clear();if(document.pointerLockElement)document.exitPointerLock();lab.visible=false;scene.fog.near=12;scene.fog.far=28;platform.visible=true;floor.visible=true;avatarRoot.visible=true;avatarRoot.position.set(0,0,0);avatarRoot.rotation.y=oldAngle;avatarRoot.scale.setScalar(state.heightScale);state.anim=oldAnim;timer=0;$('app').classList.remove('playing');$('gameHUD').hidden=true;$('gameHint').hidden=true;$('crossGame').hidden=true;camera.fov=40;resize();$('walkLive').hidden=true;syncActions();}
 $('goPlay').onclick=gameStart;$('quickPlay').onclick=gameStart;$('gameExit').onclick=gameExit;$('gameCamera').onclick=()=>{if(playing)camMode()};
-function interact(){if(liftRequest||liftTrip)return;if(pcSeat){leaveSeat();return;}const lift=nearLift();if(lift){openLift(lift);return;}const d=nearClass();if(d){building.setClassroomDoorOpen(d.floor,d.id,!d.open);return;}if(nearPC()){openQuiz();return;}notice('Acércate a una puerta, ascensor o asiento.');sitting=false;}
-window.addEventListener('keydown',e=>{if(!playing||!$('liftPanel').hidden||!$('worldQuiz').hidden||!$('v23Social').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift',' ','v','c','e','1','3'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v')camMode();if(k==='c'){crouched=!crouched;sitting=false;}if(k==='e')interact();if(k==='1'){gesture='wave';waveUntil=performance.now()+2200;}if(k==='3')sitting=!sitting;if(k===' '&&jumpY===0&&vy===0&&!jumpPrep&&!landPose&&!pcSeat&&!liftTrip&&!liftRequest){jumpPrep=.13;sitting=false;crouched=false;}}gameKeys.add(k);}});
+function interact(){if(liftRequest||liftTrip)return;if(pcSeat){leaveSeat();return;}if(nearEntry()){passEntrance();return;}const lift=nearLift();if(lift){openLift(lift);return;}const d=nearClass();if(d){building.setClassroomDoorOpen(d.floor,d.id,!d.open);return;}if(nearPC()){openQuiz();return;}notice('Acércate a una puerta, ascensor o asiento.');sitting=false;}
+window.addEventListener('keydown',e=>{if(!playing||!$('liftPanel').hidden||!$('worldQuiz').hidden||!$('v23Social').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift',' ','v','c','e','1','3'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v')camMode();if(k==='c'){crouched=!crouched;sitting=false;}if(k==='e')interact();if(k==='1'){gesture='wave';waveUntil=performance.now()+2200;}if(k==='3')sitting=!sitting;if(k===' '&&jumpY===0&&vy===0&&!jumpPrep&&!landPose&&!pcSeat&&!liftTrip&&!liftRequest){jumpPrep=.085;sitting=false;crouched=false;}}gameKeys.add(k);}});
 window.addEventListener('keyup',e=>gameKeys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>gameKeys.clear());document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)gameKeys.clear()});document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement===renderer.domElement){const sens=Number($('sensitivity').value)/.85;yaw-=e.movementX*.0025*sens;pitch=Math.max(-1.45,Math.min(1.45,pitch-e.movementY*.0022*sens));}});
 let velX=0,velZ=0,cameraReady=false,landing=0,gameDistance=3.0;
-function updateGame(dt){tickLift();if(liftRequest||liftTrip||pcSeat)gameKeys.clear();let x=Number(gameKeys.has('d')||gameKeys.has('arrowright'))-Number(gameKeys.has('a')||gameKeys.has('arrowleft')),z=Number(gameKeys.has('s')||gameKeys.has('arrowdown'))-Number(gameKeys.has('w')||gameKeys.has('arrowup'));let moving=!!(x||z),run=moving&&!crouched&&gameKeys.has('shift');let speed=(crouched?.85:run?3.0:1.45)*(Number($('speed').value)/6.5)*(jumpPrep?.55:landPose?.7:1),n=Math.hypot(x,z)||1;const moveYaw=cameraView==='front'?yaw-Math.PI:yaw;let dx=(x*Math.cos(moveYaw)+z*Math.sin(moveYaw))*speed*dt/n,dz=(-x*Math.sin(moveYaw)+z*Math.cos(moveYaw))*speed*dt/n;const targetYaw=firstPerson?yaw:moving?Math.atan2(-dx,-dz):playerYaw;parts.turnLean=(parts.turnLean||0)*Math.exp(-dt*8)+Math.max(-.12,Math.min(.12,Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*.035))*(1-Math.exp(-dt*10));playerYaw+=Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*(firstPerson?1:1-Math.exp(-dt*15));if(moving&&!pcSeat)sitting=false;const acc=1-Math.exp(-dt*12);velX+=(dx/Math.max(dt,.0001)-velX)*acc;velZ+=(dz/Math.max(dt,.0001)-velZ)*acc;dx=velX*dt;dz=velZ*dt;const prevX=px,prevZ=pz;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px+dx,pz)&&peerClear(px+dx,pz))px+=dx;else velX=0;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px,pz+dz)&&peerClear(px,pz+dz))pz+=dz;else velZ=0;if(!pcSeat&&!liftTrip&&!liftRequest)groundY=campusHeight(prevZ);if(pcSeat||liftTrip||liftRequest){velX=velZ=0;}const traveled=Math.hypot(px-prevX,pz-prevZ);motionSpeed=traveled/Math.max(.0001,dt);moving=motionSpeed>.08;run=run&&moving;
-if(jumpPrep>0){jumpPrep=Math.max(0,jumpPrep-dt);jumpStage='prep';jumpProgress=1-jumpPrep/.13;if(jumpPrep===0){vy=3.75;jumpStage='air';jumpProgress=0;}}
-else if(jumpY>0||vy>0){jumpY=Math.max(0,jumpY+vy*dt);vy-=12.5;jumpStage='air';jumpProgress=Math.max(0,Math.min(1,(3.75-vy)/7.5));if(jumpY===0&&vy<=0){vy=0;landPose=.22;jumpStage='land';jumpProgress=0;landing=.10;playFX('land');}}
-else if(landPose>0){landPose=Math.max(0,landPose-dt);jumpStage=landPose?'land':'';jumpProgress=1-landPose/.22;}
+function updateGame(dt){tickLift();if(liftRequest||liftTrip||pcSeat)gameKeys.clear();let x=Number(gameKeys.has('d')||gameKeys.has('arrowright'))-Number(gameKeys.has('a')||gameKeys.has('arrowleft')),z=Number(gameKeys.has('s')||gameKeys.has('arrowdown'))-Number(gameKeys.has('w')||gameKeys.has('arrowup'));let moving=!!(x||z),run=moving&&!crouched&&gameKeys.has('shift');let speed=(crouched?.85:run?2.65:1.35)*(Number($('speed').value)/6.5)*(jumpPrep?.85:landPose?.92:1),n=Math.hypot(x,z)||1;const moveYaw=cameraView==='front'?yaw-Math.PI:yaw;let dx=(x*Math.cos(moveYaw)+z*Math.sin(moveYaw))*speed*dt/n,dz=(-x*Math.sin(moveYaw)+z*Math.cos(moveYaw))*speed*dt/n;const targetYaw=firstPerson?yaw:moving?Math.atan2(-dx,-dz):playerYaw;parts.turnLean=(parts.turnLean||0)*Math.exp(-dt*8)+Math.max(-.12,Math.min(.12,Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*.035))*(1-Math.exp(-dt*10));playerYaw+=Math.atan2(Math.sin(targetYaw-playerYaw),Math.cos(targetYaw-playerYaw))*(firstPerson?1:1-Math.exp(-dt*15));if(moving&&!pcSeat)sitting=false;const acc=1-Math.exp(-dt*(moving?10:14));velX+=(dx/Math.max(dt,.0001)-velX)*acc;velZ+=(dz/Math.max(dt,.0001)-velZ)*acc;dx=velX*dt;dz=velZ*dt;const prevX=px,prevZ=pz;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px+dx,pz)&&peerClear(px+dx,pz))px+=dx;else velX=0;if(!pcSeat&&!liftTrip&&!liftRequest&&valid(px,pz+dz)&&peerClear(px,pz+dz))pz+=dz;else velZ=0;if(!pcSeat&&!liftTrip&&!liftRequest)groundY=campusHeight(prevZ);if(pcSeat||liftTrip||liftRequest){velX=velZ=0;}const traveled=Math.hypot(px-prevX,pz-prevZ);motionSpeed=traveled/Math.max(.0001,dt);moving=motionSpeed>.08;run=run&&moving;
+if(jumpPrep>0){jumpPrep=Math.max(0,jumpPrep-dt);jumpStage='prep';jumpProgress=1-jumpPrep/.085;if(jumpPrep===0){vy=2.95;jumpStage='air';jumpProgress=0;}}
+else if(jumpY>0||vy>0){jumpY=Math.max(0,jumpY+vy*dt);vy-=12.5;jumpStage='air';jumpProgress=Math.max(0,Math.min(1,(2.95-vy)/5.9));if(jumpY===0&&vy<=0){vy=0;landPose=.16;jumpStage='land';jumpProgress=0;landing=.045;playFX('land');}}
+else if(landPose>0){landPose=Math.max(0,landPose-dt);jumpStage=landPose?'land':'';jumpProgress=1-landPose/.16;}
 else{jumpStage='';jumpProgress=0;}
 landing*=Math.exp(-dt*12);
 if(moving)cancelFollow();let anim=pcSeat?'type':jumpStage?'jump':sitting?'sit':moving?(run?'run':'walk'):performance.now()<waveUntil?gesture:'idle';if(anim!==state.anim){state.anim=anim;timer=0;}parts.lookYaw=lookAtNearby(px,pz,playerYaw+Math.PI)||Math.max(-.55,Math.min(.55,Math.atan2(Math.sin(yaw-playerYaw),Math.cos(yaw-playerYaw))*.40));parts.speaking=voiceTalking;parts.voiceLevel=measureVoice(dt);parts.motionSpeed=motionSpeed;parts.jumpStage=jumpStage;parts.jumpProgress=jumpProgress;parts.stepGround={x:px,z:pz,y:groundY,floor:currentFloor,yaw:playerYaw+Math.PI};animateAvatar(dt);
@@ -1102,7 +1107,7 @@ if(following){
   avatarRoot.visible=!firstPerson&&Math.hypot(camX-px,camZ-pz)>.38;
 }
 cameraReady=true;camera.updateProjectionMatrix();updateShadow(localShadow,px,pz,scale,jumpY,groundY);updateVoiceTracks();
-$('gameHint').textContent=nearLift()?'E · Ascensor':nearClass()?'E · Puerta de aula':nearPC()?stationHint(nearPC()):'WASD · V cámara · T chat · B voz';worldTick(dt,moving);drawMap();}
+$('gameHint').textContent=nearEntry()?'E · '+(px<=building.entry.x?'Entrar al edificio':'Salir del edificio'):nearLift()?'E · Ascensor':nearClass()?'E · Puerta de aula':nearPC()?stationHint(nearPC()):'WASD · V cámara · T chat · B voz';worldTick(dt,moving);drawMap();}
 
 
 // Red de prueba: cada pestaña tiene un token distinto, y PHP mantiene la sala temporal.
@@ -1239,10 +1244,12 @@ const gameHUD=$('gameHUD');$('walkLive').append(gameHUD);$('walkLive').append($(
 $('gameExit').textContent='Volver a explorar';$('gameExit').onclick=()=>{gameExit();showOriginal('preview');};
 function notice(msg){$('unifiedStatus').textContent=msg;}
 function selectTab(avatar){
+ if(playing||unifiedMode==='individual')avatar=false;
  $('walkTab').hidden=avatar;$('avatarTab').hidden=!avatar;$('hud').hidden=!avatar;
  $('tabWalk').setAttribute('aria-selected',String(!avatar));$('tabAvatar').setAttribute('aria-selected',String(avatar));
 }
 function syncActions(){
+ const active=playing||unifiedMode==='individual';$('backIndividual').hidden=unifiedMode!=='individual';$('tabAvatar').hidden=active;$('tabAvatar').disabled=active;if(active)selectTab(false);
  if(playing){$('sit-button').textContent=pcSeat?'Levantarse (E)':'Sentarse (E)';$('pc-button').disabled=!pcSeat||!seatConfirmed;}
  else if(unifiedMode==='avatar'){$('pc-button').disabled=true;}
 }
@@ -1277,16 +1284,16 @@ function showOriginal(mode){
  if(frame.hidden){frameReady=false;frame.hidden=false;frame.src='recorrer.php?individual=1&embedded=1';}
  else syncFrame();
  notice(mode==='individual'?'Recorrido individual · haz clic dentro de la vista 3D para empezar.':'Selecciona un escenario o personaliza tu avatar.');
- if(mode==='individual')originalEvent('start-walk','click');
+ syncActions();if(mode==='individual')originalEvent('start-walk','click');
 }
 setInterval(()=>{if(unifiedMode==='preview'||unifiedMode==='individual')syncFrame();},400);
-$('tabAvatar').onclick=()=>{if(playing)gameExit();hideOriginal();unifiedMode='avatar';selectTab(true);notice('');resize();};
+$('tabAvatar').onclick=()=>{if(playing||unifiedMode==='individual')return;hideOriginal();unifiedMode='avatar';selectTab(true);notice('');resize();};
 $('tabWalk').onclick=()=>{if(unifiedMode==='avatar')showOriginal('preview');else selectTab(false);};
 $('start-multi').onclick=()=>{if(playing){renderer.domElement.requestPointerLock?.();return;}gameStart();};
-$('start-walk').onclick=()=>showOriginal('individual');
+$('start-walk').onclick=()=>showOriginal('individual');$('backIndividual').onclick=()=>showOriginal('preview');
 scenarioSelect.onchange=()=>{floorOptions(scenarioSelect.value==='aula'?1:6);floorSelect.value='0';if(playing){gameExit();if(scenarioSelect.value.startsWith('db:'))showOriginal('individual');else gameStart();}else showOriginal(unifiedMode==='individual'?'individual':'preview');};
 floorSelect.onchange=()=>{if(playing){if(liftRequest||liftTrip){floorSelect.value=String(currentFloor);notice('Espera a que termine el viaje en ascensor.');return;}if(pcSeat)leaveSeat();if(activeScene==='piramide')teleport(Number(floorSelect.value));notice('Planta '+(currentFloor+1)+' seleccionada.');}else{frameWantedFloor=Number(floorSelect.value);syncFrame();}};
-$('reset-walk').onclick=()=>{if(playing){if(liftRequest||liftTrip){notice('Espera a que termine el viaje.');return;}if(pcSeat)leaveSeat();setFloor(0);const sp=building.entry.approach;px=sp.x;pz=sp.z;groundY=outdoorHeight(px,pz);playerYaw=sp.yaw||0;pitch=0;setCameraView(cameraView);jumpY=vy=jumpPrep=landPose=velX=velZ=0;jumpStage='';sitting=false;cameraReady=false;notice('Posición reiniciada.');}else originalEvent('reset-walk','click');};
+$('reset-walk').onclick=()=>{if(!playing){originalEvent('reset-walk','click');return;}if(liftRequest||liftTrip){notice('Espera a que termine el viaje.');return;}if(pcSeat)leaveSeat();cancelFollow();const spawn=building.entry.approach,sp=returnPoint||{x:spawn.x,z:spawn.z,y:outdoorHeight(spawn.x,spawn.z),floor:0,yaw:spawn.yaw||0};setFloor(sp.floor);stairRoute=null;px=sp.x;pz=sp.z;groundY=sp.y;playerYaw=sp.yaw;pitch=0;setCameraView(cameraView);jumpY=vy=jumpPrep=landPose=velX=velZ=motionSpeed=landing=0;jumpStage='';jumpProgress=0;sitting=crouched=false;waveUntil=0;gameKeys.clear();state.anim='idle';timer=0;parts.gaitPhase=0;parts.poseCache=null;parts.rootYCache=.38;cameraReady=false;notice('Volviste al punto inicial, sin salir de la sala multiplayer.');};
 $('door-button').onclick=()=>playing?interact():originalEvent('door-button','click');
 $('sit-button').onclick=()=>playing?(pcSeat?leaveSeat():openQuiz()):originalEvent('sit-button','click');
 $('pc-button').onclick=()=>playing?usePC():originalEvent('pc-button','click');
