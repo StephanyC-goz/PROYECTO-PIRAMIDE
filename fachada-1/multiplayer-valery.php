@@ -152,7 +152,7 @@ if (isset($_GET['mp'])) {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SENATI · 3D | Explora el edificio — V28</title>
+<title>SENATI · 3D | Explora el edificio — V29 Mixamo</title>
 <style>
   :root{
     --bg:#07182f;
@@ -871,6 +871,67 @@ function solvePlantedFoot(leg,target,roll=0){
   const sole=leg.ankle.quaternion.clone();
   leg.ankle.quaternion.copy(root.quaternion).multiply(leg.group.quaternion).multiply(leg.knee.quaternion).invert().multiply(sole);
 }
+// V29 · Captura de movimiento de los cuatro FBX aportados por el estudiante.
+// Curvas remuestreadas, normalizadas al frente del avatar y adaptadas a sus articulaciones.
+// 17 valores por pose: pelvis, brazos, tobillos y balanceo de pies. No se usa la malla Mixamo.
+const MIX29={walk:Int8Array.from(atob('//v/AAn5/fPx/AoAIvwA/v3//P4KBvf18+v8BRAD/QD3/fz8/hEC+O3z5/0EHub9AO//+/z9Ff/86vPn/AUi4/0B5wj6+/0X/Pvq8+f6Ahzu+wPgHvv7/hX++vHz6foAFfz6B+Am/Pv+DQP7+vPt+gAN/vsL5yb++v0CB/cD8/H6AAT+/AnzJv/6/fcK7wz19PoA/QD6BQIS/vv97Q3nE/n4+gH1AfoCEvf9/P7lDeQY+/r6Ae4C+gUe4/v8/+IN5Rr7+/wC5wr6BSDj/Pr+4wvoGfz6AQTiIfoBGfH8+v7nCvEV+voDCOEm+gAS+/75/u0K+A31+QEN5yb6AAv9//r+9gr6BPP2/g3yJvoABf8='),c=>c.charCodeAt(0)),run:Int8Array.from(atob('+QsAPA2v9vOg/xj2JgID6Bz7CQA9DaX086ABFgAmAAfeJvwIAD0MpPXzoAENCRsAEdgm/QgAPAmp+/OgAQcS+wAY1Sb9CAA0CqsE86D/BBflAhjXJvwJACsNpRHzoPsCFugFGN4m+goBHw2gHPOg+gAO/AYY5yb5DAMODaAl86f6AAP8AxjyJvgOBPwNoC7zp/0A9v0BGPgm+A0D7Q2gOPWgAAPpEgAY+ib5CgLjDaA9+aAACN0m/xj+JvsJAuANoD0AoAES1Sb+EgYm/QkC5Q2gPQegAhjRJv4LDg/+CAPxDaA6CKACGNMm/gUW8f4JAwINoDIDoAEY2Cb/Bh30/AoDEg2gKfqg/xjgJgECGgb7DQMgDagd86P8GOkmBAAO/PoOASsNtw3zqvwY8CYEAQEB+Q0BMw25/vOq/hj0JgMC9gw='),c=>c.charCodeAt(0)),idle:Int8Array.from(atob('APwCAg32B/b1BgAHAQUA/v8A/AECDfYI9PAGAAcBBQD+/wD7AQUN7gvz6wYABwEFAP7/APsBBQ3sC/PpBgAHAQUA/v8A/AEDDfMJ9O4GAAgBBQD+/gD8AQEN9wj18wYACAEFAP7+APwBAQ33B/b1BgAHAQUA/v4A/AECDfYI9vMGAAcBBQD+/wD8AQYN7gv07QYABwEFAP7/APwCBw3qC/PqBgAHAQYA/f8A/AEFDfAJ9O8GAAcBBgD+/wD8AgIN9gf29AYACAAFAP7/'),c=>c.charCodeAt(0)),jump:Int8Array.from(atob('ABAABw2w4/OlAwkDAAIJBP4AEAERDbjy87MDEAMBARAEAAAQAg0NpuzzqwMUAQwBFAIOABAC9g2g2/OgAxT7HQAU/B4A/wPrDaDX86AEEvUm/hH2JgD9A/INoNvzoAMR+Sb+DvomAP8C/Q2g2fOgBgYBGf4DAyIAAAMFDaDc86AGBAno+wMLCwAGAwYNoOLzoAYQC/f/EAoHAA0E+g264vOrBhQL//4UCQEAEAP1Dcfh87kGFAr//hQJAAAQA/UNv9/zsgYUCf/+FAgAAA8B+g2r2POgBhAI//8QB/4AAQH1DbPU86IGBgUA/gYE/AD4AfsNudnzoAYBAv/+AQH+'),c=>c.charCodeAt(0))};
+function mix29sample(name,phase,loop=true){
+ const data=MIX29[name],n=data.length/17;
+ const pos=loop?(((phase%1)+1)%1)*n:Math.max(0,Math.min(n-1,phase));
+ const i=Math.floor(pos),j=loop?(i+1)%n:Math.min(n-1,i+1),f=pos-i;
+ return Array.from({length:17},(_,k)=>(data[i*17+k]*(1-f)+data[j*17+k]*f)/64);
+}
+function mix29blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
+function mix29Pose(dt){
+ const anim=state.anim,walking=anim==='walk',running=anim==='run',jumping=anim==='jump';
+ if(!walking&&!running&&!jumping&&anim!=='idle'){parts.mix29=null;return null;}
+ const speed=walking||running?(playing?Math.max(0,parts.motionSpeed??(running?2.65:1.35)):(running?2.65:1.35)):0;
+ const scale=Math.max(.45,(state.heightScale||1)*.65),e=1-Math.exp(-dt*11);
+ const g=parts.mix29||(parts.mix29={phase:0,idle:0,run:0,weight:0,last:null,kind:''});
+ g.idle=(g.idle+dt/6)%1;
+ g.weight+=(Math.min(1,speed/.45)-g.weight)*e;
+ g.run+=((running?1:0)-g.run)*e;
+ const cadence=(.8333+(1.578947-.8333)*g.run)*Math.max(.35,Math.min(2.1,speed/(1.35+1.3*g.run)));
+ if(speed>.02)g.phase=(g.phase+dt*cadence)%1;
+ const idle=mix29sample('idle',g.idle),walk=mix29sample('walk',g.phase),run=mix29sample('run',g.phase+.08);
+ let p=mix29blend(idle,mix29blend(walk,run,g.run),g.weight),previewLift=0;
+ if(jumping){
+   let stage=parts.jumpStage,u=parts.jumpProgress||0;
+   if(!playing||!stage){const t=timer%.79;stage=t<.10?'prep':t<.61?'air':'land';u=stage==='prep'?t/.10:stage==='air'?(t-.10)/.51:(t-.61)/.18;if(!playing&&stage==='air')previewLift=4*.34*u*(1-u)/scale;}
+   u=Math.max(0,Math.min(1,u));
+   const frame=stage==='prep'?u*3:stage==='air'?3+u*5:8+u*6;
+   const captured=mix29sample('jump',frame,false),weight=stage==='prep'?Math.min(1,u*1.5):stage==='land'?1-u*.9:1;
+   p=mix29blend(idle,captured,weight);
+   // El FBX original baja de un escalón. La física del juego conserva un salto desde el suelo.
+   p[0]=stage==='prep'?-.105*Math.sin(u*Math.PI/2):stage==='air'?-.045*Math.sin(u*Math.PI):-.14*Math.pow(1-u,1.3);
+   for(const k of [10,14])p[k]=stage==='air'?Math.min(.18,p[k])*.75:0;
+   // Evitar la postura de brazos de la caída desde altura; conservar el impulso y recepción.
+   p[3]*=.58;p[6]*=.58;p[5]*=.56;p[8]*=.56;
+ }else if(g.kind==='jump'){g.last=null;}
+ if(g.last){const smooth=1-Math.exp(-dt*(jumping?30:24));p=mix29blend(g.last,p,smooth);}
+ g.kind=anim;g.last=p.slice();
+ const root=parts.root;root.position.y=.38+p[0]+previewLift;root.rotation.set(p[1],0,p[2]*.65);
+ // Mixamo usa Left en +X, que corresponde al pivote positivo de esta malla.
+ const arms=[[parts.rightArm,3,1],[parts.leftArm,6,-1]];
+ for(const [arm,k,side] of arms){arm.group.rotation.set(p[k],0,side*Math.max(.075,Math.min(.23,Math.abs(p[k+1]))));arm.joint.rotation.set(p[k+2],0,0);}
+ parts.headPivot.rotation.x=-p[1]*.6;parts.headPivot.rotation.y=(parts.lookYaw||0)*.45;
+ const d=playing?(parts.gaitDirection||[0,1]):[0,1],dir=walking||running?d:[0,1];
+ const footTargets=[];
+ const stride=walking||running?Math.max(.45,Math.min(1.4,speed/(1.35+1.3*g.run))):1;
+ for(const [leg,k] of [[parts.rightLeg,9],[parts.leftLeg,13]]){
+   const x=leg.group.position.x+p[k]*.65+p[k+2]*dir[0]*stride,z=p[k+2]*dir[1]*stride;
+   let y=.275+p[k+1]+previewLift,roll=p[k+3]*.55;
+   const step=parts.stepGround;
+   if(playing&&step&&step.floor===0&&building&&activeScene==='piramide'&&!insideFootprint(step.x,step.z,building.footprint)){
+     const c=Math.cos(step.yaw),q=Math.sin(step.yaw),wx=step.x+(x*c+z*q)*scale,wz=step.z+(-x*q+z*c)*scale;
+     if(outdoorStair(step.x,step.z)||outdoorStair(wx,wz))y+=Math.max(-.14,Math.min(.29,(outdoorHeight(wx,wz)-step.y)/scale));
+   }
+   // Mantener la suela por encima del suelo al rotar el tobillo.
+   y+=Math.max(0,Math.sin(Math.abs(roll))*.10);
+   footTargets.push({leg,target:{x,y,z},roll});
+ }
+ return footTargets;
+}
 function gaitFoot(t,amp,clearance,stance){
   t=((t%1)+1)%1;
   if(t<stance){const u=t/stance;return {z:amp*(1-2*u),lift:0,roll:-.10*Math.max(0,1-u*5)+.22*Math.max(0,(u-.75)*4)};}
@@ -991,6 +1052,7 @@ function animateAvatar(dt){
     rArm.rotation.x=armSwing;lArm.rotation.x=armSwing*.85;rArm.rotation.z=.12;lArm.rotation.z=-.12;
     parts.rightArm.joint.rotation.x=parts.leftArm.joint.rotation.x=-.22;
   }else if(state.anim==='idle'){root.rotation.z=Math.sin(phase*.17)*.013;head.rotation.y=(parts.lookYaw||0)+Math.sin(phase*.12)*.055;}
+  const recordedPose=mix29Pose(dt);if(recordedPose)plantedFeet=recordedPose;
   root.rotation.z+=(parts.turnLean||0);if(parts.torso)parts.torso.scale.z=1+Math.sin(phase*.23)*(state.anim==='tired'?.028:state.anim==='idle'?.012:.006);
   if(parts.hairMotion){const amp=run?.08:walk?.04:.012;parts.hairMotion.rotation.x=(parts.hairRest||0)+Math.sin(phase-.6)*amp;parts.hairMotion.rotation.z=Math.cos(phase-.7)*amp*.5;}
   const rest=parts.faceRest;if(rest){parts.blinkClock=(parts.blinkClock||0)+dt;const period=4.2;const t=parts.blinkClock%period;const blink=t<.16&&parts.blinkClock>.2?Math.max(.10,1-Math.sin(t/.16*Math.PI)*.92):1;
