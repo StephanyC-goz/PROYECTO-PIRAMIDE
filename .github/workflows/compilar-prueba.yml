@@ -4,6 +4,8 @@ on:
     branches: [prueba]
     paths:
       - 'fachada-1/src/recorrer.js'
+      - 'fachada-1/src/editor.js'
+      - 'fachada-1/index.php'
       - 'fachada-1/src/movement-core.js'
       - 'fachada-1/scripts/verificar-movimiento.mjs'
       - 'fachada-1/multiplayer-valery.php'
@@ -29,9 +31,10 @@ jobs:
           cache-dependency-path: fachada-1/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: node scripts/verificar-movimiento.mjs
-      - run: node --check src/recorrer.js
+      - run: node --check src/recorrer.js && node --check src/editor.js
       - name: Validar sintaxis PHP y JavaScript multijugador
         run: |
+          php -l index.php
           php -l recorrer.php
           php -l multiplayer-valery.php
           python - <<'PY'

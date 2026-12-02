@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {advanceJump,damp} from './movement-core.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -50,6 +51,76 @@ const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
+// El modo de construcción conserva su cámara y sus coordenadas originales.
+const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
+let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;
+const walkAvatar=new THREE.Group();walkAvatar.name='Avatar temporal del recorrido';scene.add(walkAvatar);walkAvatar.visible=false;
+const walkBody=new THREE.Group();walkAvatar.add(walkBody);
+const walkMat=color=>new THREE.MeshStandardMaterial({color,roughness:.78});
+const walkSkin=walkMat('#d6a486'),walkUniform=walkMat('#1760ac'),walkPants=walkMat('#263b52'),walkShoe=walkMat('#17212f');
+function avatarBox(parent,w,h,d,x,y,z,mat){
+  const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+avatarBox(walkBody,.42,.58,.24,0,1.14,0,walkUniform);
+avatarBox(walkBody,.30,.32,.29,0,1.61,0,walkSkin);
+avatarBox(walkBody,.32,.11,.31,0,1.76,0,walkMat('#362b28'));
+avatarBox(walkBody,.16,.05,.014,-.105,1.32,-.129,walkMat('#eef6ff'));
+function walkLimb(x,y,w,h,d,m,leg){
+  const p=new THREE.Group();p.position.set(x,y,0);walkBody.add(p);avatarBox(p,w,h,d,0,-h/2,0,m);
+  if(leg)avatarBox(p,w+.035,.11,d+.10,0,-h-.025,-.04,walkShoe);
+  else avatarBox(p,w*.86,.12,d*.9,0,-h-.055,0,walkSkin);return p;
+}
+const walkLimbs=[walkLimb(-.29,1.39,.13,.46,.16,walkUniform,false),walkLimb(.29,1.39,.13,.46,.16,walkUniform,false),
+  walkLimb(-.115,.87,.18,.71,.19,walkPants,true),walkLimb(.115,.87,.18,.71,.19,walkPants,true)];
+const walkGrounded=()=>walkJump===0&&walkVy===0;
+function walkResetPhysics(){
+  walkJump=walkVy=walkEye=0;walkCrouch=false;walkAvatar.visible=false;walkBody.scale.y=1;
+  walkLimbs.forEach(p=>p.rotation.x=0);
+}
+function walkIsInside(){return appearance.buildingPlan!=='senati-pyramid'||insideFootprint(camera.position.x,camera.position.z,pyramidBuilding.footprint);}
+function walkJumpLimit(){return walkIsInside()?Math.max(0,room.height-1.86):1.2;}
+function walkRefreshHUD(){
+  const hud=$('walk-hud');hud.querySelector('b').textContent=walkThird?'RECORRIDO EN TERCERA PERSONA':'RECORRIDO EN PRIMERA PERSONA';
+  hud.querySelector('span').textContent='WASD · Shift correr · Espacio saltar · C/Ctrl agacharse · V cámara · E interactuar · Esc salir';
+  $('walk-crosshair').classList.toggle('hidden',walkThird);
+}
+function walkCameraPointClear(from,p,base){
+  const r=.16;
+  if(appearance.buildingPlan==='senati-pyramid'){
+    const b=pyramidBuilding,inside=insideFootprint(p.x,p.z,b.footprint);
+    if(!canCrossBuilding(from,p,{footprint:b.footprint,entry:b.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:r}))return false;
+    if(inside){
+      if(p.y<walkFloorIndex*room.height+.14||p.y>(walkFloorIndex+1)*room.height-.16)return false;
+      if(!canOccupyPyramidInterior(p.x,p.z,{walkBounds:b.walkBounds,entry:b.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:r}))return false;
+      if((b.floorWallBoxes?.[walkFloorIndex]||[]).some(w=>p.x>w.x0-r&&p.x<w.x1+r&&p.z>w.z0-r&&p.z<w.z1+r))return false;
+      if(b.classroomDoors?.some(d=>d.floor===walkFloorIndex&&!d.open&&Math.abs(p.z-d.z)<r+.08&&Math.abs(p.x-d.x)<d.halfWidth+r))return false;
+    }else if(!b.campus.canWalk(from,p,r)||p.y<b.campus.heightAt(p.x,p.z)+.14)return false;
+  }else if(Math.abs(p.x)>room.width/2-r||Math.abs(p.z)>room.depth/2-r||p.y<base+.12||p.y>base+room.height-.16)return false;
+  return true;
+}
+function walkRender(dt,speed){
+  if(!walkGrounded()){const j=advanceJump(walkJump,walkVy,dt,walkJumpLimit());walkJump=j.height;walkVy=j.velocity;}
+  walkEye=damp(walkEye,walkCrouch?-.42:0,16,dt);
+  walkPhase+=dt*speed*2.5;
+  const swing=walkGrounded()?Math.min(.77,speed*.11)*Math.sin(walkPhase):.36;
+  [swing,-swing,-swing,swing].forEach((a,i)=>walkLimbs[i].rotation.x=damp(walkLimbs[i].rotation.x,a,14,dt));
+  walkBody.scale.y=damp(walkBody.scale.y,walkCrouch?.76:1,14,dt);
+  const base=camera.position.y-1.65;
+  walkAvatar.position.set(camera.position.x,base+walkJump,camera.position.z);
+  walkAvatar.rotation.y=camera.rotation.y;
+  walkViewCamera.copy(camera,false);walkViewCamera.position.y+=walkJump+walkEye;
+  walkAvatar.visible=false;
+  if(walkThird){
+    const aim=walkViewCamera.position.clone();aim.y-=.30;
+    const target=aim.clone().addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion),walkDistance);target.y+=.35;
+    const safe=aim.clone(),steps=Math.max(1,Math.ceil(aim.distanceTo(target)/.08));
+    for(let i=1;i<=steps;i++){const p=aim.clone().lerp(target,i/steps);if(!walkCameraPointClear(safe,p,base))break;safe.copy(p);}
+    walkViewCamera.position.copy(safe);if(safe.distanceTo(aim)>.12)walkViewCamera.lookAt(aim);
+    walkAvatar.visible=safe.distanceTo(aim)>.55;
+  }
+  const status=$('walk-motion-state');
+  if(status){const label=!walkGrounded()?'En el aire':walkCrouch?'Agachado':speed>.15?(walkKeys.sprint?'Corriendo':'Caminando'):'En reposo';if(status.textContent!==label)status.textContent=label;}
+}
 controls.enableDamping = true;
 controls.dampingFactor = .07;
 controls.maxPolarAngle = Math.PI * .49;
@@ -1439,7 +1510,7 @@ let walkVisibilitySnapshot=null;
 function enterWalkMode(){
   if(walkMode&&walkControls.isLocked){walkControls.unlock();return;}
   savedOrbitView={position:camera.position.clone(),target:controls.target.clone()};
-  walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;
+  walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;walkResetPhysics();walkThird=false;
   pyramidBuilding?.setDoorOpen?.(true);
   walkVisibilitySnapshot=placed.map(o=>o.visible);
   placed.forEach(o=>o.visible=nearestFloorIndex(o.position.y)===0);
@@ -1460,7 +1531,7 @@ function enterWalkMode(){
     $('walk-hud').querySelector('span').textContent='W A S D para caminar · Mouse para mirar · ESC para salir';
   }
   $('tool-walk').classList.add('active');$('walk-hud').classList.remove('hidden');
-  $('walk-crosshair').classList.remove('hidden');$('viewport-help').classList.add('hidden');
+  walkRefreshHUD();$('viewport-help').classList.add('hidden');
   $('viewport-status').textContent='Modo recorrido: WASD para caminar · ESC para volver';
   walkControls.lock();
 }
@@ -1478,18 +1549,19 @@ walkControls.addEventListener('unlock',()=>{
   $('viewport-help').classList.remove('hidden');$('viewport-status').textContent='Modo construcción';
   if(savedOrbitView){camera.position.copy(savedOrbitView.position);controls.target.copy(savedOrbitView.target);controls.update();savedOrbitView=null;}
   if(walkVisibilitySnapshot){placed.forEach((o,i)=>o.visible=walkVisibilitySnapshot[i]??true);walkVisibilitySnapshot=null;}
-  Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);walkSmooth.set(0,0);walkStairRoute=null;
+  Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);walkSmooth.set(0,0);walkStairRoute=null;walkResetPhysics();
 });
 $('walk-exit-button')?.addEventListener('click',()=>walkControls.unlock());
 $('tool-walk').addEventListener('click',enterWalkMode);
 document.addEventListener('keydown',e=>{
  if(!walkMode||!walkControls.isLocked)return;
  const k=e.key.toLowerCase();
+ if([' ','v','c','control'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v'){walkThird=!walkThird;walkRefreshHUD();}else if(k===' '&&walkGrounded()&&!walkOnStairs&&!walkStairRoute&&walkJumpLimit()>.15){walkCrouch=false;walkVy=4.4;}else if((k==='c'||k==='control')&&walkGrounded()){walkCrouch=!walkCrouch;}}return;}
  if(k==='w'||k==='arrowup'){walkKeys.forward=true;e.preventDefault();}
  if(k==='s'||k==='arrowdown'){walkKeys.backward=true;e.preventDefault();}
  if(k==='a'||k==='arrowleft'){walkKeys.left=true;e.preventDefault();}
  if(k==='d'||k==='arrowright'){walkKeys.right=true;e.preventDefault();}
- if(k==='e' && !e.repeat && appearance.buildingPlan==='senati-pyramid'){
+ if(k==='e' && !e.repeat && walkGrounded() && appearance.buildingPlan==='senati-pyramid'){
    e.preventDefault();
    const entry=pyramidBuilding?.entry,el=pyramidBuilding?.elevator;
    if(entry&&Math.hypot(camera.position.x-entry.x,camera.position.z-entry.z)<2.7&&walkFloorIndex===0){
@@ -1497,7 +1569,7 @@ document.addEventListener('keydown',e=>{
      $('viewport-status').textContent='La puerta principal se mantiene abierta.';
    }else if(el&&Math.hypot(camera.position.x-el.x,camera.position.z-el.accessZ)<2.65){
      walkFloorIndex=(walkFloorIndex+1)%getFloors().length;
-     walkStairRoute=null;
+     walkStairRoute=null;walkResetPhysics();
      camera.position.set(el.x,floorElevation(walkFloorIndex)+1.65,el.accessZ);
      $('viewport-status').textContent=`Ascensor didáctico · piso ${walkFloorIndex+1}`;
    }else{
@@ -1519,7 +1591,7 @@ document.addEventListener('keyup',e=>{
  if(k==='d'||k==='arrowright')walkKeys.right=false;
 });
 document.addEventListener('keydown',e=>{
- if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
+ if(walkMode||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
  if(e.key==='Delete'||e.key==='Backspace'){deleteSelected();}
  if(e.key.toLowerCase()==='r'&&selected){selected.rotation.y+=Math.PI/4;if(selectionHelper)selectionHelper.update();markDirty();}
  if(e.key==='Escape'){activePlacementKey=null;activeTool='select';renderer.domElement.style.cursor='grab';}
@@ -1702,11 +1774,14 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     const dir=e.key==='PageUp'?1:-1;
     walkFloorIndex=THREE.MathUtils.clamp(walkFloorIndex+dir,0,getFloors().length-1);
+    walkStairRoute=null;walkOnStairs=false;walkResetPhysics();
     camera.position.y=floorElevation(walkFloorIndex)+1.65;
     $('viewport-status').textContent=`Planta ${walkFloorIndex+1} · interior esquemático`;
   }
 });
 document.addEventListener('keyup',e=>{if(e.key==='Shift')walkKeys.sprint=false;});
+window.addEventListener('blur',()=>{Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);walkSmooth.set(0,0);});
+renderer.domElement.addEventListener('wheel',e=>{if(walkMode&&walkThird){e.preventDefault();walkDistance=THREE.MathUtils.clamp(walkDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
 const viewportObserver=new ResizeObserver(()=>requestAnimationFrame(resize));
 viewportObserver.observe(viewport);
 window.addEventListener('resize',()=>requestAnimationFrame(resize));
@@ -1714,17 +1789,19 @@ requestAnimationFrame(resize);
 renderer.setAnimationLoop(()=>{
  const dt=Math.min(walkClock.getDelta(),.05);
  if(walkMode&&walkControls.isLocked){
-   const previousWalkPosition=camera.position.clone();
-   const previousOnStairs=walkOnStairs;
+   const frameStart=camera.position.clone();
    const forward=Number(walkKeys.forward)-Number(walkKeys.backward);
    const lateral=Number(walkKeys.right)-Number(walkKeys.left);
    const len=Math.max(1,Math.hypot(forward,lateral));
-   const speed=walkKeys.sprint?10.0:6.3;
+   const speed=walkCrouch?2.8:walkKeys.sprint?10.0:6.3;
    const alpha=1-Math.exp(-11*dt);
    walkSmooth.x=THREE.MathUtils.lerp(walkSmooth.x,lateral*speed/len,alpha);
    walkSmooth.y=THREE.MathUtils.lerp(walkSmooth.y,forward*speed/len,alpha);
-   walkControls.moveForward(walkSmooth.y*dt);
-   walkControls.moveRight(walkSmooth.x*dt);
+   const steps=Math.max(1,Math.ceil(walkSmooth.length()*dt/.08));
+   for(let step=0;step<steps;step++){
+   const previousWalkPosition=camera.position.clone(),previousOnStairs=walkOnStairs,previousFloor=walkFloorIndex,previousRoute=walkStairRoute;
+   walkControls.moveForward(walkSmooth.y*dt/steps);
+   walkControls.moveRight(walkSmooth.x*dt/steps);
    const outdoor=appearance.buildingPlan==='senati-pyramid';
    if(outdoor){
      const fp=pyramidBuilding.footprint,campus=pyramidBuilding.campus;
@@ -1820,10 +1897,12 @@ renderer.setAnimationLoop(()=>{
         camera.position.z>bounds.min.z-.22&&camera.position.z<bounds.max.z+.22&&
         bounds.max.y>feetY+.08&&bounds.min.y<headY){blocked=true;break;}
    }
-   if(blocked){camera.position.copy(previousWalkPosition);walkSmooth.multiplyScalar(.25);walkOnStairs=previousOnStairs;}
+   if(blocked){camera.position.copy(previousWalkPosition);walkSmooth.multiplyScalar(.25);walkOnStairs=previousOnStairs;walkFloorIndex=previousFloor;walkStairRoute=previousRoute;}
+   }
+   walkRender(dt,Math.hypot(camera.position.x-frameStart.x,camera.position.z-frameStart.z)/Math.max(dt,.0001));
  }
  placed.forEach(o=>{if(o.userData.fanRotor)o.userData.fanRotor.rotation.y+=dt*1.15;});
  if(selectionHelper&&selected)selectionHelper.update();
  if(!walkMode)controls.update();
- renderer.render(scene,camera);
+ renderer.render(scene,walkMode&&walkControls.isLocked?walkViewCamera:camera);
 });

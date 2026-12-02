@@ -143,7 +143,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
         <button class="scene-panel-toggle scene-panel-right" id="show-right-panel" title="Contraer / expandir configuración" aria-label="Contraer o expandir configuración">›</button>
         <div id="viewport-help" class="hidden"></div>
         <div class="scene-top-label"><span class="live-dot"></span> VISTA 3D EN TIEMPO REAL</div>
-        <div class="walk-hud hidden" id="walk-hud"><b>RECORRIDO EN PRIMERA PERSONA</b><span>W A S D para caminar · Mouse para mirar · ESC para salir</span></div>
+        <div class="walk-hud hidden" id="walk-hud"><b>RECORRIDO EN PRIMERA PERSONA</b><span>WASD · Shift correr · Espacio saltar · C/Ctrl agacharse · V cámara · E interactuar · Esc salir</span><small id="walk-motion-state" style="display:block;margin-top:4px;font-weight:600">En reposo</small></div>
         <div class="walk-crosshair hidden" id="walk-crosshair">＋</div>
         <div class="scene-bottom-left"><span class="scene-tag" id="scene-template-tag">Pirámide SENATI · maqueta exterior</span><span class="scene-tag" id="viewport-status">Escenario 20 × 12 m</span></div>
         <div class="scene-bottom-right"><span class="scene-tag"><span class="scene-tag-icon">✎</span><span id="stage-dimensions">56 × 38 m</span></span><span class="scene-tag"><span class="scene-tag-icon">♙</span><span id="scene-person-count">0</span></span></div>

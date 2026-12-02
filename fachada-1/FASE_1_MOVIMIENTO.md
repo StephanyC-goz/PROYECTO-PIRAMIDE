@@ -8,3 +8,7 @@ Cambios exclusivos del recorrido y avatar; la arquitectura, interiores, dimensio
 - Pruebas: `node scripts/verificar-movimiento.mjs`, `npm run build`. Probar ambas cámaras, saltos, esquinas, ascensor, sentarse, cambios de piso y LAN manualmente.
 
 La rama prueba de GitHub parte del ZIP V4 original; no contiene las actualizaciones arquitectónicas distribuidas localmente como ZIP V17–V20. No se sustituyen esos modelos en esta fase.
+
+## Recorrido integrado del editor
+
+La opción Recorrer del editor usa también salto con gravedad, agachado, cambio de cámara V, avatar animado, zoom con rueda y subpasos de colisión. El avatar temporal no forma parte del escenario guardado. Esc restaura la vista de construcción. Validar visualmente el recorrido y los otros dos modos después de compilar.
