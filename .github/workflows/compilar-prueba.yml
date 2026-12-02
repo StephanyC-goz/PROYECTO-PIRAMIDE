@@ -14,6 +14,7 @@ on:
       - 'fachada-1/src/exterior-campus.js'
       - 'fachada-1/src/senati-atrio.js'
       - 'fachada-1/src/campus-lighting.js'
+      - 'fachada-1/src/campus-pipeline.js'
       - 'fachada-1/src/scene-models.js'
       - 'fachada-1/src/simulator.js'
       - 'fachada-1/src/exterior-preview.js'

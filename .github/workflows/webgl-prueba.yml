@@ -7,6 +7,9 @@ on:
       - 'fachada-1/src/calidad-grafica.js'
       - 'fachada-1/src/surface-pbr.js'
       - 'fachada-1/src/contact-post.js'
+      - 'fachada-1/src/campus-lighting.js'
+      - 'fachada-1/src/campus-pipeline.js'
+      - 'fachada-1/src/architectural-art.js'
       - '.github/workflows/webgl-prueba.yml'
 permissions:
   contents: read

@@ -1,8 +1,9 @@
 /** Fase 2: render compartido, sin modificar geometría, colisiones o colores base. */
 import * as THREE from 'three';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {makeIBL,setCampusSky,configureSun} from './campus-lighting.js';
+import {CampusPipeline} from './campus-pipeline.js';
 import {materialKind,applySurface} from './surface-pbr.js';
-import {ContactPost} from './contact-post.js';
+// El modo cinematográfico sustituye el filtro aproximado por GTAO real.
 import {QUALITY_PRESETS,normalizeQuality,renderScale,nextAdaptive,LIGHTING} from './graphics-core.js';
 export {QUALITY_PRESETS,normalizeQuality};
 const KEY='senati3d.calidad-grafica',AUTO='senati3d.resolucion-adaptativa',AO='senati3d.contacto-visual';
@@ -25,14 +26,11 @@ function setResolution(renderer,state){
  state.lastDpr=ratio;
 }
 function makeEnvironment(renderer,state,scene){
- if(state.environment||state.environmentFailed)return;
- let generator,room;
- try{
-   generator=new THREE.PMREMGenerator(renderer);room=new RoomEnvironment();
-   state.environment=generator.fromScene(room,.05);
-   scene.environment=state.environment.texture;
- }catch(error){state.environmentFailed=true;console.warn('Reflejos ambientales no disponibles',error);}
- finally{room?.dispose();generator?.dispose();}
+ const key=state.preview?'preview':'campus';state.environments??={};
+ if(!state.environments[key]){
+  try{state.environments[key]=makeIBL(renderer,state.preview);}catch(error){console.warn('IBL no disponible',error);}
+ }
+ state.environment=state.environments[key]??null;
 }
 function refineMaterials(renderer,state,scene){
  const preset=QUALITY_PRESETS[state.key],max=renderer.capabilities.getMaxAnisotropy(),seen=new Set(),textures=new Set();
@@ -41,8 +39,9 @@ function refineMaterials(renderer,state,scene){
    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
      if(!mat||seen.has(mat))continue;seen.add(mat);
      const kind=materialKind(mat);let old=state.materialState.get(mat);
+     if(mat.userData?.senatiAuthored){if(!old){old={authored:true,normalMap:mat.normalMap,roughnessMap:mat.roughnessMap,aoMap:mat.aoMap,roughness:mat.roughness};state.materialState.set(mat,old);}const n=preset.bump?old.normalMap:null,r=preset.bump?old.roughnessMap:null,ao=preset.bump?old.aoMap:null;if(mat.normalMap!==n||mat.roughnessMap!==r||mat.aoMap!==ao){mat.normalMap=n;mat.roughnessMap=r;mat.aoMap=ao;mat.roughness=preset.bump?old.roughness:.85;mat.needsUpdate=true;}}
      if(kind&&!old){old={kind,normalMap:mat.normalMap,roughnessMap:mat.roughnessMap,normalScale:mat.normalScale.clone(),roughness:mat.roughness};state.materialState.set(mat,old);}
-     if(old)applySurface(mat,old.kind,preset.bump,old);
+     if(old&&!old.authored)applySurface(mat,old.kind,preset.bump,old);
      for(const key of ['map','normalMap','roughnessMap','bumpMap','aoMap']){
        const tex=mat[key];if(!tex||tex.isRenderTargetTexture||textures.has(tex))continue;textures.add(tex);
        const a=Math.min(max,preset.anisotropy);if(tex.anisotropy!==a){tex.anisotropy=a;tex.needsUpdate=true;}
@@ -54,7 +53,8 @@ export function applyVisualClimate({renderer,scene,hemi,sun,fill},mode='day'){
  const state=stateFor(renderer),key=Object.hasOwn(LIGHTING,mode)?mode:'day',p=LIGHTING[key];state.climate=key;
  if(scene.background?.isColor)scene.background.setHex(p.sky);else scene.background=new THREE.Color(p.sky);
  if(scene.fog)scene.fog.color.copy(scene.background);
- if(hemi){hemi.color.setHex(key==='night'?0xaac6f8:0xf2f7ff);hemi.groundColor.setHex(p.ground);hemi.intensity=p.hemi;}
+ setCampusSky(scene,state,key,state.preview);
+ if(hemi){hemi.color.setHex(key==='night'?0xaac6f8:0xb5d6ff);hemi.groundColor.setHex(p.ground);hemi.intensity=state.preview?Math.max(1.35,p.hemi):p.hemi;}
  if(sun){sun.color.setHex(p.sunColor);sun.intensity=p.sun;}
  if(fill)fill.intensity=p.fill;
  scene.environmentIntensity=QUALITY_PRESETS[state.key].environment*p.environment;
@@ -62,19 +62,19 @@ export function applyVisualClimate({renderer,scene,hemi,sun,fill},mode='day'){
 }
 export function applyGraphicsQuality(context,value,{persist=true}={}){
  const {renderer,sun,scene,shadowRadius=54}=context,key=normalizeQuality(value),preset=QUALITY_PRESETS[key],state=stateFor(renderer);
- state.context=context;state.key=key;state.adaptive=1;state.lastScan=-Infinity;
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=preset.exposure;
+ state.context=context;state.key=key;state.adaptive=1;state.lastScan=-Infinity;state.preview=shadowRadius<10;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  renderer.shadowMap.enabled=preset.enabled;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  if(sun){
   sun.castShadow=preset.enabled;const max=renderer.capabilities.maxTextureSize||4096;
   const size=Math.max(512,Math.min(preset.shadow,max));
   if(sun.shadow.mapSize.x!==size||sun.shadow.mapSize.y!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);}
-  sun.shadow.bias=-.00008;sun.shadow.normalBias=shadowRadius<10?.008:.024;sun.shadow.radius=2;
-  const c=sun.shadow.camera;Object.assign(c,{left:-shadowRadius,right:shadowRadius,top:shadowRadius,bottom:-shadowRadius,near:.2,far:shadowRadius<10?35:190});c.updateProjectionMatrix();
+  configureSun(sun,state.preview,shadowRadius);
   sun.shadow.needsUpdate=true;
  }
  if(key!=='rendimiento')makeEnvironment(renderer,state,scene);
  scene.environment=key==='rendimiento'?null:state.environment?.texture??null;
+ setCampusSky(scene,state,state.climate,state.preview);
  scene.environmentIntensity=preset.environment*LIGHTING[state.climate].environment;
  setResolution(renderer,state);renderer.shadowMap.needsUpdate=true;if(persist)save(KEY,key);
  return key;
@@ -92,19 +92,19 @@ export function renderEnhanced(renderer,scene,camera){
  if(now-s.lastScan>=3500){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
  if(renderer.shadowMap.enabled&&s.frame%p.shadowEvery===0)renderer.shadowMap.needsUpdate=true;
  const usePost=s.contact&&!s.postFailed&&s.key!=='rendimiento'&&s.adaptive>=.79&&camera.isPerspectiveCamera;
- if(usePost){try{if(!s.post)s.post=new ContactPost();s.post.render(renderer,scene,camera);}catch(error){s.postFailed=true;s.post?.dispose();s.post=null;console.warn('Oclusión desactivada:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);}}
+ if(usePost){try{if(!s.post)s.post=new CampusPipeline(renderer,scene,camera);s.post.render(renderer,scene,camera,{ao:true,bloom:s.key==='alto'||s.key==='ultra'});}catch(error){s.postFailed=true;s.post?.dispose();s.post=null;console.warn('Oclusión desactivada:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);}}
  else renderer.render(scene,camera);
  return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive,contact:usePost&&!s.postFailed};
 }
 export function mountGraphicsQuality({container,renderer,sun,scene,shadowRadius=54,onChange}){
  const context={renderer,sun,scene,shadowRadius};let current=getQuality();
  const field=document.createElement('label');field.className='graphics-quality-control';field.htmlFor='senati-graphics-quality';
- const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · Fase 2+';
+ const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · Campus PBR';
  const select=document.createElement('select');select.id='senati-graphics-quality';select.setAttribute('aria-label','Calidad gráfica del escenario 3D');
  for(const [id,preset] of Object.entries(QUALITY_PRESETS)){const option=document.createElement('option');option.value=id;option.textContent=preset.label;select.append(option);}
- const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='PBR procedural, reflejos y sombras; el relieve no altera el modelo.';
+ const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='Cielo HDR procedural, PBR y sombras. Modo cinematográfico opcional.';
  const autoLabel=document.createElement('label');autoLabel.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin-top:6px';const auto=document.createElement('input');auto.type='checkbox';auto.checked=getAdaptive();autoLabel.append(auto,document.createTextNode('Resolución adaptativa (más FPS)'));
- const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Oclusión de contacto (experimental)'));
+ const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Modo cinematográfico · GTAO + bloom'));
  field.append(title,select,caption);if(container)container.append(field,autoLabel,contactLabel);
  contact.addEventListener('change',()=>setContact(renderer,contact.checked));
  const apply=value=>{current=applyGraphicsQuality(context,value);select.value=current;if(onChange)onChange(current);return current;};

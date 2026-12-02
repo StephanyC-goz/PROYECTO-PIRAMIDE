@@ -11,7 +11,7 @@ export function renderScale(preset,dpr,width,height,adaptive=1){
 }
 export function nextAdaptive(scale,fps){return fps<35?Math.max(.65,scale-.10):fps>55?Math.min(1,scale+.05):scale;}
 export const LIGHTING=Object.freeze({
- day:{sky:0xb9d8f3,ground:0x9d968b,hemi:1.35,sun:2.35,fill:.28,sunColor:0xfff1dc,environment:1},
+ day:{sky:0xcfe0f5,ground:0x8d8071,hemi:.75,sun:3.0,fill:.15,sunColor:0xfff4e0,environment:1},
  sunset:{sky:0xf1b990,ground:0x8d7069,hemi:1.05,sun:1.85,fill:.32,sunColor:0xffc080,environment:.7},
  rain:{sky:0x8998aa,ground:0x79828a,hemi:1.35,sun:.55,fill:.35,sunColor:0xd1e0f0,environment:.65},
  night:{sky:0x182743,ground:0x53617d,hemi:.58,sun:.30,fill:.32,sunColor:0xa5c4f6,environment:.32}
