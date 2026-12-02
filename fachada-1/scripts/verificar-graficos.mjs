@@ -17,3 +17,9 @@ for(const kind of ['concrete','tile','fabric']){const maps=surfaceMaps(kind);ass
 console.log('Mapas PBR procedurales y caché OK.');
 
 assert(nextAdaptive(1,50)<1);assert.equal(nextAdaptive(.8,56),.8);assert(nextAdaptive(.8,59)>.8);
+
+import * as THREE from 'three';
+import {batchStatic,mergeStaticDetails,roundedVehicleBox,vehiclePaint} from '../src/architectural-art.js';
+const batchRoot=new THREE.Group(),paint=vehiclePaint('#fff');for(const dim of [1,2])for(let i=0;i<3;i++){const m=new THREE.Mesh(roundedVehicleBox(dim,.5,3),paint);m.position.x=i*.4;batchRoot.add(m);}
+assert.equal(batchStatic(batchRoot,{cell:20}),4);assert.equal(batchRoot.children.length,2);assert(batchRoot.children.every(o=>o.isInstancedMesh&&o.count===3));
+const mergeRoot=new THREE.Group(),material=new THREE.MeshStandardMaterial();for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.2+i*.1,.3,.4),material);m.position.x=i;mergeRoot.add(m);}const before=new THREE.Box3().setFromObject(mergeRoot);assert.equal(mergeStaticDetails(mergeRoot),3);const after=new THREE.Box3().setFromObject(mergeRoot);assert(before.min.distanceTo(after.min)<1e-5&&before.max.distanceTo(after.max)<1e-5);console.log('Instancias de autos y fusión estática con dimensiones preservadas OK.');

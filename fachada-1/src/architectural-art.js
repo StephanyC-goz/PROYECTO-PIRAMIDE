@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {surfaceMaps} from './surface-pbr.js';
 const cached=new Map(), mapVariants=new Map();
 function shared(kind,repeatX=3,repeatY=3){
@@ -49,7 +50,8 @@ export function batchStatic(root,{min=3,cell=12}={}){
  root.traverse(o=>{
   if(!o.isMesh||o.isInstancedMesh||o.material?.transparent||Array.isArray(o.material)||!o.geometry.parameters||o.userData.noBatch||o.material?.transmission>0)return;
   const m=inv.clone().multiply(o.matrixWorld);v.setFromMatrixPosition(m);
-  const key=[o.geometry.type,JSON.stringify(o.geometry.parameters),o.material.uuid,o.castShadow,o.receiveShadow,Math.floor(v.x/cell),Math.floor(v.y/cell),Math.floor(v.z/cell)].join('|');
+  const geometryKey=o.geometry.constructor===THREE.BoxGeometry||o.geometry.constructor===THREE.PlaneGeometry||o.geometry.constructor===THREE.CylinderGeometry||o.geometry.constructor===THREE.IcosahedronGeometry||o.geometry.constructor===THREE.ConeGeometry?o.geometry.type+JSON.stringify(o.geometry.parameters):o.geometry.uuid;
+  const key=[geometryKey,o.material.uuid,o.castShadow,o.receiveShadow,Math.floor(v.x/cell),Math.floor(v.y/cell),Math.floor(v.z/cell)].join('|');
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push({o,m});
  });
  let saved=0;
@@ -59,4 +61,12 @@ export function batchStatic(root,{min=3,cell=12}={}){
   items.forEach(({o,m},i)=>{b.setMatrixAt(i,m);o.removeFromParent();});b.instanceMatrix.needsUpdate=true;b.computeBoundingBox();b.computeBoundingSphere();root.add(b);saved+=items.length-1;
  }
  return saved;
+}
+// Combinar geometrías pequeñas estáticas restantes, por celda y material. No se fusionan
+// instancias, mallas con nombre propio, vidrio, señales, ni objetos interactivos.
+export function mergeStaticDetails(root,{min=4,cell=12}={}){
+ root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert(),groups=new Map(),v=new THREE.Vector3();
+ root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.name||o.userData.noBatch||Array.isArray(o.material)||o.material.transparent||o.material.map||o.material.transmission>0||!o.geometry.attributes.position||o.geometry.attributes.position.count>256)return;
+ const m=inv.clone().multiply(o.matrixWorld);v.setFromMatrixPosition(m);const attrs=Object.keys(o.geometry.attributes).sort().join(',');const key=[o.material.uuid,o.castShadow,o.receiveShadow,attrs,Math.floor(v.x/cell),Math.floor(v.y/cell),Math.floor(v.z/cell)].join('|');if(!groups.has(key))groups.set(key,[]);groups.get(key).push({o,m});});
+ let saved=0;for(const items of groups.values()){if(items.length<min)continue;const temp=items.map(({o,m})=>{const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(m);return geo;});let joined;try{joined=mergeGeometries(temp,false);}finally{temp.forEach(g=>g.dispose());}if(!joined)continue;const first=items[0].o,mesh=new THREE.Mesh(joined,first.material);mesh.name='Detalle estático fusionado';mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;joined.computeBoundingBox();joined.computeBoundingSphere();items.forEach(({o})=>o.removeFromParent());root.add(mesh);saved+=items.length-1;}return saved;
 }

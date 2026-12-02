@@ -3,7 +3,7 @@
  * Las personas y vehículos son representaciones genéricas de los objetos visibles.
  */
 import * as THREE from 'three';
-import {architecturalSurface,corporatePanel,paintedSteel,facadeGlass,vehiclePaint,roundedVehicleBox,botanicalCards,batchStatic} from './architectural-art.js';
+import {architecturalSurface,corporatePanel,paintedSteel,facadeGlass,vehiclePaint,roundedVehicleBox,botanicalCards,batchStatic,mergeStaticDetails} from './architectural-art.js';
 
 export const EXTERIOR_INVENTORY = [
   ['1–2', '00:00–00:32', 'Calle, cruce peatonal, muro azul, escalinata amarilla, pasamanos y rampas'],
@@ -166,7 +166,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     beam(g,[0,0,0],[.13*scale,h,0],palm?.21*scale:.15,M.trunk);
     beam(g,[0,0,0],[.025*scale,1.1*scale,0],palm?.22*scale:.16,M.white);
     const cards=botanicalCards(palm);
-    if(palm){for(let i=0;i<10;i++){const a=i*Math.PI*2/10;const leaf=new THREE.Mesh(cards.geometry,cards.material);leaf.scale.set(2.6*scale,1.2*scale,1);leaf.position.set(Math.sin(a)*1.08*scale,h-.25*scale,Math.cos(a)*1.08*scale);leaf.rotation.set(-Math.PI/2+.22,a,0,'YXZ');leaf.castShadow=true;leaf.receiveShadow=true;g.add(leaf);}}
+    if(palm){for(let i=0;i<10;i++){const a=i*Math.PI*2/10;const leaf=new THREE.Mesh(cards.geometry,cards.material);leaf.scale.set(2.6*scale,1.2*scale,1);leaf.position.set(Math.sin(a)*1.08*scale,h-.25*scale,Math.cos(a)*1.08*scale);leaf.rotation.set(-Math.PI/2+.22,a-Math.PI/2,0,'YXZ');leaf.castShadow=true;leaf.receiveShadow=true;g.add(leaf);}}
     else{for(let i=0;i<6;i++){const angle=i*2.399963,px=Math.cos(angle)*.65,pz=Math.sin(angle)*.65;beam(g,[.06,2.1,0],[px,h-.5,pz],.055,M.trunk);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(cards.geometry,cards.material);leaf.scale.set(2.15+(i%3)*.12,1.65,1);leaf.position.set(px,h-.2+(i%2)*.35,pz);leaf.rotation.set(j===2?Math.PI/2:0,angle+j*Math.PI/2,0);leaf.castShadow=true;leaf.receiveShadow=true;g.add(leaf);}}}
     collisions.push({x0:x-.25,x1:x+.25,z0:z-.25,z1:z+.25});return g;
   }
@@ -349,6 +349,6 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     return Math.abs(heightAt(x,z)-heightAt(from.x,from.z))<=.30;
   }
   // Instancias para el mobiliario estático repetido: evita miles de draw calls.
-  batchStatic(root,{min:3,cell:18});
+  batchStatic(root,{min:3,cell:18});mergeStaticDetails(root,{min:4,cell:12});
   return {root,bounds,route,collisions,heightAt,canWalk,inventory};
 }
