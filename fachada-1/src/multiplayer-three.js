@@ -16,3 +16,5 @@ export {
 export {insideFootprint, canCrossBuilding, canOccupyPyramidInterior} from './exterior-navigation.js';
 import {EV52_GROUND, EV52_ROOMS} from './ev52-layout.js';
 export const ag = (floor = 1) => floor === 0 ? EV52_GROUND.rooms : EV52_ROOMS;
+
+export {applyGraphicsQuality,applyVisualClimate,renderEnhanced,getQuality,getAdaptive,setAdaptiveResolution} from './calidad-grafica.js';

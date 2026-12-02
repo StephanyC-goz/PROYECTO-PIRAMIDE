@@ -3,7 +3,7 @@ import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createSceneModel } from './scene-models.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
-import {mountGraphicsQuality} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate} from './calidad-grafica.js';
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
@@ -25,9 +25,10 @@ walk.pointerSpeed=.85;
 const world=new THREE.Scene();world.background=new THREE.Color(0xbadbf2);
 world.fog=new THREE.Fog(0xbadbf2,175,325);
 const hemi=new THREE.HemisphereLight(0xf6faff,0xbabcb2,2.0);world.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff9e8,1.45);sun.position.set(15,28,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-50;sun.shadow.camera.right=50;sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50;world.add(sun);
+const sun=new THREE.DirectionalLight(0xfff9e8,1.45);sun.position.set(-34,67,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-50;sun.shadow.camera.right=50;sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50;world.add(sun);
 const skyFill=new THREE.DirectionalLight(0xb3d9ff,.55);skyFill.position.set(-24,18,-18);world.add(skyFill);
 const graphicsQuality=mountGraphicsQuality({container:document.querySelector('.walk-sidebar .settings'),renderer,sun,scene:world,shadowRadius:55});
+applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},'day');
 let frameSamples=0,lastFpsSample=0;
 let sceneRoot=new THREE.Group();world.add(sceneRoot);
 let furniture=new THREE.Group();sceneRoot.add(furniture);
@@ -458,7 +459,7 @@ function tick(){
   }
   if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;}
   renderPlayer(dt,moved);
-  renderer.render(world,viewCamera);
+  renderEnhanced(renderer,world,viewCamera);
   frameSamples++;
   const now=performance.now();
   if(!lastFpsSample)lastFpsSample=now;

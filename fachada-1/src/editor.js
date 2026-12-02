@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
-import {mountGraphicsQuality} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate} from './calidad-grafica.js';
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,pyramidScale,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
@@ -130,7 +130,7 @@ controls.maxDistance = 150;
 
 const hemi = new THREE.HemisphereLight(0xf2f7ff, 0x64748b, 1.65);scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff8ed, 2.25);
-sun.position.set(-12, 22, 16); sun.castShadow = true;
+sun.position.set(-34, 67, 42); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0xb6d6ff, .8);
@@ -421,12 +421,7 @@ let rainPoints=null;
 function applyClimate(mode){
  appearance.climate=mode||'day';
  const night=appearance.climate==='night',rain=appearance.climate==='rain';
- scene.background=new THREE.Color(night?0x101a30:(rain?0x8998aa:0xb9d8f3));
- if(scene.fog)scene.fog.color.copy(scene.background);
- hemi.intensity=night?.42:(rain?.95:1.65);
- sun.intensity=night?.12:(rain?.72:2.25);
- fill.intensity=night?.22:(rain?.42:.8);
- sun.color.set(night?0x9bb8e8:(rain?0xcbd8e8:0xfff8ed));
+ applyVisualClimate({renderer,scene,hemi,sun,fill},appearance.climate);
  if(rain&&!rainPoints){
   const positions=new Float32Array(900*3);
   for(let i=0;i<900;i++){positions[i*3]=(Math.random()-.5)*room.width*1.8;positions[i*3+1]=Math.random()*9;positions[i*3+2]=(Math.random()-.5)*room.depth*1.8;}
@@ -1898,5 +1893,5 @@ renderer.setAnimationLoop(()=>{
  placed.forEach(o=>{if(o.userData.fanRotor)o.userData.fanRotor.rotation.y+=dt*1.15;});
  if(selectionHelper&&selected)selectionHelper.update();
  if(!walkMode)controls.update();
- renderer.render(scene,walkMode&&walkControls.isLocked?walkViewCamera:camera);
+ renderEnhanced(renderer,scene,walkMode&&walkControls.isLocked?walkViewCamera:camera);
 });

@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createSceneModel } from './scene-models.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
-import {mountGraphicsQuality} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate} from './calidad-grafica.js';
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import {ev52DeskPositions,pyramidScale,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
 import { NavigationGrid, findExitInfo } from './navigation.js';
@@ -34,7 +34,7 @@ const WALK_EYE_HEIGHT=1.65;
 
 const hemi = new THREE.HemisphereLight(0xf6f9ff,0x65758a,1.7);scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff8ed,2.2);
-sun.position.set(-12,22,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+sun.position.set(-34,67,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const fill = new THREE.DirectionalLight(0xb8d9ff,.75);fill.position.set(12,10,-12);scene.add(fill);
 mountGraphicsQuality({container:document.querySelector('.side'),renderer,sun,scene,shadowRadius:56});
 
@@ -56,12 +56,7 @@ let rainPoints=null;
 function applyClimate(mode){
  appearance.climate=mode||'day';
  const night=appearance.climate==='night',rain=appearance.climate==='rain';
- scene.background=new THREE.Color(night?0x101a30:(rain?0x8998aa:0xeaf0f7));
- if(scene.fog)scene.fog.color.copy(scene.background);
- hemi.intensity=night?.42:(rain?.95:1.7);
- sun.intensity=night?.12:(rain?.72:2.2);
- fill.intensity=night?.22:(rain?.42:.75);
- sun.color.set(night?0x9bb8e8:(rain?0xcbd8e8:0xfff8ed));
+ applyVisualClimate({renderer,scene,hemi,sun,fill},appearance.climate);
  if(rain&&!rainPoints){
   const positions=new Float32Array(1200*3);
   for(let i=0;i<1200;i++){positions[i*3]=(Math.random()-.5)*roomWidth*1.8;positions[i*3+1]=Math.random()*10;positions[i*3+2]=(Math.random()-.5)*roomDepth*1.8;}
@@ -684,6 +679,6 @@ function animate(timestamp){
  }
  fanRotors.forEach(rotor=>{rotor.rotation.y+=dt*1.1;});
  if(!walking)orbit.update();
- renderer.render(scene,camera);
+ renderEnhanced(renderer,scene,camera);
 }
 requestAnimationFrame(animate);
