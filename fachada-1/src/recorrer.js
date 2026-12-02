@@ -38,7 +38,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let campusActions=[],restSeat=null;const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);});
+let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -98,9 +98,10 @@ function renderPlayer(dt,speed){
     viewCamera.position.copy(safe);// Conservar la orientación del ratón incluso cuando la cámara se acerca por una pared.
     playerAvatar.visible=safe.distanceTo(aim)>.55;
   }
+  if(thirdPerson&&restSeat){viewCamera.position.copy(restSeat.position);viewCamera.position.y+=.4;viewCamera.lookAt(camera.position);playerAvatar.visible=viewCamera.position.distanceTo(camera.position)>.65;}
   const badge=$('movement-state');if(badge)badge.textContent=seatedAt||restSeat?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(keys.has('shift')?'Corriendo':'Caminando'):'En reposo';
 }
-function resetGroup(g){for(const obj of [...g.children])g.remove(obj);}
+function resetGroup(g){for(const obj of [...g.children])g.remove(obj);furnitureActions=[];stoppedFans.clear();}
 function station(parent,x,y,z,idx,floor){
   const group=new THREE.Group();group.position.set(x,y,z);group.name=`PC-${String(idx+1).padStart(2,'0')} · Piso ${floor+1}`;parent.add(group);
   meshBox(group,1.65,.09,.72,0,.77,0,M.blue);
@@ -124,8 +125,9 @@ function station(parent,x,y,z,idx,floor){
   collisionBoxes.push({x0:x-.92,x1:x+.92,z0:z-.55,z1:z+1.34,floor});
   stationPositions.push({x,y,z,floor,id:idx+1});
 }
+function registerFurnitureAction(obj,key){const kind=key==='fan'?'fan':key==='chair'?'chair':key?.startsWith('safety-')||key==='fire-extinguisher'?'info':null;if(!kind)return;furnitureActions.push({kind,title:kind==='fan'?'Ventilador':kind==='chair'?'Sentarte en silla':'Información de seguridad',body:'Reconoce los elementos de seguridad y sigue las indicaciones del personal. Simulación educativa.',object:obj,x:obj.position.x,y:obj.position.y,z:obj.position.z,yaw:obj.rotation.y,floor:currentFloor,range:kind==='fan'?2.5:1.8});}
 function placeDecorModel(key,x,y,z,rotY=0,opts={}){
-  const obj=createSceneModel(key,opts);obj.position.set(x,y,z);obj.rotation.y=rotY;furniture.add(obj);return obj;
+  const obj=createSceneModel(key,opts);obj.position.set(x,y,z);obj.rotation.y=rotY;furniture.add(obj);registerFurnitureAction(obj,key);return obj;
 }
 function renderDemoFurniture(){
   resetGroup(furniture);collisionBoxes=[];stationPositions=[];
@@ -136,7 +138,7 @@ function renderDemoFurniture(){
     const stations=ev52DeskPositions(sx,sz,currentFloor);
     stations.forEach((desk,idx)=>{
       station(furniture,desk.x,floorY,desk.z,idx,currentFloor);
-      placeDecorModel(idx%2===0?'man-senati':'woman-senati',desk.x,floorY,desk.z+.90,Math.PI,{seated:true});
+      stationPositions.at(-1).decorativeStudent=placeDecorModel(idx%2===0?'man-senati':'woman-senati',desk.x,floorY,desk.z+.90,Math.PI,{seated:true});
     });
     for(const room of roomsForFloor(currentFloor).filter(r=>r.pcs)){
       const x=((room.x0+room.x1)/2+(room.side==='lower'?-1.7:0))*sx,z=room.z0*sz+1.4;
@@ -151,7 +153,7 @@ function renderDemoFurniture(){
     zs.forEach((z,row)=>xs.forEach((x,col)=>{
       station(furniture,x,0,z,row*4+col,0);
       const avatar=((row+col)%2===0)?'man-senati':'woman-senati';
-      placeDecorModel(avatar,x,0,z+.90,Math.PI,{seated:true});
+      stationPositions.at(-1).decorativeStudent=placeDecorModel(avatar,x,0,z+.90,Math.PI,{seated:true});
     }));
     placeDecorModel('teacher',0,0,-5.0,0,{});
     for(const x of [-7,-2,2,7]) placeDecorModel('fan',x,0,-.1,0,{});
@@ -173,7 +175,7 @@ function renderSavedFurniture(){
     model.position.set(Number(o.pos_x),Number(o.pos_y),Number(o.pos_z));
     model.rotation.set(Number(o.rot_x)||0,Number(o.rot_y)||0,Number(o.rot_z)||0);
     model.scale.set(Number(o.scale_x)||1,Number(o.scale_y)||1,Number(o.scale_z)||1);
-    furniture.add(model);
+    furniture.add(model);registerFurnitureAction(model,type);
     if(type==='desk')stationPositions.push({x:model.position.x,y:model.position.y,z:model.position.z,floor:currentFloor,id:stationPositions.length+1});
     if(['desk','chair','wall'].includes(type)){
       const w=type==='desk'?1.6:type==='chair'?.52:1.0;
@@ -214,8 +216,9 @@ function makeFloorOptions(){
   for(let i=0;i<totalFloors;i++){let o=document.createElement('option');o.value=String(i);o.textContent=i===0&&kind==='piramide'?'Piso 1 · plano de referencia':`Piso ${i+1}`;$('floor-select').append(o);}
   $('floor-select').value=String(currentFloor);
 }
+function releasePCVisual(){if(seatedAt?.decorativeStudent)seatedAt.decorativeStudent.visible=true;$('sit-button').textContent='Sentarse (E)';$('pc-button').disabled=true;}
 function resetCamera(){
-  restSeat=null;interactPanel.close();resetMotion();stairRoute=null;seatedAt=null;closePC();
+  releasePCVisual();restSeat=null;interactPanel.close();resetMotion();stairRoute=null;seatedAt=null;closePC();
   if(kind==='piramide'){
     const {x,z,yaw}=building.entry.approach;
     camera.position.set(x,building.campus.heightAt(x,z)+1.68,z);
@@ -227,7 +230,7 @@ function resetCamera(){
   $('status').textContent='La entrada está abierta: avanza hacia las puertas para ingresar.';
 }
 function setFloor(index){
-  restSeat=null;interactPanel.close();seatedAt=null;closePC();jumpHeight=jumpVelocity=0;crouched=false;
+  releasePCVisual();restSeat=null;interactPanel.close();seatedAt=null;closePC();jumpHeight=jumpVelocity=0;crouched=false;
   currentFloor=THREE.MathUtils.clamp(index,0,totalFloors-1);
   if(items.length && !(kind==='piramide'&&currentFloor===0)) renderSavedFurniture(); else renderDemoFurniture();
   $('floor-select').value=String(currentFloor);
@@ -302,11 +305,11 @@ function nearbyClassroomDoor(maxDistance=2.0){
   return found;
 }
 function sitAtPC(){
-  if(pcOpen||!grounded())return;
+  if(restSeat||pcOpen||!grounded())return;
   if(seatedAt){standFromPC();return;}
   const station=nearbyStation(1.75);
   if(!station){$('status').textContent='Acércate a un asiento y vuelve a pulsar Sentarse o la tecla E.';return;}
-  seatedAt={...station,returnPosition:camera.position.clone(),returnRotation:camera.quaternion.clone()};keys.clear();velocity.set(0,0,0);
+  seatedAt={...station,returnPosition:camera.position.clone(),returnRotation:camera.quaternion.clone()};if(seatedAt.decorativeStudent)seatedAt.decorativeStudent.visible=false;keys.clear();velocity.set(0,0,0);
   camera.position.set(station.x,station.y+1.28,station.z+.90);
   camera.rotation.set(-.035,0,0,'YXZ');
   $('status').textContent=`Sentado en PC-${String(station.id).padStart(2,'0')} · Piso ${station.floor+1}. Pulsa F para usar la computadora, E para levantarte.`;
@@ -315,7 +318,7 @@ function sitAtPC(){
 }
 function standFromPC(){
   if(!seatedAt)return;
-  const s=seatedAt;seatedAt=null;closePC();
+  const s=seatedAt;releasePCVisual();seatedAt=null;closePC();
   if(s.returnPosition){camera.position.copy(s.returnPosition);camera.quaternion.copy(s.returnRotation);}
   else camera.position.set(s.x+1.38,s.y+1.68,s.z+.84);
   velocity.set(0,0,0);
@@ -337,7 +340,7 @@ function nearElevator(maxDistance=2.50){
 function nearbyAction(){
  const pcs=stationPositions.map(s=>({kind:'pc',title:'Sentarte en PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z+.90,floor:s.floor,range:1.75,station:s}));
  const extras=kind==='piramide'?[...doorCandidates(building,currentFloor),...liftCandidates(building,currentFloor),...campusActions]:[];
- return nearestInteraction([...extras,...pcs],camera.position.x,camera.position.z,currentFloor);
+ return nearestInteraction([...extras,...pcs,...furnitureActions.map(a=>a.kind==='fan'?{...a,title:stoppedFans.has(a.object)?'Encender ventilador':'Apagar ventilador'}:a)],camera.position.x,camera.position.z,currentFloor);
 }
 function takeElevator(lift){
  interactPanel.open('Ascensor · piso '+(currentFloor+1),'Selecciona el piso de destino.',floorChoices(totalFloors,currentFloor),next=>{
@@ -355,7 +358,8 @@ function interaction(){
  if(a.kind==='lift'){takeElevator(a.lift);return;}
  if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
  if(a.kind==='pc'){sitAtPC();return;}
- if(a.kind==='bench'){restSeat={position:camera.position.clone(),rotation:camera.quaternion.clone()};resetMotion();camera.position.set(a.x,a.y+1.25,a.z);camera.rotation.set(0,a.yaw,0,'YXZ');$('status').textContent='Descansando en la banca · E para levantarte.';return;}
+ if(a.kind==='bench'||a.kind==='chair'){restSeat={position:camera.position.clone(),rotation:camera.quaternion.clone()};resetMotion();camera.position.set(a.x,a.y+1.25,a.z);camera.rotation.set(0,a.yaw,0,'YXZ');$('status').textContent='Descansando en el asiento · E para levantarte.';return;}
+ if(a.kind==='fan'){if(stoppedFans.has(a.object))stoppedFans.delete(a.object);else stoppedFans.add(a.object);$('status').textContent=stoppedFans.has(a.object)?'Ventilador apagado.':'Ventilador encendido.';return;}
  interactPanel.open(a.title,a.body);
 }
 
@@ -461,11 +465,12 @@ function tick(){
     moved=Math.hypot(camera.position.x-oldX,camera.position.z-oldZ)/Math.max(dt,.0001);
     const door=nearbyClassroomDoor();
     const pc=nearbyStation();
-    const targetAction=nearbyAction();const doorText=restSeat?'E · Levantarte de la banca':seatedAt?'F · Usar PC · E · Levantarte':targetAction?'E · '+targetAction.title:nearDoor()?'Entrada principal abierta':'';
+    const targetAction=nearbyAction();const doorText=restSeat?'E · Levantarte del asiento':seatedAt?'F · Usar PC · E · Levantarte':targetAction?'E · '+targetAction.title:nearDoor()?'Entrada principal abierta':'';
     if(doorText!==currentAction){currentAction=doorText;$('walk-tooltip').textContent=doorText;$('walk-tooltip').classList.toggle('visible',!!doorText);}
     $('floor-indicator').textContent=`Piso ${currentFloor+1} / ${totalFloors}`;
   }
   if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;}
+  for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
   renderPlayer(dt,moved);
   renderEnhanced(renderer,world,viewCamera);
   frameSamples++;

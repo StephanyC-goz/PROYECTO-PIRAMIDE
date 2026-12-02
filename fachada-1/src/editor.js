@@ -53,7 +53,7 @@ const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
-let editorActions=[],editorRest=null;const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);});
+let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);});
 // El modo de construcción conserva su cámara y sus coordenadas originales.
 const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
 let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;
@@ -121,6 +121,7 @@ function walkRender(dt,speed){
     walkViewCamera.position.copy(safe); // Mantener el mismo rumbo de cámara y movimiento.
     walkAvatar.visible=safe.distanceTo(aim)>.55;
   }
+  if(walkThird&&editorRest){walkViewCamera.position.copy(editorRest.position);walkViewCamera.position.y+=.4;walkViewCamera.lookAt(camera.position);walkAvatar.visible=walkViewCamera.position.distanceTo(camera.position)>.65;}
   const status=$('walk-motion-state');
   if(status){const label=editorRest?'Sentado':!walkGrounded()?'En el aire':walkCrouch?'Agachado':speed>.15?(walkKeys.sprint?'Corriendo':'Caminando'):'En reposo';if(status.textContent!==label)status.textContent=label;}
 }
@@ -1591,7 +1592,7 @@ document.addEventListener('keydown',e=>{
  if(!walkMode||!walkControls.isLocked||isTyping(e))return;
  const k=gameKey(e);
  if(k==='e'&&!e.repeat){e.preventDefault();editorInteract();return;}
- if(editorRest)return;
+ if(editorRest){if(k==='v'&&!e.repeat){e.preventDefault();walkThird=!walkThird;walkRefreshHUD();}return;}
  if([' ','v','c','control'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v'){walkThird=!walkThird;walkRefreshHUD();}else if(k===' '&&walkGrounded()&&!walkOnStairs&&!walkStairRoute&&walkJumpLimit()>.15){walkCrouch=false;walkVy=4.4;}else if((k==='c'||k==='control')&&walkGrounded()){walkCrouch=!walkCrouch;}}return;}
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){e.preventDefault();if(!e.repeat)editorKeys.add(e);}
 });
@@ -1909,7 +1910,7 @@ renderer.setAnimationLoop(()=>{
    stepMove(0,0);
    walkRender(dt,Math.hypot(camera.position.x-frameStart.x,camera.position.z-frameStart.z)/Math.max(dt,.0001));
    }
-   const a=editorRest?null:editorTarget();const hint=editorRest?'E · Levantarte':a?'E · '+a.title:'E · Interactuar con objetos cercanos';const hud=$('walk-motion-state');if(hud)hud.textContent=(hud.textContent.split(' · E')[0])+' · '+hint;
+   const now=performance.now();if(now-editorHintAt>150){editorHintAt=now;const a=editorRest?null:editorTarget();editorHintText=editorRest?'E · Levantarte':a?'E · '+a.title:'E · Interactuar con objetos cercanos';}const hud=$('walk-motion-state');if(hud)hud.textContent=(hud.textContent.split(' · E')[0])+' · '+editorHintText;
  }
  placed.forEach(o=>{if(o.userData.fanRotor&&!editorFanOff.has(o))o.userData.fanRotor.rotation.y+=dt*1.15;});
  if(selectionHelper&&selected)selectionHelper.update();

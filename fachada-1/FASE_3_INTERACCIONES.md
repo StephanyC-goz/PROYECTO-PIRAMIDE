@@ -1,3 +1,5 @@
 # Fase 3 — Entorno interactivo
 
 Integración sin modificar los tres módulos arquitectónicos V20. E selecciona el objetivo cercano del mismo piso. El editor y recorrido individual permiten escoger destino de ascensor con teclas 1–6 y Q para cerrar el panel. El multijugador conserva reservas de PC y viajes compartidos existentes. Bancas utilizables en los tres recorridos; silla, ventilador, computadora (tres preguntas didácticas y cambio temporal de pantalla) y señales en editor. E vuelve a levantar; no se guardan cambios temporales de muebles. Las puertas de aula no se cierran encima del jugador. Puertas multijugador locales, no sincronizadas; banca sin reserva servidor, comprobación de proximidad local. No se añade acceso posterior jugable ni cambia el modelo. Validar con navegador y LAN real; paneles con teclado, no mouse.
+
+Ajuste: el recorrido individual incluye ventiladores, señales y sillas guardadas; al usar una PC se oculta temporalmente el alumno decorativo que ocupaba ese asiento y se restaura al levantarse o cambiar de planta. La cámara de tercera persona de los asientos utiliza la posición anterior del jugador. Se conserva el estado de guardado.
