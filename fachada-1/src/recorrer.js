@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {advanceJump,sweepAxes,damp} from './movement-core.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createSceneModel } from './scene-models.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
@@ -34,10 +35,66 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=new Set();const velocity=new THREE.Vector3();let started=false;
+// La cámara lógica conserva las coordenadas originales para puertas y colisiones.
+// La cámara de renderizado se separa de ella: no desplaza al jugador.
+const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
+let thirdPerson=false,crouched=false,jumpHeight=0,jumpVelocity=0,eyeOffset=0,walkPhase=0,orbitDistance=3.2;
+function resetMotion(){keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=eyeOffset=0;crouched=false;}
+function grounded(){return jumpHeight===0&&jumpVelocity===0;}
+function jumpLimit(){return kind==='piramide'&&building&&insideFootprint(camera.position.x,camera.position.z,building.footprint)?Math.max(0,H-1.86):1.2;}
+function tryJump(){if(!seatedAt&&!pcOpen&&grounded()&&!stairRoute&&jumpLimit()>.15){crouched=false;jumpVelocity=4.4;}}
+function toggleCamera(){thirdPerson=!thirdPerson;const b=$('camera-mode');if(b){b.textContent=thirdPerson?'Cámara: tercera persona (V)':'Cámara: primera persona (V)';b.setAttribute('aria-pressed',String(thirdPerson));}}
+function toggleCrouch(){if(!seatedAt&&grounded()){crouched=!crouched;}}
+
 let sceneEntries=[{id:'piramide',name:'Pirámide SENATI · 6 pisos'},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
 const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const M={floor:material(0xdccfba),wall:material(0xe3e9ef),blue:material(0x1554a1,.55),blueEdge:material(0x10386d),metal:material(0x687b90,.48,.4),black:material(0x1e2b37),screen:new THREE.MeshStandardMaterial({color:0x114a66,emissive:0x0a526f,emissiveIntensity:.55,roughness:.30}),keys:material(0xd1dbe4),glass:new THREE.MeshPhysicalMaterial({color:0x8dc8e5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,side:THREE.DoubleSide})};
 function meshBox(parent,w,h,d,x,y,z,mat,shadow=true){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m;}
+// Avatar de recorrido independiente de los muebles y la arquitectura.
+const playerAvatar=new THREE.Group();playerAvatar.name='Avatar local · Fase 1';world.add(playerAvatar);
+const avatarBody=new THREE.Group();playerAvatar.add(avatarBody);
+const skin=material('#d6a486'),uniform=material('#1760ac'),pants=material('#263b52'),shoe=material('#17212f'),hair=material('#362b28');
+meshBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);
+meshBox(avatarBody,.30,.32,.29,0,1.61,0,skin);
+meshBox(avatarBody,.32,.11,.31,0,1.76,0,hair);
+meshBox(avatarBody,.16,.05,.014,-.105,1.32,-.129,material('#eef6ff'),false);
+function limb(x,y,w,h,d,m,isLeg){
+  const pivot=new THREE.Group();pivot.position.set(x,y,0);avatarBody.add(pivot);
+  meshBox(pivot,w,h,d,0,-h/2,0,m);
+  if(isLeg)meshBox(pivot,w+.035,.11,d+.10,0,-h-.025,-.04,shoe);
+  else meshBox(pivot,w*.86,.12,d*.9,0,-h-.055,0,skin);
+  return pivot;
+}
+const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),
+  limb(-.115,.87,.18,.71,.19,pants,true),limb(.115,.87,.18,.71,.19,pants,true)];
+playerAvatar.visible=false;
+function renderPlayer(dt,speed){
+  const move=started&&walk.isLocked&&!seatedAt&&!pcOpen?speed:0;
+  walkPhase+=dt*move*2.5;
+  const swing=grounded()?Math.min(.77,move*.11)*Math.sin(walkPhase):.36;
+  const targets=[swing,-swing,-swing,swing];
+  for(let i=0;i<limbs.length;i++)limbs[i].rotation.x=damp(limbs[i].rotation.x,targets[i],14,dt);
+  const head=seatedAt?0:(crouched?-.42:0);
+  eyeOffset=damp(eyeOffset,head,16,dt);
+  playerAvatar.position.set(camera.position.x,camera.position.y-1.68+jumpHeight,camera.position.z);
+  playerAvatar.rotation.y=camera.rotation.y;
+  avatarBody.scale.y=damp(avatarBody.scale.y,crouched?.76:1,14,dt);
+  // Sentarse conserva la cámara original para que la pantalla del PC siga accesible.
+  viewCamera.copy(camera,false);viewCamera.position.y+=seatedAt?0:jumpHeight+eyeOffset;
+  playerAvatar.visible=thirdPerson&&!seatedAt;
+  if(thirdPerson&&!seatedAt){
+    const aim=viewCamera.position.clone();aim.y-=.30;
+    const back=new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion);
+    const target=aim.clone().addScaledVector(back,orbitDistance);target.y+=.35;
+    const inside=kind==='piramide'&&building&&insideFootprint(aim.x,aim.z,building.footprint);
+    if(inside)target.y=THREE.MathUtils.clamp(target.y,currentFloor*H+.18,(currentFloor+1)*H-.17);
+    let safe=aim.clone();const n=Math.ceil(aim.distanceTo(target)/.08);
+    for(let i=1;i<=n;i++){const p=aim.clone().lerp(target,i/n);if(!canMove(p.x,p.z))break;safe.copy(p);}
+    viewCamera.position.copy(safe);if(safe.distanceTo(aim)>.12)viewCamera.lookAt(aim);
+    playerAvatar.visible=safe.distanceTo(aim)>.55;
+  }
+  const badge=$('movement-state');if(badge)badge.textContent=seatedAt?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(keys.has('shift')?'Corriendo':'Caminando'):'En reposo';
+}
 function resetGroup(g){for(const obj of [...g.children])g.remove(obj);}
 function station(parent,x,y,z,idx,floor){
   const group=new THREE.Group();group.position.set(x,y,z);group.name=`PC-${String(idx+1).padStart(2,'0')} · Piso ${floor+1}`;parent.add(group);
@@ -153,7 +210,7 @@ function makeFloorOptions(){
   $('floor-select').value=String(currentFloor);
 }
 function resetCamera(){
-  velocity.set(0,0,0);stairRoute=null;seatedAt=null;closePC();
+  resetMotion();stairRoute=null;seatedAt=null;closePC();
   if(kind==='piramide'){
     const {x,z,yaw}=building.entry.approach;
     camera.position.set(x,building.campus.heightAt(x,z)+1.68,z);
@@ -165,7 +222,7 @@ function resetCamera(){
   $('status').textContent='La entrada está abierta: avanza hacia las puertas para ingresar.';
 }
 function setFloor(index){
-  seatedAt=null;closePC();
+  seatedAt=null;closePC();jumpHeight=jumpVelocity=0;crouched=false;
   currentFloor=THREE.MathUtils.clamp(index,0,totalFloors-1);
   if(items.length && !(kind==='piramide'&&currentFloor===0)) renderSavedFurniture(); else renderDemoFurniture();
   $('floor-select').value=String(currentFloor);
@@ -240,7 +297,7 @@ function nearbyClassroomDoor(maxDistance=2.0){
   return found;
 }
 function sitAtPC(){
-  if(pcOpen)return;
+  if(pcOpen||!grounded())return;
   if(seatedAt){standFromPC();return;}
   const station=nearbyStation(1.75);
   if(!station){$('status').textContent='Acércate a un asiento y vuelve a pulsar Sentarse o la tecla E.';return;}
@@ -284,6 +341,7 @@ function takeElevator(){
 }
 function interaction(){
   if(pcOpen){closePC();return;}
+  if(!grounded())return;
   if(seatedAt){standFromPC();return;}
   if(nearDoor()){toggleDoor();return;}
   if(takeElevator())return;
@@ -378,33 +436,36 @@ function toggleDoor(){$('status').textContent='La puerta principal se mantiene a
 const clock=new THREE.Clock();
 let currentAction='';
 function tick(){
-  const dt=Math.min(clock.getDelta(),.045);
+  const dt=Math.min(clock.getDelta(),.045);let moved=0;
   if(started&&walk.isLocked&&!pcOpen){
     const forward=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'));
     const sideways=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
     const input=new THREE.Vector3(sideways,0,-forward);
     if(input.lengthSq()>0)input.normalize();
-    const speed=seatedAt?0:Number($('speed').value)*(keys.has('shift')?1.8:1);
+    const speed=seatedAt?0:Number($('speed').value)*(crouched?.45:keys.has('shift')?1.55:1);
     const responsiveness=1-Math.exp(-16*dt);
     velocity.x=THREE.MathUtils.lerp(velocity.x,input.x*speed,responsiveness);
     velocity.z=THREE.MathUtils.lerp(velocity.z,input.z*speed,responsiveness);
     const yaw=camera.rotation.y;
     const dx=(velocity.x*Math.cos(yaw)+velocity.z*Math.sin(yaw))*dt;
     const dz=(-velocity.x*Math.sin(yaw)+velocity.z*Math.cos(yaw))*dt;
-    const oldZ=camera.position.z;
-    // Movimiento separado por eje: el personaje se desliza al rozar obstáculos sin atravesarlos.
-    if(canMove(camera.position.x+dx,camera.position.z))camera.position.x+=dx;
-    else velocity.x*=.38;
-    if(canMove(camera.position.x,camera.position.z+dz))camera.position.z+=dz;
-    else velocity.z*=.38;
-    if(!seatedAt)updateStairs(oldZ);
+    const oldX=camera.position.x,oldZ=camera.position.z;
+    // Subpasos pequeños impiden atravesar paredes delgadas al correr.
+    const hit=sweepAxes(dx,dz,
+      step=>{if(!canMove(camera.position.x+step,camera.position.z))return false;camera.position.x+=step;return true;},
+      step=>{if(!canMove(camera.position.x,camera.position.z+step))return false;const prev=camera.position.z;camera.position.z+=step;if(!seatedAt)updateStairs(prev);return camera.position.z!==prev;});
+    if(hit.blockedX)velocity.x=0;if(hit.blockedZ)velocity.z=0;
+    if(!seatedAt)updateStairs(camera.position.z);
+    moved=Math.hypot(camera.position.x-oldX,camera.position.z-oldZ)/Math.max(dt,.0001);
     const door=nearbyClassroomDoor();
     const pc=nearbyStation();
     const doorText=seatedAt?'Pulsa F para usar PC · E para levantarte':nearElevator()?'Pulsa E: ascensor hacia el siguiente piso':door?`Pulsa E para ${door.open?'cerrar':'abrir'} la puerta del aula`:pc?`Pulsa E para sentarte en PC-${String(pc.id).padStart(2,'0')}`:'';
     if(doorText!==currentAction){currentAction=doorText;$('walk-tooltip').textContent=doorText;$('walk-tooltip').classList.toggle('visible',!!doorText);}
     $('floor-indicator').textContent=`Piso ${currentFloor+1} / ${totalFloors}`;
   }
-  renderer.render(world,camera);
+  if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;}
+  renderPlayer(dt,moved);
+  renderer.render(world,viewCamera);
   frameSamples++;
   const now=performance.now();
   if(!lastFpsSample)lastFpsSample=now;
@@ -415,9 +476,11 @@ function tick(){
     frameSamples=0;lastFpsSample=now;
   }
 }
-walk.addEventListener('lock',()=>{started=true;document.body.classList.add('walk-active');$('crosshair').classList.add('visible');$('status').textContent='WASD: caminar · Shift: correr · E: puerta o asiento · F: usar PC · Tab: escenarios · Esc: mouse';});
+walk.addEventListener('lock',()=>{started=true;document.body.classList.add('walk-active');$('crosshair').classList.add('visible');$('status').textContent='WASD: caminar · Shift: correr · Espacio: saltar · C/Ctrl: agacharse · V: cámara · E/F: interactuar';});
 walk.addEventListener('unlock',()=>{document.body.classList.remove('walk-active');$('crosshair').classList.remove('visible');$('walk-tooltip').classList.remove('visible');keys.clear();velocity.set(0,0,0);});
 $('start-walk').addEventListener('click',()=>walk.lock());
+$('camera-mode')?.addEventListener('click',toggleCamera);
+renderer.domElement.addEventListener('wheel',e=>{if(thirdPerson&&walk.isLocked){e.preventDefault();orbitDistance=THREE.MathUtils.clamp(orbitDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
 $('reset-walk').addEventListener('click',()=>{resetCamera();setFloor(0);});
 $('door-button').addEventListener('click',interaction);
 $('sit-button').addEventListener('click',()=>seatedAt?standFromPC():sitAtPC());
@@ -431,7 +494,8 @@ $('fov').addEventListener('input',e=>{camera.fov=Number(e.target.value);camera.u
 window.addEventListener('keydown',async e=>{
   const k=e.key.toLowerCase();
   if(walk.isLocked){
-    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','tab','e','f'].includes(k))e.preventDefault();
+    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','tab','e','f',' ','v','c','control'].includes(k))e.preventDefault();
+    if(!e.repeat){if(k===' ')tryJump();if(k==='v')toggleCamera();if(k==='c'||k==='control')toggleCrouch();}
     if(k==='e'&&!e.repeat)interaction();
     if(k==='f'&&!e.repeat)openPC();
     if(k==='tab'&&!e.repeat){
@@ -442,7 +506,7 @@ window.addEventListener('keydown',async e=>{
       walk.unlock();await loadScene(next.id);
       $('status').textContent='Escenario cambiado. Pulsa Empezar recorrido para continuar.';
     }
-    if(!['e','f','tab'].includes(k))keys.add(k);
+    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k))keys.add(k);
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
