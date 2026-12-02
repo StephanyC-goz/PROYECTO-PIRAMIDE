@@ -1,3 +1,4 @@
+import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -38,7 +39,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);});
+let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -73,7 +74,7 @@ function limb(x,y,w,h,d,m,isLeg){
 }
 const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),
   limb(-.115,.87,.18,.71,.19,pants,true),limb(.115,.87,.18,.71,.19,pants,true)];
-playerAvatar.visible=false;
+playerAvatar.visible=false;gameHUD.applyOutfit();
 function renderPlayer(dt,speed){
   const move=started&&walk.isLocked&&!seatedAt&&!pcOpen?speed:0;
   walkPhase+=dt*move*2.5;
@@ -474,6 +475,7 @@ function tick(){
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
   renderPlayer(dt,moved);
   if(started&&walk.isLocked&&!pcOpen&&!interactPanel.active){prompt.show(restSeat?.seat|| (seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse'}:nearbyAction()),viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt)});}else prompt.hide();
+  gameHUD.update(started,currentFloor,{hidden:pcOpen||interactPanel.active});
   renderEnhanced(renderer,world,walkTransition.sample(viewCamera,dt));
   frameSamples++;
   const now=performance.now();
@@ -485,7 +487,7 @@ function tick(){
     frameSamples=0;lastFpsSample=now;
   }
 }
-walk.addEventListener('lock',()=>{started=true;document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='WASD: caminar · Shift: correr · Espacio: saltar · C/Ctrl: agacharse · V: cámara · E/F: interactuar';});
+walk.addEventListener('lock',()=>{started=true;document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='WASD: caminar · Shift: correr · Espacio: saltar · C/Ctrl: agacharse · V: cámara · E/F: interactuar · H: teléfono';});
 walk.addEventListener('unlock',()=>{prompt.hide();interactPanel.close();document.body.classList.remove('walk-active');$('crosshair').classList.remove('visible');$('walk-tooltip').classList.remove('visible');keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;currentAction='';});
 $('start-walk').addEventListener('click',()=>walk.lock());
 $('camera-mode')?.addEventListener('click',toggleCamera);
@@ -502,6 +504,7 @@ $('sensitivity').addEventListener('input',e=>{walk.pointerSpeed=Number(e.target.
 $('fov').addEventListener('input',e=>{camera.fov=Number(e.target.value);camera.updateProjectionMatrix();$('fov-value').textContent=e.target.value;});
 window.addEventListener('keydown',async e=>{
   if(interactPanel.handle(e))return;
+  if(started&&!pcOpen&&gameHUD.handle(e))return;
   const k=gameKey(e);
   if(walk.isLocked&&!isTyping(e)&&!pcOpen){
     if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','tab','e','f',' ','v','c','control'].includes(k))e.preventDefault();

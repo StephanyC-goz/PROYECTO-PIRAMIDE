@@ -1,3 +1,4 @@
+import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES} from './game-ui.js';
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
 export function nearestInteraction(items,x,z,floor,feetY=null){
  let best=null,bestScore=Infinity;
@@ -74,28 +75,32 @@ export const COMPUTER_TASKS=Object.freeze([
  {key:'3',label:'Seguridad digital',question:'¿Cuál es la mejor práctica para una cuenta?',answers:['Compartir la clave','Reutilizar una contraseña','Usar contraseña única y segundo factor'],correct:2,detail:'Una contraseña única y el segundo factor reducen el riesgo de acceso no autorizado.'}
 ]);
 // Panel de teclado: no necesita salir de pointer lock ni interrumpe la cámara del editor.
-export function createInteractionPanel(onChange=()=>{}){
- let active=null,element=null;const session=createCampusSession();
+export function createInteractionPanel(onChange=()=>{},storageKey=null){
+ let active=null,element=null,key=storageKey,session=key?loadProgress(key):createCampusSession();
+ function save(){saveProgress(key,session);}
+ function setProfile(next){close();key=next;session=loadProgress(key);}
+ function choose(choice){if(!active||choice.disabled)return;const cb=active.callback;close();cb(choice.value??choice.key);save();}
  function ensure(){
   if(element)return element;
-  element=document.createElement('section');element.hidden=true;element.setAttribute('role','dialog');element.setAttribute('aria-label','Interacción del campus');element.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:80vh;overflow:auto;background:#10243b;color:#f2f7ff;border:1px solid #547fa8;border-radius:16px;padding:20px;box-shadow:0 18px 70px #0008;z-index:99999;font:15px/1.5 system-ui,sans-serif;';
+  installGameStyles();element=document.createElement('section');element.className='senati-game-panel';element.hidden=true;element.setAttribute('role','dialog');element.setAttribute('aria-label','Interacción del campus');element.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:80vh;overflow:auto;background:#10243b;color:#f2f7ff;border:1px solid #547fa8;border-radius:16px;padding:20px;box-shadow:0 18px 70px #0008;z-index:99999;font:15px/1.5 system-ui,sans-serif;';
   document.body.append(element);return element;
  }
- function close(){if(!active)return false;active=null;if(element)element.hidden=true;onChange(false);return true;}
- function open(title,body,choices=[],callback=()=>{}){
-  active={choices,callback};const el=ensure();el.replaceChildren();
+ function close(){if(!active)return false;active=null;if(element)element.hidden=true;save();onChange(false);return true;}
+ function open(title,body,choices=[],callback=()=>{},options={}){
+  active={choices,callback};const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
+  const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.onclick=close;top.append(closeButton);el.append(top);
   const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
   const p=document.createElement('p');p.textContent=body;el.append(p);
-  for(const choice of choices){const row=document.createElement('div');row.textContent=choice.key+' · '+choice.label;row.style.cssText='padding:10px;margin:5px 0;border-radius:8px;background:#203d59;'+(choice.disabled?'opacity:.45':'');el.append(row);}
+  const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
   const hint=document.createElement('small');hint.textContent='Pulsa la tecla indicada · Q para cerrar';el.append(hint);el.hidden=false;onChange(true);
  }
  function handle(e){
   if(!active)return false;
-  const key=String(e.key||'').toLowerCase();if(key==='escape'){close();return false;}
+  const key=String(e.key||'').toLowerCase();if(['h','i','j','k'].includes(key)){close();return false;}if(key==='escape'){close();return false;}
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return true;
   if(key==='q'){close();return true;}
   const choice=active.choices.find(c=>c.key===key&&!c.disabled);
-  if(choice){const cb=active.callback;close();cb(choice.value??choice.key);}
+  if(choice)choose(choice);
   return true;
  }
  function campus(action){return openCampusAction({open},session,action);}
@@ -103,11 +108,11 @@ export function createInteractionPanel(onChange=()=>{}){
   open(title,'Selecciona una actividad de aprendizaje.',COMPUTER_TASKS, key=>{
    const task=COMPUTER_TASKS.find(t=>t.key===key);if(!task)return;
    open(task.label,task.question,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
-    open(i===task.correct?'Respuesta correcta':'Revisa tu respuesta',task.detail,[{key:'1',label:'Otra actividad'}],()=>computer(title));
+    const id='pc:'+task.key,first=i===task.correct&&!session.completed.has(id);if(first){session.completed.add(id);session.credits+=3;interactionSound('reward');}save();open(i===task.correct?'Respuesta correcta':'Revisa tu respuesta',task.detail+(first?' · +3 créditos y 40 XP':''),[{key:'1',label:'Otra actividad'}],()=>computer(title));
    });
   });
  }
- return {open,close,handle,computer,campus,get active(){return !!active;}};
+ return {open,close,handle,computer,campus,save,setProfile,get session(){return session;},get active(){return !!active;}};
 }
 
 // Rig articulado de asiento independiente de la animación de caminar.
@@ -126,8 +131,8 @@ export function poseSeatLeg(pivot,seated){
 }
 
 export const VIRTUAL_PRODUCTS=Object.freeze({drink:[{name:'Agua',price:2},{name:'Jugo',price:3},{name:'Bebida fría',price:3}],snack:[{name:'Galletas',price:2},{name:'Barra de cereal',price:3},{name:'Snack salado',price:3}]});
-export function createCampusSession(){return {credits:12,items:[],brochure:false,completed:new Set()};}
-export function purchaseVirtual(session,product){if(!product||!Number.isInteger(product.price)||product.price<=0||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);return true;}
+export function createCampusSession(){return newProgress();}
+export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);return true;}
 export function toggleBrochure(session){session.brochure=!session.brochure;return session.brochure;}
 let audio=null;
 export function interactionSound(type='tap'){

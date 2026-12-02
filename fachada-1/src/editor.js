@@ -1,3 +1,4 @@
+import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
 import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
@@ -53,7 +54,7 @@ const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
-let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);});
+let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // El modo de construcción conserva su cámara y sus coordenadas originales.
 const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
 let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;
@@ -1509,7 +1510,7 @@ let walkVisibilitySnapshot=null;
 function enterWalkMode(){
   if(walkMode&&walkControls.isLocked){walkControls.unlock();return;}
   savedOrbitView={position:camera.position.clone(),target:controls.target.clone(),order:camera.rotation.order};camera.rotation.reorder('YXZ');editorKeys.clear();
-  walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;walkResetPhysics();walkThird=false;
+  walkMode=true;editorGameHUD.applyOutfit();controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;walkResetPhysics();walkThird=false;
   pyramidBuilding?.setDoorOpen?.(true);
   editorRest=null;editorActions=buildingInteractions(pyramidBuilding);editorPanel.close();
   walkVisibilitySnapshot=placed.map(o=>o.visible);
@@ -1541,7 +1542,7 @@ walkControls.addEventListener('lock',()=>{
   $('tool-walk').innerHTML='<span>↩</span> Salir';
 });
 walkControls.addEventListener('unlock',()=>{
-  editorTransition.clear();editorPrompt.hide();editorPanel.close();if(editorRest?.seat.occupant)editorRest.seat.occupant.visible=true;editorRest=null;editorFanOff.clear();for(const [o,mode] of editorScreenOriginal){o.userData.drawScreen?.(mode);if(o.userData.screenTexture)o.userData.screenTexture.needsUpdate=true;}editorScreenOriginal.clear();
+  editorGameHUD.hide();editorTransition.clear();editorPrompt.hide();editorPanel.close();if(editorRest?.seat.occupant)editorRest.seat.occupant.visible=true;editorRest=null;editorFanOff.clear();for(const [o,mode] of editorScreenOriginal){o.userData.drawScreen?.(mode);if(o.userData.screenTexture)o.userData.screenTexture.needsUpdate=true;}editorScreenOriginal.clear();
   document.body.classList.remove('walk-mode');
   $('walk-exit-button')?.classList.add('hidden');
   walkMode=false;controls.enabled=true;$('tool-walk').innerHTML='<span>♙</span> Recorrer';$('tool-walk').classList.remove('active');
@@ -1590,6 +1591,7 @@ function editorInteract(){
 }
 document.addEventListener('keydown',e=>{
  if(editorPanel.handle(e))return;
+ if(walkMode&&walkControls.isLocked&&editorGameHUD.handle(e))return;
  if(!walkMode||!walkControls.isLocked||isTyping(e))return;
  const k=gameKey(e);
  if(k==='e'&&!e.repeat){e.preventDefault();editorInteract();return;}
@@ -1917,5 +1919,6 @@ renderer.setAnimationLoop(()=>{
  placed.forEach(o=>{if(o.userData.fanRotor&&!editorFanOff.has(o))o.userData.fanRotor.rotation.y+=dt*1.15;});
  if(selectionHelper&&selected)selectionHelper.update();
  if(!walkMode)controls.update();
+ editorGameHUD.update(walkMode&&walkControls.isLocked,walkFloorIndex,{hidden:editorPanel.active});
  renderEnhanced(renderer,scene,walkMode&&walkControls.isLocked?editorTransition.sample(walkViewCamera,dt):camera);
 });
