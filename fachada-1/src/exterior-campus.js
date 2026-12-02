@@ -3,6 +3,7 @@
  * Las personas y vehículos son representaciones genéricas de los objetos visibles.
  */
 import * as THREE from 'three';
+import {architecturalSurface,corporatePanel,paintedSteel,facadeGlass,vehiclePaint,roundedVehicleBox,botanicalCards,batchStatic} from './architectural-art.js';
 
 export const EXTERIOR_INVENTORY = [
   ['1–2', '00:00–00:32', 'Calle, cruce peatonal, muro azul, escalinata amarilla, pasamanos y rampas'],
@@ -62,9 +63,9 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // Escalar coordenadas de implantación sin deformar mobiliario ni personas.
   const sx=width/56,sz=depth/38,X=v=>v*sx,Z=v=>v*sz;
   const collisions=[...buildingObstacles],surfaces=[],inventory=[];
-  const M={blue:mat(signColor),white:mat('#ecece6'),concrete:mat('#aaa79e'),stone:mat('#6c706e'),yellow:mat('#d6ad59'),
-    steel:mat('#adb7b9',.29,.75),black:mat('#232e34'),red:mat('#a53b34'),green:mat('#78a349'),grass:mat('#648c40'),
-    foliage:mat('#34633d'),leaf:mat('#487a44'),trunk:mat('#75634d'),glass:mat('#253d42',.26,.3),orange:mat('#ed783a'),bag:mat('#40ac69'),violet:mat('#a29dc4'),lilac:mat('#c0badb')};
+  const M={blue:corporatePanel(signColor==='#1251cb'?'#0047BA':signColor),white:mat('#ecece6',.85),concrete:architecturalSurface(mat('#aaa79e'),'concrete'),stone:mat('#6c706e'),yellow:mat('#d6ad59',.58),
+    steel:paintedSteel('#adb7b9'),black:paintedSteel('#232e34'),red:paintedSteel('#a53b34'),green:mat('#78a349'),grass:mat('#648c40'),
+    foliage:mat('#34633d'),leaf:mat('#487a44'),trunk:architecturalSurface(mat('#75634d'),'bark',2,3),glass:facadeGlass({office:false}),orange:mat('#ed783a'),bag:mat('#40ac69'),violet:mat('#a29dc4'),lilac:mat('#c0badb')};
   const boxGeo=new THREE.BoxGeometry(1,1,1),leafGeo=new THREE.IcosahedronGeometry(1,1);
   function box(g,w,h,d,x,y,z,m,solid=false){
     const o=new THREE.Mesh(boxGeo,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=h>.15;o.receiveShadow=true;g.add(o);
@@ -97,7 +98,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       const tileWidth=kind==='tile'?4:kind==='brick'?2:4;
       const tileDepth=kind==='tile'?1.18:tileWidth;
       tx.repeat.set(w/tileWidth,d/tileDepth);
-      surfaceMaterials.set(key,new THREE.MeshStandardMaterial({map:tx,roughness:.97}));
+      const material=new THREE.MeshStandardMaterial({map:tx,roughness:.85});surfaceMaterials.set(key,kind==='grass'?material:architecturalSurface(material,kind==='asphalt'?'asphalt':kind==='tile'||kind==='brick'?'tile':'concrete',tx.repeat.x,tx.repeat.y));
     }
     // Separación subcentimétrica para evitar parpadeo en cruces de pavimentos.
     const o=box(root,w,.12,d,x,y-.06+(surfaces.length+1)*.00015,z,surfaceMaterials.get(key));o.name=name;
@@ -164,8 +165,9 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const h=height, scale=palm?h/6.3:1;
     beam(g,[0,0,0],[.13*scale,h,0],palm?.21*scale:.15,M.trunk);
     beam(g,[0,0,0],[.025*scale,1.1*scale,0],palm?.22*scale:.16,M.white);
-    if(palm){for(let i=0;i<9;i++){let a=i*Math.PI*2/9;const leaf=new THREE.Mesh(leafGeo,M.leaf);leaf.scale.set(.46*scale,.18*scale,2.1*scale);leaf.position.set(Math.sin(a)*1.2*scale,h-.25*scale,Math.cos(a)*1.2*scale);leaf.rotation.set(-.25,a,0);g.add(leaf);}}
-    else{for(let i=0;i<5;i++){let a=i*2.4;beam(g,[.06,2.1,0],[Math.cos(a),h-.5,Math.sin(a)],.055,M.trunk);const o=new THREE.Mesh(leafGeo,i%2?M.foliage:M.leaf);o.scale.set(1.45,.9,1.35);o.position.set(Math.cos(a)*.65,h-.2+(i%2)*.35,Math.sin(a)*.65);o.castShadow=true;g.add(o);if(flower){const flowers=new THREE.Mesh(leafGeo,mat('#bc684c'));flowers.scale.set(.9,.18,.7);flowers.position.copy(o.position).add(new THREE.Vector3(0,.8,0));g.add(flowers);}}}
+    const cards=botanicalCards(palm);
+    if(palm){for(let i=0;i<10;i++){const a=i*Math.PI*2/10;const leaf=new THREE.Mesh(cards.geometry,cards.material);leaf.scale.set(2.6*scale,1.2*scale,1);leaf.position.set(Math.sin(a)*1.08*scale,h-.25*scale,Math.cos(a)*1.08*scale);leaf.rotation.set(-Math.PI/2+.22,a,0,'YXZ');leaf.castShadow=true;leaf.receiveShadow=true;g.add(leaf);}}
+    else{for(let i=0;i<6;i++){const angle=i*2.399963,px=Math.cos(angle)*.65,pz=Math.sin(angle)*.65;beam(g,[.06,2.1,0],[px,h-.5,pz],.055,M.trunk);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(cards.geometry,cards.material);leaf.scale.set(2.15+(i%3)*.12,1.65,1);leaf.position.set(px,h-.2+(i%2)*.35,pz);leaf.rotation.set(j===2?Math.PI/2:0,angle+j*Math.PI/2,0);leaf.castShadow=true;leaf.receiveShadow=true;g.add(leaf);}}}
     collisions.push({x0:x-.25,x1:x+.25,z0:z-.25,z1:z+.25});return g;
   }
   function planter(x,z,w,d,y=0,hedge=false){
@@ -182,8 +184,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   function cone(x,z,y=-1.15){const g=group('Cono naranja',X(x),y,Z(z));box(g,.45,.045,.45,0,.025,0,M.orange);const o=new THREE.Mesh(new THREE.ConeGeometry(.19,.67,10),M.orange);o.position.y=.36;g.add(o);const r=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,.11,10),M.white);r.position.y=.40;g.add(r);}
   function fence(name,x,z,len,rot=0,gate=false){const g=group(name,X(x),0,Z(z));g.rotation.y=rot;for(let xx=-len/2;xx<=len/2;xx+=gate?.20:.35)box(g,.035,2.45,.035,xx,1.23,0,M.black);for(const yy of [.2,1.2,2.4])box(g,len,.055,.065,0,yy,0,M.black);for(const xx of [-len/2,len/2])box(g,.12,2.65,.12,xx,1.32,0,M.black);if(gate)rail(g,[-len/2,0,0],[len/2,0,0]);}
   function vehicle(x,z,color='#d9dfe0',rot=0,truck=false,van=false){
-    const g=group(truck?'Camión de prácticas':van?'Furgón estacionado':'Auto estacionado',X(x),-1.15,Z(z));g.rotation.y=rot;const paint=mat(color,.4,.25);
-    box(g,1.85,.57,truck?5.8:4.1,0,.68,0,paint,true);box(g,1.67,van?1.55:.82,truck?1.7:van?3.4:2.25,0,van?1.7:1.28,truck?1.85:-.1,paint);
+    const g=group(truck?'Camión de prácticas':van?'Furgón estacionado':'Auto estacionado',X(x),-1.15,Z(z));g.rotation.y=rot;const paint=vehiclePaint(color);
+    const body=box(g,1.85,.57,truck?5.8:4.1,0,.68,0,paint,true);body.geometry=roundedVehicleBox(1.85,.57,truck?5.8:4.1);body.scale.setScalar(1);const cab=box(g,1.67,van?1.55:.82,truck?1.7:van?3.4:2.25,0,van?1.7:1.28,truck?1.85:-.1,paint);cab.geometry=roundedVehicleBox(1.67,van?1.55:.82,truck?1.7:van?3.4:2.25);cab.scale.setScalar(1);
     box(g,1.52,.52,.035,0,van?1.95:1.48,truck?2.72:van?1.72:1.04,M.glass);
     for(const s of [-1,1]){box(g,.03,.49,truck?1.38:1.9,s*.85,1.45,truck?1.85:-.1,M.glass);for(const zz of [-1.36,1.36]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.18,12),M.black);wheel.rotation.z=Math.PI/2;wheel.position.set(s*.91,.36,zz);g.add(wheel);}box(g,.39,.15,.04,s*.55,.75,truck?2.93:2.07,M.white);}
     if(truck){box(g,1.88,.16,4.0,0,1.02,-.9,M.stone);for(const zz of [-2.7,-.9,.8])box(g,1.85,.43,.07,0,1.3,zz,M.white);}
@@ -284,6 +286,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   for(let x=-40;x<=40;x+=4)box(workshop,.10,5.2,.13,X(x),3.1,Z(5.3),M.black);
   for(const x of [-31,-20,12,27]){
     box(workshop,6,4.7,.14,X(x),3.0,Z(5.35),M.blue);
+    for(const edge of [-1,1])box(workshop,.11,4.82,.16,X(x)+edge*3,3.0,Z(5.45),M.steel);
+    box(workshop,6.22,.16,.25,X(x),5.39,Z(5.45),M.steel);
     for(let y=.9;y<5.3;y+=.14)box(workshop,5.94,.019,.04,X(x),y,Z(5.44),M.black);
     board(workshop,'TALLER',2.6,.45,X(x),5.6,Z(5.45));
   }
@@ -326,8 +330,9 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   for(const z of [-14,12]){const g=group('Papelera exterior',X(-32),0,Z(z));box(g,.48,.82,.48,0,.41,0,M.black);}
   const sign=group('Señal de salida y punto de reunión',X(37),-1.15,Z(-25));beam(sign,[0,0,0],[0,3,0],.045);board(sign,'SALIDA →',1.8,.65,0,2.6,0,'#28734f');
   // Edificios colindantes vistos al fondo, sin añadir interiores ajenos al encargo.
-  const neighbor=group('Pabellón colindante blanco y rojo',0,-1.15,Z(-53));box(neighbor,X(100),7,5,0,3.5,0,M.white);for(let i=0;i<24;i++)box(neighbor,3,1.1,.04,X(-46+i*4),2+(i%3)*1.6,2.53,i%3===0?M.red:M.stone);
-  const south=group('Pabellón colindante del inicio',0,-1.15,Z(46));box(south,48,6,8,-6,3,0,M.white);for(let i=0;i<11;i++)box(south,2.8,1.4,.06,-27+i*4,4.2,-4.04,M.glass);
+  const contextMat=mat('#d0d1ce',.93),contextAccent=mat('#9b9692',.9);
+  const neighbor=group('Pabellón colindante blanco y rojo',0,-1.15,Z(-53));box(neighbor,X(100),7,5,0,3.5,0,contextMat);for(let i=0;i<24;i++)box(neighbor,3,1.1,.04,X(-46+i*4),2+(i%3)*1.6,2.53,i%3===0?contextAccent:M.stone);
+  const south=group('Pabellón colindante del inicio',0,-1.15,Z(46));box(south,48,6,8,-6,3,0,contextMat);for(let i=0;i<11;i++)box(south,2.8,1.4,.06,-27+i*4,4.2,-4.04,M.glass);
 
   const bounds={left:X(-56),right:X(65),back:Z(-44),front:Z(43)};
   const route=[{n:1,x:X(stairsX),z:Z(29),time:'00:00'},{n:2,x:X(stairsX),z:Z(21),time:'00:24'},{n:3,x:X(-39),z:Z(8),time:'00:51'},{n:4,x:X(-39),z:Z(-8),time:'01:12'},{n:5,x:X(0),z:Z(-25),time:'02:03'},{n:6,x:X(42),z:Z(-21),time:'03:18'},{n:7,x:X(33),z:Z(29),time:'04:54'}];
@@ -344,19 +349,6 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     return Math.abs(heightAt(x,z)-heightAt(from.x,from.z))<=.30;
   }
   // Instancias para el mobiliario estático repetido: evita miles de draw calls.
-  const batches=new Map();root.updateWorldMatrix(true,true);
-  const inv=root.matrixWorld.clone().invert();
-  root.traverse(o=>{
-    if(!o.isMesh||!o.geometry.parameters||o.material.map||Array.isArray(o.material))return;
-    const key=JSON.stringify(o.geometry.parameters)+'/'+o.geometry.type+'/'+o.material.uuid;
-    if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
-  });
-  for(const meshes of batches.values()){
-    if(meshes.length<3)continue;
-    const first=meshes[0],batch=new THREE.InstancedMesh(first.geometry,first.material,meshes.length);
-    batch.name='Mobiliario exterior repetido';batch.castShadow=meshes.some(o=>o.castShadow);batch.receiveShadow=true;
-    meshes.forEach((o,i)=>{batch.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));o.removeFromParent();});
-    batch.instanceMatrix.needsUpdate=true;root.add(batch);
-  }
+  batchStatic(root,{min:3,cell:18});
   return {root,bounds,route,collisions,heightAt,canWalk,inventory};
 }

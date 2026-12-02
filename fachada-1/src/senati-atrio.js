@@ -2,6 +2,7 @@
 // Referencias al entrar (mirando hacia +x): frente = carteles; atrás = columna gris;
 // izquierda (-z) = volumen blanco de ventanas; derecha (+z) = oficinas y galerías.
 import * as THREE from 'three';
+import {architecturalSurface,facadeGlass,paintedSteel} from './architectural-art.js';
 import {EV52_GROUND} from './ev52-layout.js';
 
 const A=EV52_GROUND.atrium;          // hueco de doble/múltiple altura
@@ -19,15 +20,15 @@ function noise(g,w,h,count,colors,size){
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   for(let i=0;i<count;i++){g.fillStyle=colors[i%colors.length];g.fillRect(rnd()*w,rnd()*h,size*(.5+rnd()),size*(.5+rnd()));}
 }
-function concrete(base,repeat){return canvasMaterial(256,256,(g,w,h)=>{
+function concrete(base,repeat){return architecturalSurface(canvasMaterial(256,256,(g,w,h)=>{
   g.fillStyle=base;g.fillRect(0,0,w,h);noise(g,w,h,1500,['#00000016','#ffffff12','#0000000c'],3);
-},{lit:false,repeat});}
-function tiles(base,line,repeat){return canvasMaterial(256,256,(g,w,h)=>{
+},{lit:false,repeat}),'concrete',...repeat);}
+function tiles(base,line,repeat){return architecturalSurface(canvasMaterial(256,256,(g,w,h)=>{
   g.fillStyle=base;g.fillRect(0,0,w,h);
   noise(g,w,h,420,['#8d867a22','#ffffff30'],2);
   for(let i=0;i<70;i++){g.fillStyle='#8b857b1a';g.fillRect((i*67)%w,(i*37)%h,2,22+(i%5)*7);}
   g.strokeStyle=line;g.lineWidth=2;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,h);g.moveTo(0,i*128);g.lineTo(w,i*128);g.stroke();}
-},{lit:false,repeat});}
+},{lit:false,repeat}),'tile',...repeat);}
 
 function senatiLogo(g,x,y,r,color='#10295c'){
   g.fillStyle=color;g.beginPath();
@@ -110,10 +111,10 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w*k,h),m);mesh.position.set(X(x),y,Z(z));mesh.rotation.y=turn[face];
     if(name)mesh.name=name;root.add(mesh);return mesh;
   }
-  const lamp=new THREE.MeshBasicMaterial({color:0xfdfcf0,toneMapped:false});
+  const lamp=new THREE.MeshStandardMaterial({color:0xfdfcf0,emissive:0xffdfa8,emissiveIntensity:.65,roughness:.55});
   const white=mat('#e9eae6',.88),cream=mat('#ece9df',.9),blue=mat('#1750a4',.62),navy=mat('#132e63',.7),red=mat('#a5262a',.55,.2);
-  const steel=mat('#8f989e',.42,.5),black=mat('#202429',.55,.25),frame=mat('#dfe3e4',.4,.3),redFrame=mat('#8c3a28',.65),dark=mat('#4a4f55',.8);
-  const glass=new THREE.MeshStandardMaterial({color:0xbfd6dc,roughness:.18,metalness:.15,transparent:true,opacity:.5,depthWrite:false});
+  const steel=paintedSteel('#8f989e'),black=mat('#202429',.55,.25),frame=mat('#dfe3e4',.4,.3),redFrame=mat('#8c3a28',.65),dark=mat('#4a4f55',.8);
+  const glass=facadeGlass({color:'#1e2d38',opacity:.5,office:false});
   const frosted=new THREE.MeshStandardMaterial({color:0xcfdcdd,roughness:.7,emissive:0x303c3e});
   const lit=new THREE.MeshStandardMaterial({color:0xf3efda,roughness:.9,emissive:0x6a6550});
   const brown=concrete('#7d6c5c',[3,7]),beamTone=concrete('#8b7a69',[8,1]),grey=concrete('#7f8b8d',[1,8]),aggregate=concrete('#aa9a83',[5,2]),plainConcrete=concrete('#8e8a82',[1,2]);
@@ -279,7 +280,7 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     for(const y of [y0,y1-.07])span(s,y,y+.07,frameMat,.1,0);
   }
   function rail(s,y){
-    span(s,y+.98,y+1.05,steel,.07,0);span(s,y+.55,y+.59,steel,.06,-.01);
+    span(s,y+.12,y+.94,glass,.035,0);span(s,y+.98,y+1.05,steel,.07,0);span(s,y+.55,y+.59,steel,.06,-.01);
     for(let x=x0+.1;x<x1;x+=1.15)span(s,y,y+1,steel,.06,-.01,x,x+.045);
   }
   // Derecha (foto 1).

@@ -6,6 +6,7 @@
  */
 import {buildAtrio} from './senati-atrio.js';
 import * as THREE from 'three';
+import {architecturalSurface,corporatePanel,paintedSteel,facadeGlass,batchStatic} from './architectural-art.js';
 import { buildCampusExterior } from './exterior-campus.js';
 import {createPolishedFloorTexture} from './calidad-grafica.js';
 import {EV52_ROOMS, EV52_DOORS, EV52_ELEVATORS, EV52_BATHROOMS, EV52_GROUND, EV52_STAIRWELLS, EV52_WALL_SEGMENTS, pyramidScale} from './ev52-layout.js';
@@ -105,7 +106,7 @@ function signPanel(parent, {width, height, x, y, z, rotation=0, color, lines=[]}
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({map:texture,transparent:!color,depthWrite:Boolean(color)});
+  const material = new THREE.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0xdbeafe,emissiveIntensity:.20,roughness:.25,metalness:0,transparent:!color,depthWrite:Boolean(color)});
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);
   panel.position.set(x,y,z);
   panel.rotation.y = rotation;
@@ -123,15 +124,15 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
   const mainRight = centerX + facadeWidth / 2;
   const concrete = standard(facadeColor,.91);
   const spandrel = standard(new THREE.Color(facadeColor).lerp(new THREE.Color('#d5d0c7'),.30),.87);
-  concrete.map = spandrel.map = concreteGrain();
+  concrete.map = spandrel.map = concreteGrain();architecturalSurface(concrete,'concrete');architecturalSurface(spandrel,'concrete');
   const shadow = standard('#242c2e',.94);
-  const trim = standard('#a8aba9',.56,.25);
-  const aluminum = standard('#d4d9da',.40,.38);
+  const trim = paintedSteel('#a8aba9');
+  const aluminum = paintedSteel('#d4d9da');
   const white = standard('#e5e7e7',.74);
-  const blue = standard(signColor,.65);
-  const darkBlue = standard(new THREE.Color(signColor).multiplyScalar(.64),.70);
-  const windowTones = ['#2d434d','#455860','#5b727b','#27333a'].map(color=>standard(color,.29,.13));
-  const entryGlass = new THREE.MeshPhysicalMaterial({color:'#90aeb9',roughness:.18,metalness:.04,transparent:true,opacity:.49,depthWrite:false,side:THREE.DoubleSide});
+  const blue = corporatePanel(signColor==='#1251cb'?'#0047BA':signColor);
+  const darkBlue = corporatePanel(new THREE.Color(signColor==='#1251cb'?'#0047BA':signColor).multiplyScalar(.64));
+  const windowTones = ['#2d434d','#455860','#5b727b','#27333a'].map(color=>facadeGlass({color:new THREE.Color('#1e2d38').lerp(new THREE.Color(color),.22)}));
+  const entryGlass = facadeGlass({color:'#1e2d38',opacity:.49,office:false});
   const frost = new THREE.MeshStandardMaterial({color:'#dce3e6',roughness:.57,transparent:true,opacity:.79});
   const obstacles = [];
 
@@ -156,12 +157,12 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
       const upperBandY = base + levelHeight*.90;
       const windowZ = outerFace(side,windowY) - side*.12;
       tilt(box(wallSide,facadeWidth,levelHeight*.36,.38,centerX,lowerBandY,outerFace(side,lowerBandY),spandrel),side);
-      tilt(box(wallSide,facadeWidth,levelHeight*.44+.04,.18,centerX,base+levelHeight*.58,windowZ-side*.10,shadow,false),side);
+      tilt(box(wallSide,facadeWidth,levelHeight*.44+.04,.18,centerX,base+levelHeight*.58,windowZ-side*.29,shadow,false),side);
       tilt(box(wallSide,facadeWidth,levelHeight*.20,.35,centerX,upperBandY,outerFace(side,upperBandY),concrete),side);
       for (let bay=0;bay<bays;bay++) {
         const x = mainLeft + bayWidth*(bay+.5);
         const glazing = windowTones[(floor*3+bay*7+(side>0?0:2))%windowTones.length];
-        tilt(box(wallSide,bayWidth-.085,windowHeight-.075,.055,x,windowY,windowZ+side*.035,glazing,false),side);
+        tilt(box(wallSide,bayWidth-.085,windowHeight-.075,.055,x,windowY,windowZ-side*.10,glazing,false),side);
         tilt(box(wallSide,.045,windowHeight,.11,x+bayWidth/2-.025,windowY,windowZ+side*.08,trim,false),side);
         box(wallSide,bayWidth-.04,.055,.11,x,windowY+windowHeight*.26,windowZ+side*.08,trim,false);
         if ((bay+floor)%3===0) box(wallSide,.038,windowHeight*.74,.085,x,windowY-windowHeight*.11,windowZ+side*.075,trim,false);
@@ -194,6 +195,8 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
       grille.rotation.x = Math.PI/2;
       grille.position.set(x-.13,y,z+side*.184);
       wallSide.add(grille);
+      for(let k=-3;k<=3;k++)box(wallSide,.26,.009,.018,x-.13,y+k*.043,z+side*.205,trim,false);
+      for(const k of [-1,1])box(wallSide,.045,.13,.33,x+k*.28,y-.29,z,trim,false);
       for (let line=0;line<4;line++) box(wallSide,.19,.018,.026,x+.22,y-.12+.08*line,z+side*.184,trim,false);
     }
     const roofZ = outerFace(side,height)+side*.13;
@@ -237,9 +240,9 @@ function buildPyramidExterior({shell,envelope,structure,roof,width,depth,levelHe
   const glassEnd = doorZ+glassWidth/2;
   const wallBack = outerFace(-1,0),wallFront = outerFace(1,0);
   const frontConcrete = standard(new THREE.Color(facadeColor).multiplyScalar(.79),.94);
-  frontConcrete.map = concrete.map;
+  frontConcrete.map = concrete.map;architecturalSurface(frontConcrete,'concrete');
   frontConcrete.color.set(facadeColor).multiplyScalar(.92);
-  const frontBlue = standard(new THREE.Color(signColor).multiplyScalar(.58),.72);
+  const frontBlue = corporatePanel(new THREE.Color(signColor).multiplyScalar(.58));
   const rearWing = [[wallBack,0],[recessStart,0],[recessStart,height+.21],[Math.min(recessStart-Z(2),outerFace(-1,height)-Z(.16)),height+.21]];
   const frontWing = [[recessEnd,0],[wallFront,0],[Math.max(recessEnd+Z(1.8),outerFace(1,height-levelHeight*.82)+Z(.16)),height-levelHeight*.82],[recessEnd,height-levelHeight*.82]];
   sideVolume(envelope,'Muro lateral de concreto junto a la entrada',westX,entryX+.10,rearWing,frontConcrete);
@@ -517,7 +520,7 @@ export function buildPiramideSENATI(parent,{width=56,depth=38,levelHeight=3.8,le
   const environment=new THREE.Group();environment.name='Acceso y entorno referencial';root.add(environment);
 
   const blue=standard(signColor,.48);
-  const glass=new THREE.MeshPhysicalMaterial({color:0x84bdd4,roughness:.16,metalness:.08,transparent:true,opacity:.63,depthWrite:false,side:THREE.DoubleSide});
+  const glass=facadeGlass({color:'#1e2d38',opacity:.63,office:false});
   const H=levelHeight*levels;
   const floorBounds={left:X(-13.02*56/34),right:X(14.48*56/34),back:Z(-8.70*38/20),front:Z(8.70*38/20)};
   const front=Math.max(depth/2-2.2,floorBounds.front+.20);
@@ -527,7 +530,7 @@ export function buildPiramideSENATI(parent,{width=56,depth=38,levelHeight=3.8,le
 
   // V10: un mismo replanteo para los seis pisos; pasillos despejados, núcleos sin
   // tabiques que los crucen, y superficies de paso en dimensiones proporcionales.
-  const slab=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:createPolishedFloorTexture()}),railing=standard(0x506573,.58,.26);
+  const slab=architecturalSurface(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:createPolishedFloorTexture()}),'tile',5,5),railing=paintedSteel(0x506573);
   const stairMat=standard(0xe4e8eb,.63),roomWall=standard(0xf2f0ea,.88);
   const boardSurface=standard(0xf8fafb,.43),deskWood=standard(0x946c4a,.77);
   const mark=standard(0x477da7,.73),elevatorMetal=standard(0x53677b,.34,.62);
@@ -671,6 +674,8 @@ function protectGroundOpeningV13(g,stairs,boxes,base,put,mat){
 
   const campus=buildCampusExterior(environment,{width,depth,signColor,
     entrance:exterior.entranceLayout,buildingObstacles:exterior.obstacles});
+  // Agrupar ventanas y marcos solo en las fachadas estáticas; no tocar puertas ni colisiones.
+  for(const side of shell.children.filter(o=>o.name.startsWith('Fachada larga')))batchStatic(side,{min:3,cell:12});
   // Materiales translúcidos propios de la envolvente para vista 'transparente'.
   // Se preserva el material base y así el modo exterior no pierde calidad.
   for(const layer of [shell,envelope]) layer.traverse(o=>{
