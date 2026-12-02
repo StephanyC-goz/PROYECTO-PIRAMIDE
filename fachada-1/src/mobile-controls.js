@@ -5,7 +5,7 @@ export function joystickDirections(x,z,dead=.18){
  return [['d'],['d','s'],['s'],['s','a'],['a'],['a','w'],['w'],['w','d']][oct];
 }
 export function isTouchDevice(){return typeof window!=='undefined'&&!!window.matchMedia?.('(pointer: coarse)').matches;}
-const CODES={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',shift:'ShiftLeft',' ':'Space',e:'KeyE',v:'KeyV',h:'KeyH'};
+const CODES={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',shift:'ShiftLeft',' ':'Space',e:'KeyE',v:'KeyV',h:'KeyH',F2:'F2'};
 export function mountMobileControls({canvas,keys,onLook,canLook=()=>true,onZoom=()=>{},onAction=null}){
  if(!isTouchDevice())return {show(){},clear(){}};
  const style=document.createElement('style');style.textContent=`
@@ -29,7 +29,7 @@ export function mountMobileControls({canvas,keys,onLook,canLook=()=>true,onZoom=
  pad.addEventListener('pointermove',e=>{if(e.pointerId===padId&&active){e.preventDefault();point(e);}});
  function padEnd(e){if(e.pointerId!==padId)return;padId=null;sync(new Set());stick.style.transform='';}
  for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,padEnd);
- for(const [label,key] of [['Correr','shift'],['Saltar',' '],['Usar','e'],['Cámara','v'],['Acercar','+'],['Alejar','-'],['Teléfono','h']]){
+ for(const [label,key] of [['Correr','shift'],['Saltar',' '],['Usar','e'],['Cámara','v'],['Acercar','+'],['Alejar','-'],['Teléfono','h'],['Menú','F2']]){
   const b=document.createElement('button');b.type='button';b.textContent=label;actions.append(b);
   if(key==='shift'){b.addEventListener('pointerdown',e=>{if(!active)return;e.preventDefault();runId=e.pointerId;b.setPointerCapture(e.pointerId);keys.add(event('shift'));});for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{if(e.pointerId===runId){keys.delete(event('shift'));runId=null;}});}
   else b.addEventListener('click',()=>{if(!active)return;if(key==='+'||key==='-'){onZoom(key==='+'?-1:1);return;}if(onAction)onAction(key);else {window.dispatchEvent(new KeyboardEvent('keydown',{key,code:CODES[key],bubbles:true,cancelable:true}));window.dispatchEvent(new KeyboardEvent('keyup',{key,code:CODES[key],bubbles:true}));}});

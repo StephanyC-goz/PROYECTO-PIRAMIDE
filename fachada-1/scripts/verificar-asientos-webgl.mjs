@@ -19,6 +19,7 @@ try{
  await page.keyboard.press('0');await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización'}).waitFor();
  await page.keyboard.press('2');await page.keyboard.press('q');
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('senati-world-v4:individual')));assert.equal(stored.theme,'violet');assert(stored.visited.includes(0));
+ await page.keyboard.press('F2');await page.locator('.senati-game-panel h2').filter({hasText:'Menú de juego'}).waitFor();await page.keyboard.press('5');await page.locator('.senati-game-panel h2').filter({hasText:'Reaparecer'}).waitFor();await page.keyboard.press('1');await page.locator('.senati-game-panel').waitFor({state:'hidden'});
  await page.keyboard.press('j');await page.locator('.senati-game-panel h2').filter({hasText:'Mi progreso'}).waitFor();await page.keyboard.press('q');
  for(const prefix of ['exterior:','hall:','hall-blue:']){
   const candidates=seats.filter(s=>s.id.startsWith(prefix));

@@ -20,6 +20,9 @@ try{
  await page.selectOption('#senati-graphics-quality','alto');
  await page.waitForFunction(()=>{const p=window.exteriorPreview;let found=false;p.scene.traverseVisible(o=>{if(o.isMesh&&o.material?.normalMap&&o.material?.roughnessMap)found=true;});return found&&!!p.scene.environment;},{},{timeout:90000});
  await page.screenshot({path:'webgl-alto.png',timeout:60000});
+ await page.selectOption('#campus-climate','rain');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===true,{},{timeout:60000});
+ await page.selectOption('#campus-climate','auto');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===false&&window.exteriorPreview.scene.getObjectByName('Cielo atmosférico · solo visual')?.visible===true,{},{timeout:60000});
+ await page.selectOption('#campus-climate','day');
  await page.locator('#senati-contact-visual').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
  await page.waitForTimeout(3000);
  await page.screenshot({path:'webgl-contacto.png',timeout:60000});
