@@ -111,6 +111,12 @@ function signPanel(parent, {width, height, x, y, z, rotation=0, color, lines=[]}
   panel.position.set(x,y,z);
   panel.rotation.y = rotation;
   parent.add(panel);
+  if(!lines.length){
+    // Isotipo en relieve a partir del mismo contorno usado por la rotulación original.
+    const outline=[[-.38,.193],[-.49,0],[-.234,-.428],[.255,-.428],[.345,-.255],[-.166,-.255],[-.276,-.069],[-.172,.117],[.097,.117],[.117,.08],[.083,.041],[-.131,.034],[-.186,-.069],[-.124,-.179],[.393,-.179],[.503,.021],[.262,.441],[-.241,.441],[-.334,.276],[.186,.276],[.29,.076],[.179,-.103],[-.069,-.103],[-.097,-.069],[-.076,-.028],[.138,-.028],[.207,.08],[.145,.193]];
+    const shape=new THREE.Shape();outline.forEach(([px,py],i)=>{const vx=(.25*w+px*h*.70-w/2)*width/w,vy=-(py*h*.70)*height/h;i?shape.lineTo(vx,vy):shape.moveTo(vx,vy);});shape.closePath();
+    const logo=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25,emissive:0xdbeafe,emissiveIntensity:.20}));logo.name='Isotipo SENATI en relieve';logo.position.z=.008;logo.castShadow=false;panel.add(logo);
+  }
   return panel;
 }
 

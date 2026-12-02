@@ -26,7 +26,7 @@ export function facadeGlass({color='#1e2d38',opacity=1,office=true}={}){
  return new THREE.MeshPhysicalMaterial({color,roughness:.08,metalness:.1,ior:1.52,reflectivity:.9,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.5,
  transparent:opacity<1,opacity,depthWrite:opacity===1,side:opacity<1?THREE.DoubleSide:THREE.FrontSide,emissive:office?0xc6d4e3:0,emissiveMap:office?officeMap():null,emissiveIntensity:office?.12:0});
 }
-export function vehiclePaint(color){return new THREE.MeshPhysicalMaterial({color,metalness:.25,roughness:.26,clearcoat:1,clearcoatRoughness:.12});}
+export function vehiclePaint(color){const key='paint:'+color;if(!cached.has(key))cached.set(key,new THREE.MeshPhysicalMaterial({color,metalness:.25,roughness:.26,clearcoat:1,clearcoatRoughness:.12}));return cached.get(key);}
 export function roundedVehicleBox(w,h,d){const key='car:'+w+':'+h+':'+d;if(!cached.has(key))cached.set(key,new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.19));return cached.get(key);}
 export function botanicalCards(palm=false){
  const key=palm?'palm':'leaf';if(cached.has(key))return cached.get(key);

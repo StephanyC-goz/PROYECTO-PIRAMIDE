@@ -9,7 +9,7 @@ export function normalizeQuality(value,fallback='alto'){return Object.hasOwn(QUA
 export function renderScale(preset,dpr,width,height,adaptive=1){
  return Math.max(.55,Math.min(dpr||1,preset.dpr,Math.sqrt(preset.pixels/Math.max(1,width*height)))*Math.max(.65,Math.min(1,adaptive)));
 }
-export function nextAdaptive(scale,fps){return fps<35?Math.max(.65,scale-.10):fps>55?Math.min(1,scale+.05):scale;}
+export function nextAdaptive(scale,fps){return fps<48?Math.max(.65,scale-.10):fps<54?Math.max(.65,scale-.05):fps>=59?Math.min(1,scale+.025):scale;}
 export const LIGHTING=Object.freeze({
  day:{sky:0xcfe0f5,ground:0x8d8071,hemi:.75,sun:3.0,fill:.15,sunColor:0xfff4e0,environment:1},
  sunset:{sky:0xf1b990,ground:0x8d7069,hemi:1.05,sun:1.85,fill:.32,sunColor:0xffc080,environment:.7},

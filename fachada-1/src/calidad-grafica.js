@@ -88,9 +88,11 @@ export function renderEnhanced(renderer,scene,camera){
  if(now-s.start>=2000){
   s.fps=Math.round(s.count*1000/(now-s.start));s.count=0;s.start=now;
   if(s.auto&&document.visibilityState!=='hidden'){s.adaptive=nextAdaptive(s.adaptive,s.fps);setResolution(renderer,s);}
+  if(s.stats){const buf=renderer.getDrawingBufferSize(new THREE.Vector2());s.stats.textContent=s.fps+' FPS · '+buf.x+' × '+buf.y+' px · escala '+Math.round(s.adaptive*100)+'%';}
  }
  if(now-s.lastScan>=3500){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
- if(renderer.shadowMap.enabled&&s.frame%p.shadowEvery===0)renderer.shadowMap.needsUpdate=true;
+ const shadowEvery=s.auto&&s.adaptive<.8?Math.max(2,p.shadowEvery):p.shadowEvery;
+ if(renderer.shadowMap.enabled&&s.frame%shadowEvery===0)renderer.shadowMap.needsUpdate=true;
  const usePost=s.contact&&!s.postFailed&&s.key!=='rendimiento'&&s.adaptive>=.79&&camera.isPerspectiveCamera;
  if(usePost){try{if(!s.post)s.post=new CampusPipeline(renderer,scene,camera);s.post.render(renderer,scene,camera,{ao:true,bloom:s.key==='alto'||s.key==='ultra'});}catch(error){s.postFailed=true;s.post?.dispose();s.post=null;console.warn('Oclusión desactivada:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);}}
  else renderer.render(scene,camera);
@@ -103,9 +105,10 @@ export function mountGraphicsQuality({container,renderer,sun,scene,shadowRadius=
  const select=document.createElement('select');select.id='senati-graphics-quality';select.setAttribute('aria-label','Calidad gráfica del escenario 3D');
  for(const [id,preset] of Object.entries(QUALITY_PRESETS)){const option=document.createElement('option');option.value=id;option.textContent=preset.label;select.append(option);}
  const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='Cielo HDR procedural, PBR y sombras. Modo cinematográfico opcional.';
- const autoLabel=document.createElement('label');autoLabel.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin-top:6px';const auto=document.createElement('input');auto.type='checkbox';auto.checked=getAdaptive();autoLabel.append(auto,document.createTextNode('Resolución adaptativa (más FPS)'));
+ const autoLabel=document.createElement('label');autoLabel.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin-top:6px';const auto=document.createElement('input');auto.type='checkbox';auto.checked=getAdaptive();autoLabel.append(auto,document.createTextNode('Resolución adaptativa · objetivo 60 FPS'));
  const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Modo cinematográfico · GTAO + bloom'));
- field.append(title,select,caption);if(container)container.append(field,autoLabel,contactLabel);
+ const stats=document.createElement('small');stats.className='graphics-quality-caption';stats.textContent='Midiendo FPS · objetivo 60';stateFor(renderer).stats=stats;
+ field.append(title,select,caption,stats);if(container)container.append(field,autoLabel,contactLabel);
  contact.addEventListener('change',()=>setContact(renderer,contact.checked));
  const apply=value=>{current=applyGraphicsQuality(context,value);select.value=current;if(onChange)onChange(current);return current;};
  select.addEventListener('change',()=>apply(select.value));auto.addEventListener('change',()=>setAdaptiveResolution(renderer,auto.checked));apply(current);

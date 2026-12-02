@@ -15,3 +15,5 @@ console.log('Fase 2: perfiles, límite de resolución, adaptación de FPS e ilum
 import {surfaceMaps,surfaceHeight} from '../src/surface-pbr.js';
 for(const kind of ['concrete','tile','fabric']){const maps=surfaceMaps(kind);assert(maps===surfaceMaps(kind));assert.equal(maps.normal.image.width,256);assert.equal(maps.rough.image.data.length,256*256*4);assert(Number.isFinite(surfaceHeight(kind,.22,.37)));assert(maps.normal.image.data.some((v,i)=>i%4===0&&v!==128));}
 console.log('Mapas PBR procedurales y caché OK.');
+
+assert(nextAdaptive(1,50)<1);assert.equal(nextAdaptive(.8,56),.8);assert(nextAdaptive(.8,59)>.8);
