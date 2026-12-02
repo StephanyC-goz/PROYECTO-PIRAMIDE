@@ -7,3 +7,5 @@ Ajuste: el recorrido individual incluye ventiladores, señales y sillas guardada
 ## Fase 3 reforzada — asientos y ProximityPrompt
 
 Registro de tres plazas por banca exterior y superficies reales de bancas del hall (16 negras y banca azul subdividida), con altura del asiento, planta y orientación. Sillas colocadas con rotación y escala. Indicador flotante proyectado en pantalla, tecla E y Espacio para levantarse. No se modifica geometría V20. En multijugador la ocupación se verifica contra jugadores conocidos localmente; no es reserva atómica en servidor. Prueba automática sobre el modelo real V20.
+
+Postura con rodilla articulada y altura real, E/Espacio para levantarse, V disponible mientras está sentado. En editor se oculta temporalmente el NPC decorativo que ocupa una silla, se restaura al levantarse y salir. Se excluyen las plazas ocupadas por jugadores remotos de la selección multijugador. Instrumentación de prueba disponible únicamente en la compilación CI específica VITE_SEAT_TEST=1.

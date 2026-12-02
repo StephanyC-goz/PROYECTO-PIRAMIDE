@@ -45,9 +45,9 @@ export function seatOccupied(a,players){return players.some(p=>Math.abs(p.y-a.y)
 export function createProximityPrompt(){
  let el=null,last='';function hide(){if(el)el.hidden=true;}
  function show(a,camera,canvas,{seated=false,blocked=false}={}){
-  if(!a||!canvas||blocked){hide();return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:34px;height:34px;background:white;color:#172338;border-radius:8px;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
+  if(!a||!canvas||blocked){hide();if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:34px;height:34px;background:white;color:#172338;border-radius:8px;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
   const label=seated?'Levantarse · Espacio':a.title||'Interactuar';if(last!==label){el.lastChild.textContent=label;last=label;}
-  camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??0)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
+  camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??camera.position.y-1.1)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
   const visible=!seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
   el.style.left=(visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2)+'px';el.style.top=(visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.87)+'px';el.hidden=false;el.style.display='flex';
  }
@@ -105,4 +105,19 @@ export function createInteractionPanel(onChange=()=>{}){
   });
  }
  return {open,close,handle,computer,get active(){return !!active;}};
+}
+
+// Rig articulado de asiento independiente de la animación de caminar.
+export function addSeatLeg(THREE,pivot,box,w,h,d,pants,shoe){
+ const normal=[...pivot.children],seat=new THREE.Group();pivot.add(seat);seat.visible=false;
+ box(seat,w,.37,d,0,-.185,0,pants);
+ const knee=new THREE.Group();knee.position.y=-.37;knee.rotation.x=-Math.PI/2;seat.add(knee);
+ box(knee,w*.94,.34,d*.94,0,-.17,0,pants);
+ box(knee,w+.035,.105,d+.10,0,-.36,-.045,shoe);
+ pivot.userData.seatLeg={normal,seat,knee};
+}
+export function poseSeatLeg(pivot,seated){
+ const rig=pivot.userData.seatLeg;if(!rig)return;
+ for(const o of rig.normal)o.visible=!seated;rig.seat.visible=seated;
+ if(seated){pivot.rotation.x=Math.PI/2;rig.knee.rotation.x=-Math.PI/2;}
 }

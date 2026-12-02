@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel} from './interaction-core.js';
+import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel} from './interaction-core.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase,isTyping} from './movement-core.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
@@ -68,6 +68,7 @@ function limb(x,y,w,h,d,m,isLeg){
   avatarBox(pivot,w,h,d,0,-h/2,0,m);
   if(isLeg)avatarBox(pivot,w+.035,.11,d+.10,0,-h-.025,-.04,shoe);
   else avatarBox(pivot,w*.86,.12,d*.9,0,-h-.055,0,skin);
+  if(isLeg)addSeatLeg(THREE,pivot,avatarBox,w,h,d,m,shoe);
   return pivot;
 }
 const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),
@@ -81,9 +82,9 @@ function renderPlayer(dt,speed){
   for(let i=0;i<limbs.length;i++)limbs[i].rotation.x=damp(limbs[i].rotation.x,targets[i],14,dt);
   const head=seatedAt||restSeat?0:(crouched?-.42:0);
   eyeOffset=damp(eyeOffset,head,16,dt);
-  playerAvatar.position.set(camera.position.x,restSeat?restSeat.seat.seatTop-.87:camera.position.y-1.68+jumpHeight,camera.position.z);
+  playerAvatar.position.set(camera.position.x,restSeat?restSeat.seat.seatTop-.805:camera.position.y-1.68+jumpHeight,camera.position.z);
   playerAvatar.rotation.y=camera.rotation.y;
-  avatarBody.scale.y=damp(avatarBody.scale.y,crouched?.76:1,14,dt);if(restSeat){limbs[2].rotation.x=Math.PI/2;limbs[3].rotation.x=Math.PI/2;playerAvatar.rotation.y=restSeat.seat.yaw;}
+  avatarBody.scale.y=damp(avatarBody.scale.y,crouched?.76:1,14,dt);for(const leg of limbs.slice(2))poseSeatLeg(leg,!!restSeat);if(restSeat){playerAvatar.rotation.y=restSeat.seat.yaw;limbs[0].rotation.x=limbs[1].rotation.x=.28;}
   // Sentarse conserva la cámara original para que la pantalla del PC siga accesible.
   viewCamera.copy(camera,false);viewCamera.position.y+=seatedAt?0:jumpHeight+eyeOffset;
   playerAvatar.visible=thirdPerson&&!seatedAt;
@@ -523,4 +524,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear
 window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0,0);});
 function fit(){const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(fit).observe(host);window.addEventListener('resize',fit);
-initList().finally(()=>{fit();renderer.setAnimationLoop(tick);});
+initList().finally(()=>{fit();renderer.setAnimationLoop(tick);if(import.meta.env.VITE_SEAT_TEST==='1')window.__seatTest={get seats(){return campusActions.filter(a=>a.seatTop!==undefined).map(a=>({id:a.id,x:a.x,y:a.y,z:a.z,yaw:a.yaw}));},approach(id){const a=campusActions.find(s=>s.id===id);if(!a)throw Error('Asiento no encontrado');camera.position.set(a.x-Math.sin(a.yaw)*1.05,a.y+1.68,a.z-Math.cos(a.yaw)*1.05);camera.rotation.set(0,a.yaw+Math.PI,0,'YXZ');resetMotion();return camera.position.toArray();},get seated(){return restSeat?.seat.id??null;},get position(){return camera.position.toArray();},get target(){return nearbyAction()?.id??null;},get locked(){return walk.isLocked;}};});
