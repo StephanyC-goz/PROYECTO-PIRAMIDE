@@ -107,11 +107,13 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
   const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.setAttribute('aria-label','Cerrar menú (Q)');closeButton.onclick=close;top.append(closeButton);el.append(top);
   const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
   const p=document.createElement('p');p.textContent=body;el.append(p);
+  if(typeof options.render==='function'){const host=document.createElement('div');host.className='sw-app-content';options.render(host);el.append(host);}
   const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';else if(options.grid)choicesEl.className='sw-inventory-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;if(options.phone||options.grid){const icon=document.createElement('span');icon.className='sw-choice-icon';icon.innerHTML=hudIcon(choiceIcon(choice));row.append(k,icon,label);}else row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
   const hint=document.createElement('small');hint.textContent='Pulsa la tecla indicada · Q para cerrar';el.append(hint);el.hidden=false;onChange(true);
  }
  function handle(e){
   if(!active)return false;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')&&e.key!=='Escape')return false;
   const key=String(e.key||'').toLowerCase();if(['h','i','j','k'].includes(key)){close();return false;}if(key==='escape'){close();return false;}
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return true;
   if(key==='q'){close();return true;}
