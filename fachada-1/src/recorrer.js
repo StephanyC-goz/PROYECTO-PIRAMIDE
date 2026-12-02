@@ -497,6 +497,7 @@ $('door-button').addEventListener('click',interaction);
 $('sit-button').addEventListener('click',()=>seatedAt?standFromPC():sitAtPC());
 $('pc-button').addEventListener('click',openPC);
 $('pc-close').addEventListener('click',closePC);
+$('pc-learn')?.addEventListener('click',()=>{closePC();interactPanel.computer('PC · Retos de aprendizaje');});
 $('scenario-select').addEventListener('change',e=>{if(walk.isLocked)walk.unlock();loadScene(e.target.value);});
 $('floor-select').addEventListener('change',e=>{if(walk.isLocked)walk.unlock();setFloor(Number(e.target.value));stairRoute=null;camera.position.set(0,currentFloor*H+1.68,currentFloor?5.5*building.scaleZ||5.5:0);camera.rotation.set(0,0,0,'YXZ');velocity.set(0,0,0);});
 $('speed').addEventListener('input',e=>$('speed-value').textContent=e.target.value);

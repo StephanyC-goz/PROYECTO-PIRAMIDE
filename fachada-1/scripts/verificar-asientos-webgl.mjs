@@ -12,6 +12,14 @@ try{
  await page.waitForFunction(()=>window.__seatTest?.seats.length>=51,{},{timeout:90000});
  const seats=await page.evaluate(()=>window.__seatTest.seats);
  await page.locator('#start-walk').click();await page.waitForFunction(()=>window.__seatTest.locked,{},{timeout:10000});
+ await page.locator('.senati-game-ui').waitFor({state:'visible'});
+ await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();
+ await page.screenshot({path:'webgl-phone.png',timeout:60000});
+ await page.keyboard.press('1');await page.locator('.senati-game-panel h2').filter({hasText:'Mi mochila'}).waitFor();
+ await page.keyboard.press('0');await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización'}).waitFor();
+ await page.keyboard.press('2');await page.keyboard.press('q');
+ const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('senati-world-v4:individual')));assert.equal(stored.theme,'violet');assert(stored.visited.includes(0));
+ await page.keyboard.press('j');await page.locator('.senati-game-panel h2').filter({hasText:'Mi progreso'}).waitFor();await page.keyboard.press('q');
  for(const prefix of ['exterior:','hall:','hall-blue:']){
   const candidates=seats.filter(s=>s.id.startsWith(prefix));
   let chosen=null,before=null;

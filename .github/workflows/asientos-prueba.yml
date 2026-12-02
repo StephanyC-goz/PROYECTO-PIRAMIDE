@@ -4,6 +4,8 @@ on:
     branches: [prueba]
     paths:
       - 'fachada-1/src/interaction-core.js'
+      - 'fachada-1/src/game-ui.js'
+      - 'fachada-1/recorrer.php'
       - 'fachada-1/src/recorrer.js'
       - 'fachada-1/src/senati-atrio.js'
       - 'fachada-1/scripts/verificar-asientos-webgl.mjs'
@@ -34,4 +36,5 @@ jobs:
           path: |
             fachada-1/webgl-seat-*.png
             fachada-1/webgl-hall-*.png
+            fachada-1/webgl-phone.png
           if-no-files-found: ignore
