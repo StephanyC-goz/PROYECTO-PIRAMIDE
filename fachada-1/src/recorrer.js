@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {nearestInteraction,campusInteractions,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel} from './interaction-core.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase,isTyping} from './movement-core.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
@@ -37,6 +38,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
+let campusActions=[],restSeat=null;const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -44,9 +46,9 @@ let thirdPerson=false,crouched=false,jumpHeight=0,jumpVelocity=0,eyeOffset=0,wal
 function resetMotion(){keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=eyeOffset=0;crouched=false;}
 function grounded(){return jumpHeight===0&&jumpVelocity===0;}
 function jumpLimit(){return kind!=='piramide'||(building&&insideFootprint(camera.position.x,camera.position.z,building.footprint))?Math.max(0,H-1.90):1.2;}
-function tryJump(){if(!seatedAt&&!pcOpen&&grounded()&&!stairRoute&&jumpLimit()>.15){crouched=false;jumpVelocity=4.4;}}
+function tryJump(){if(!restSeat&&!interactPanel.active&&!seatedAt&&!pcOpen&&grounded()&&!stairRoute&&jumpLimit()>.15){crouched=false;jumpVelocity=4.4;}}
 function toggleCamera(){thirdPerson=!thirdPerson;$('crosshair').classList.toggle('visible',walk.isLocked&&!thirdPerson);const b=$('camera-mode');if(b){b.textContent=thirdPerson?'Cámara: tercera persona (V)':'Cámara: primera persona (V)';b.setAttribute('aria-pressed',String(thirdPerson));}}
-function toggleCrouch(){if(!seatedAt&&grounded()){crouched=!crouched;}}
+function toggleCrouch(){if(!restSeat&&!seatedAt&&grounded()){crouched=!crouched;}}
 
 let sceneEntries=[{id:'piramide',name:'Pirámide SENATI · 6 pisos'},{id:'aula',name:'Aula de cómputo · 20 estaciones'}];
 const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -77,15 +79,15 @@ function renderPlayer(dt,speed){
   const swing=grounded()?Math.min(.77,move*.11)*Math.sin(walkPhase):.36;
   const targets=[swing,-swing,-swing,swing];
   for(let i=0;i<limbs.length;i++)limbs[i].rotation.x=damp(limbs[i].rotation.x,targets[i],14,dt);
-  const head=seatedAt?0:(crouched?-.42:0);
+  const head=seatedAt||restSeat?0:(crouched?-.42:0);
   eyeOffset=damp(eyeOffset,head,16,dt);
-  playerAvatar.position.set(camera.position.x,camera.position.y-1.68+jumpHeight,camera.position.z);
+  playerAvatar.position.set(camera.position.x,camera.position.y-(restSeat?1.25:1.68)+jumpHeight,camera.position.z);
   playerAvatar.rotation.y=camera.rotation.y;
-  avatarBody.scale.y=damp(avatarBody.scale.y,crouched?.76:1,14,dt);
+  avatarBody.scale.y=damp(avatarBody.scale.y,restSeat?.78:crouched?.76:1,14,dt);if(restSeat){limbs[2].rotation.x=-1.25;limbs[3].rotation.x=-1.25;}
   // Sentarse conserva la cámara original para que la pantalla del PC siga accesible.
   viewCamera.copy(camera,false);viewCamera.position.y+=seatedAt?0:jumpHeight+eyeOffset;
   playerAvatar.visible=thirdPerson&&!seatedAt;
-  if(thirdPerson&&!seatedAt){
+  if(thirdPerson&&!seatedAt&&!restSeat){
     const aim=viewCamera.position.clone();aim.y-=.30;
     const back=new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion);
     const target=aim.clone().addScaledVector(back,orbitDistance);
@@ -96,7 +98,7 @@ function renderPlayer(dt,speed){
     viewCamera.position.copy(safe);// Conservar la orientación del ratón incluso cuando la cámara se acerca por una pared.
     playerAvatar.visible=safe.distanceTo(aim)>.55;
   }
-  const badge=$('movement-state');if(badge)badge.textContent=seatedAt?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(keys.has('shift')?'Corriendo':'Caminando'):'En reposo';
+  const badge=$('movement-state');if(badge)badge.textContent=seatedAt||restSeat?'Sentado':!grounded()?'En el aire':crouched?'Agachado':move>.15?(keys.has('shift')?'Corriendo':'Caminando'):'En reposo';
 }
 function resetGroup(g){for(const obj of [...g.children])g.remove(obj);}
 function station(parent,x,y,z,idx,floor){
@@ -213,7 +215,7 @@ function makeFloorOptions(){
   $('floor-select').value=String(currentFloor);
 }
 function resetCamera(){
-  resetMotion();stairRoute=null;seatedAt=null;closePC();
+  restSeat=null;interactPanel.close();resetMotion();stairRoute=null;seatedAt=null;closePC();
   if(kind==='piramide'){
     const {x,z,yaw}=building.entry.approach;
     camera.position.set(x,building.campus.heightAt(x,z)+1.68,z);
@@ -225,7 +227,7 @@ function resetCamera(){
   $('status').textContent='La entrada está abierta: avanza hacia las puertas para ingresar.';
 }
 function setFloor(index){
-  seatedAt=null;closePC();jumpHeight=jumpVelocity=0;crouched=false;
+  restSeat=null;interactPanel.close();seatedAt=null;closePC();jumpHeight=jumpVelocity=0;crouched=false;
   currentFloor=THREE.MathUtils.clamp(index,0,totalFloors-1);
   if(items.length && !(kind==='piramide'&&currentFloor===0)) renderSavedFurniture(); else renderDemoFurniture();
   $('floor-select').value=String(currentFloor);
@@ -251,7 +253,7 @@ function buildScene(scenario){
       facadeColor:app.facadeColor||'#988e83',signColor:app.signColor||'#1251cb'});
     frontZ=building.entry.frontZ;backZ=building.walkBounds.back;sideLeft=building.walkBounds.left;sideRight=building.walkBounds.right;
   }else makeGenericRoom();
-  setVisibility();currentFloor=0;makeFloorOptions();setFloor(0);resetCamera();
+  campusActions=campusInteractions(building?.campus?.root);setVisibility();currentFloor=0;makeFloorOptions();setFloor(0);resetCamera();
   $('scene-title').textContent=scenario.name;
   $('status').textContent=kind==='piramide'?'Pirámide V10 proporcionada: salones y pasadizos proporcionados. E cerca del ascensor cambia de piso.':'Escenario preparado · Pulsa Empezar recorrido.';
 }
@@ -304,7 +306,7 @@ function sitAtPC(){
   if(seatedAt){standFromPC();return;}
   const station=nearbyStation(1.75);
   if(!station){$('status').textContent='Acércate a un asiento y vuelve a pulsar Sentarse o la tecla E.';return;}
-  seatedAt=station;keys.clear();velocity.set(0,0,0);
+  seatedAt={...station,returnPosition:camera.position.clone(),returnRotation:camera.quaternion.clone()};keys.clear();velocity.set(0,0,0);
   camera.position.set(station.x,station.y+1.28,station.z+.90);
   camera.rotation.set(-.035,0,0,'YXZ');
   $('status').textContent=`Sentado en PC-${String(station.id).padStart(2,'0')} · Piso ${station.floor+1}. Pulsa F para usar la computadora, E para levantarte.`;
@@ -314,8 +316,8 @@ function sitAtPC(){
 function standFromPC(){
   if(!seatedAt)return;
   const s=seatedAt;seatedAt=null;closePC();
-  camera.position.set(s.x+1.38,s.y+1.68,s.z+.84);
-  if(!canMove(camera.position.x,camera.position.z))camera.position.set(0,s.y+1.68,s.y>1?5.5:0);
+  if(s.returnPosition){camera.position.copy(s.returnPosition);camera.quaternion.copy(s.returnRotation);}
+  else camera.position.set(s.x+1.38,s.y+1.68,s.z+.84);
   velocity.set(0,0,0);
   $('sit-button').textContent='Sentarse (E)';$('pc-button').disabled=true;
   $('status').textContent='Te levantaste. Puedes seguir recorriendo el salón.';
@@ -332,32 +334,36 @@ function nearElevator(maxDistance=2.50){
   if(kind!=='piramide'||!building?.elevator)return false;
   return building.elevatorsByFloor(currentFloor).map(el=>({el,d:Math.hypot(camera.position.x-el.x,camera.position.z-el.accessZ)})).filter(o=>o.d<maxDistance).sort((a,b)=>a.d-b.d)[0]?.el||false;
 }
-function takeElevator(){
-  const lift=nearElevator();if(!lift)return false;
-  const next=(currentFloor+1)%totalFloors;
-  const arrival=building.elevatorsByFloor(next).find(el=>el.id===lift.id)||building.elevatorsByFloor(next)[0];
-  setFloor(next);
-  camera.position.set(arrival.x,next*H+1.68,arrival.accessZ);
-  velocity.set(0,0,0);stairRoute=null;
-  $('status').textContent=`Ascensor didáctico: planta ${next+1}. Presiona E para ir a la siguiente planta.`;
-  return true;
+function nearbyAction(){
+ const pcs=stationPositions.map(s=>({kind:'pc',title:'Sentarte en PC-'+String(s.id).padStart(2,'0'),x:s.x,z:s.z+.90,floor:s.floor,range:1.75,station:s}));
+ const extras=kind==='piramide'?[...doorCandidates(building,currentFloor),...liftCandidates(building,currentFloor),...campusActions]:[];
+ return nearestInteraction([...extras,...pcs],camera.position.x,camera.position.z,currentFloor);
 }
+function takeElevator(lift){
+ interactPanel.open('Ascensor · piso '+(currentFloor+1),'Selecciona el piso de destino.',floorChoices(totalFloors,currentFloor),next=>{
+  const arrival=building.elevatorsByFloor(next).find(el=>el.id===lift.id)||building.elevatorsByFloor(next)[0];if(!arrival)return;
+  setFloor(next);camera.position.set(arrival.x,next*H+1.68,arrival.accessZ);resetMotion();stairRoute=null;
+  $('status').textContent='Ascensor · llegada al piso '+(next+1);
+ });return true;
+}
+function standRest(){if(!restSeat)return;camera.position.copy(restSeat.position);camera.quaternion.copy(restSeat.rotation);restSeat=null;resetMotion();$('status').textContent='Te levantaste de la banca.';}
 function interaction(){
-  if(pcOpen){closePC();return;}
-  if(!grounded())return;
-  if(seatedAt){standFromPC();return;}
-  if(nearDoor()){toggleDoor();return;}
-  if(takeElevator())return;
-  const door=nearbyClassroomDoor();
-  if(door){building.setClassroomDoorOpen(door.floor,door.id,!door.open);$('status').textContent=door.open?'Puerta del aula abierta.':'Puerta del aula cerrada.';return;}
-  sitAtPC();
+ if(interactPanel.active||!grounded()||stairRoute)return;
+ if(pcOpen){closePC();return;}if(restSeat){standRest();return;}if(seatedAt){standFromPC();return;}
+ const a=nearbyAction();
+ if(!a){if(nearDoor())toggleDoor();else $('status').textContent='Acércate a una puerta, ascensor, PC, banca o señal.';return;}
+ if(a.kind==='lift'){takeElevator(a.lift);return;}
+ if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
+ if(a.kind==='pc'){sitAtPC();return;}
+ if(a.kind==='bench'){restSeat={position:camera.position.clone(),rotation:camera.quaternion.clone()};resetMotion();camera.position.set(a.x,a.y+1.25,a.z);camera.rotation.set(0,a.yaw,0,'YXZ');$('status').textContent='Descansando en la banca · E para levantarte.';return;}
+ interactPanel.open(a.title,a.body);
 }
 
 function canMove(x,z){
   // Huecos estrechos del croquis: radio didáctico para circulación en planta 1.
   // No representa una anchura mínima normativa o una ruta de evacuación certificada.
   const r=kind==='piramide'&&currentFloor===0?.18:.26;
-  if(seatedAt)return false;
+  if(seatedAt||restSeat)return false;
   // Colisiones calculadas para la MISMA escala usada por la geometría 3D;
   // todas las plantas usan el mismo sistema, sin reglas rígidas de la V7.
   if(kind==='piramide'&&building?.floorWallBoxes){
@@ -438,8 +444,8 @@ const clock=new THREE.Clock();
 let currentAction='';
 function tick(){
   const dt=Math.min(clock.getDelta(),.045);let moved=0;
-  if(started&&walk.isLocked&&!pcOpen){
-    const speed=seatedAt?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1);
+  if(started&&walk.isLocked&&!pcOpen&&!interactPanel.active){
+    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1);
     const target=movementVector(keys,camera.rotation.y,speed);
     velocity.x=damp(velocity.x,target.x,target.x===0?30:18,dt);
     velocity.z=damp(velocity.z,target.z,target.z===0?30:18,dt);
@@ -451,11 +457,11 @@ function tick(){
       step=>{if(!canMove(camera.position.x+step,camera.position.z))return false;camera.position.x+=step;return true;},
       step=>{if(!canMove(camera.position.x,camera.position.z+step))return false;const prev=camera.position.z;camera.position.z+=step;if(!seatedAt)updateStairs(prev);return camera.position.z!==prev;});
     if(hit.blockedX)velocity.x=0;if(hit.blockedZ)velocity.z=0;
-    if(!seatedAt)updateStairs(camera.position.z);
+    if(!seatedAt&&!restSeat)updateStairs(camera.position.z);
     moved=Math.hypot(camera.position.x-oldX,camera.position.z-oldZ)/Math.max(dt,.0001);
     const door=nearbyClassroomDoor();
     const pc=nearbyStation();
-    const doorText=seatedAt?'Pulsa F para usar PC · E para levantarte':nearElevator()?'Pulsa E: ascensor hacia el siguiente piso':door?`Pulsa E para ${door.open?'cerrar':'abrir'} la puerta del aula`:pc?`Pulsa E para sentarte en PC-${String(pc.id).padStart(2,'0')}`:'';
+    const targetAction=nearbyAction();const doorText=restSeat?'E · Levantarte de la banca':seatedAt?'F · Usar PC · E · Levantarte':targetAction?'E · '+targetAction.title:nearDoor()?'Entrada principal abierta':'';
     if(doorText!==currentAction){currentAction=doorText;$('walk-tooltip').textContent=doorText;$('walk-tooltip').classList.toggle('visible',!!doorText);}
     $('floor-indicator').textContent=`Piso ${currentFloor+1} / ${totalFloors}`;
   }
@@ -473,7 +479,7 @@ function tick(){
   }
 }
 walk.addEventListener('lock',()=>{started=true;document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='WASD: caminar · Shift: correr · Espacio: saltar · C/Ctrl: agacharse · V: cámara · E/F: interactuar';});
-walk.addEventListener('unlock',()=>{document.body.classList.remove('walk-active');$('crosshair').classList.remove('visible');$('walk-tooltip').classList.remove('visible');keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;currentAction='';});
+walk.addEventListener('unlock',()=>{interactPanel.close();document.body.classList.remove('walk-active');$('crosshair').classList.remove('visible');$('walk-tooltip').classList.remove('visible');keys.clear();velocity.set(0,0,0);jumpHeight=jumpVelocity=0;currentAction='';});
 $('start-walk').addEventListener('click',()=>walk.lock());
 $('camera-mode')?.addEventListener('click',toggleCamera);
 renderer.domElement.addEventListener('wheel',e=>{if(thirdPerson&&walk.isLocked){e.preventDefault();orbitDistance=THREE.MathUtils.clamp(orbitDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
@@ -488,6 +494,7 @@ $('speed').addEventListener('input',e=>$('speed-value').textContent=e.target.val
 $('sensitivity').addEventListener('input',e=>{walk.pointerSpeed=Number(e.target.value);$('sensitivity-value').textContent=e.target.value;});
 $('fov').addEventListener('input',e=>{camera.fov=Number(e.target.value);camera.updateProjectionMatrix();$('fov-value').textContent=e.target.value;});
 window.addEventListener('keydown',async e=>{
+  if(interactPanel.handle(e))return;
   const k=gameKey(e);
   if(walk.isLocked&&!isTyping(e)&&!pcOpen){
     if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','tab','e','f',' ','v','c','control'].includes(k))e.preventDefault();

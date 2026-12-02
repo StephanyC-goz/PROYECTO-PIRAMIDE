@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {nearestInteraction,floorChoices,doorCanToggle,campusInteractions,doorCandidates,liftCandidates} from '../src/interaction-core.js';
+import * as THREE from 'three';
+const a={x:1,z:0,floor:0,range:2},b={x:.3,z:0,floor:1,range:2};
+assert.equal(nearestInteraction([a,b],0,0,0),a);assert.equal(nearestInteraction([a,b],0,0,2),null);assert.equal(nearestInteraction([a],4,0,0),null);
+assert.equal(nearestInteraction([a,{...a,x:.1,disabled:true}],0,0,0),a);
+assert.equal(floorChoices(6,3).length,6);assert(floorChoices(6,3)[3].disabled);assert.equal(floorChoices(6,3)[5].value,5);
+const door={x:0,z:0,open:true,halfWidth:.6,floor:1};assert(!doorCanToggle(door,.1,.1));assert(doorCanToggle(door,0,1));assert(doorCanToggle({...door,open:false},0,0));
+const root=new THREE.Group();root.position.x=5;const bench=new THREE.Group();bench.name='Banca de granito oscuro';bench.position.set(2,1,3);root.add(bench);
+const actions=campusInteractions(root);assert.equal(actions.length,1);assert.equal(actions[0].x,7);assert.equal(actions[0].y,1);assert.equal(actions[0].kind,'bench');assert.equal(bench.parent,root);
+assert.equal(doorCandidates({classroomDoors:[door]},0).length,0);assert.equal(liftCandidates({elevatorsByFloor:()=>[{x:2,accessZ:3}]},1)[0].z,3);
+console.log('Fase 3: proximidad, pisos, límites de puerta y mobiliario estático OK.');
