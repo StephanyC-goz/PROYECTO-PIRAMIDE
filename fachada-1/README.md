@@ -1,6 +1,6 @@
 # SENATI WORLD · R5
 
-Proyecto educativo Three.js / Vite + PHP / MySQL. La rama `prueba` contiene la versión activa: Pirámide V20, atrio R3 y mejoras de movimiento, materiales, interacciones, interfaz y actividades educativas.
+Proyecto educativo Three.js / Vite + PHP / MySQL. La rama `prueba` contiene la versión activa: Pirámide V22 (pasillo en zigzag y salida corregida), atrio R3 y mejoras de movimiento, materiales, interacciones, interfaz y actividades educativas.
 
 ## Abrir en Laragon
 

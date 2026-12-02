@@ -44,12 +44,30 @@ function groundPlanV13(){
  // Primer piso según fotos: pasillo de entrada de 14 m, dos desvíos a la mitad y hall de gran altura.
  const rooms=[],bathrooms=[],doors=[],walls=[],seen=new Set();
  function wall(axis,x0,z0,x1,z1){const key=[axis,x0,z0,x1,z1].join(':');if(seen.has(key))return;seen.add(key);walls.push({axis,x0,z0,x1,z1})}
- // Desvío izquierdo: salones 211 y 210.
- for(const [id,x0,x1,doorX] of [['211',-20.6,-14.4,-15.2],['210',-14.4,-8.2,-13.6]]){
-  rooms.push({id:'S'+id,label:'Salón '+id,x0,x1,z0:-15,z1:-7,pcs:4,side:'upper',kind:'classroom'});
-  wall('z',x0,-15,x1,-15);wall('x',x0,-15,x0,-7);wall('x',x1,-15,x1,-7);
-  wall('z',x0,-7,doorX-.72,-7);wall('z',doorX+.72,-7,x1,-7);
-  doors.push({id:'p1-S'+id,label:'Salón '+id,x:doorX,z:-7,side:'z',roomSide:'upper',kind:'classroom'});
+ // V21 · Desvío izquierdo en ZIGZAG (según fotos y recorrido indicado):
+ //  entrando a la torre: izquierda (A, -z) → recto → izquierda (B, -x) → derecha (C, -z)
+ //  → al frente el Laboratorio 110 (puerta doble de vidrio) → izquierda (D, -x) → Salón 210 al fondo.
+ // Pasillo de 1.90 m de ancho libre. Todas las cotas en metros del plano de 56 × 38.
+ const ZZ=Object.freeze({
+  w:1.9,
+  A:{x0:-10.2,x1:-8.3,zStart:-2.45},      // tramo 1, sale del pasillo principal hacia -z
+  B:{z0:-6.4,z1:-4.5,xEnd:-13.3},         // tramo 2, hacia -x
+  C:{x0:-13.3,x1:-11.4},                  // tramo 3, hacia -z (desde B hasta D)
+  D:{z0:-10.2,z1:-8.3,xEnd:-19.8},        // tramo 4, hacia -x, con las puertas de las aulas en su lado -z
+  back:-15.3,                             // fondo de las aulas
+  divider:-15.4,                          // tabique entre Lab. 110 y Salón 210
+  left:-21.2,right:-8.0
+ });
+ const FRONT=ZZ.D.z0;                      // pared frontal común de ambas aulas
+ const classroomDefs=[
+  {id:'S110',label:'Laboratorio 110',sign:'LAB. 110',x0:ZZ.divider,x1:ZZ.right,doorX:(ZZ.C.x0+ZZ.C.x1)/2,aforo:25},
+  {id:'S210',label:'Salón 210',sign:'SALÓN 210',x0:ZZ.left,x1:ZZ.divider,doorX:-18.0,aforo:20}
+ ];
+ for(const c of classroomDefs){
+  rooms.push({id:c.id,label:c.label,x0:c.x0,x1:c.x1,z0:ZZ.back,z1:FRONT,pcs:4,side:'upper',kind:'classroom',aforo:c.aforo});
+  wall('z',c.x0,ZZ.back,c.x1,ZZ.back);wall('x',c.x0,ZZ.back,c.x0,FRONT);wall('x',c.x1,ZZ.back,c.x1,FRONT);
+  wall('z',c.x0,FRONT,c.doorX-.72,FRONT);wall('z',c.doorX+.72,FRONT,c.x1,FRONT);
+  doors.push({id:'p1-'+c.id,label:c.label,sign:c.sign,aforo:c.aforo,x:c.doorX,z:FRONT,side:'z',roomSide:'upper',kind:'classroom'});
  }
  // Desvío derecho: escaleras a la izquierda de quien lo recorre y SS. HH. a la derecha.
  bathrooms.push({id:'WC1',label:'SS. HH. Hombres',x0:-21.1,x1:-16,z0:2.6,z1:7.6,pcs:0,side:'lower',kind:'bathroom'});
@@ -59,7 +77,7 @@ function groundPlanV13(){
  const elevators=EV52_ELEVATORS.map(l=>({...l}));
  const atrium={x0:-7.4,x1:11.2,z0:-4.6,z1:4.6};
  const corridor={x0:-21.4,x1:-7.4,z0:-2.45,z1:.95,crossX:-14.4};
- return {rooms,bathrooms,doors,walls,stairs,elevators,atrium,corridor};
+ return {rooms,bathrooms,doors,walls,stairs,elevators,atrium,corridor,zigzag:ZZ};
 }
 export const EV52_GROUND=groundPlanV13();
 export const roomsForFloor=(floor=1)=>floor===0?EV52_GROUND.rooms:EV52_ROOMS;

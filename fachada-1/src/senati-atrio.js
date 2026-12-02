@@ -127,15 +127,50 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   // ───── Pasillo de entrada (14 m) y los dos desvíos a la mitad ─────
   const ceilingY=levelHeight-.09;
   const wallRun=(x0,x1,z0,z1,m=cream)=>solid(x0,x1,0,ceilingY,z0,z1,m);
-  wallRun(-21.43,-16.06,-2.57,-2.45,aggregate);wallRun(-12.74,-7.65,-2.57,-2.45,aggregate);   // lado izquierdo
+  const ZZ=EV52_GROUND.zigzag;
+  wallRun(-21.43,ZZ.A.x0,-2.57,-2.45,aggregate);wallRun(ZZ.A.x1,-7.65,-2.57,-2.45,aggregate);   // lado izquierdo, con la entrada del zigzag
   wallRun(-21.43,-16.06,.95,1.07,blue);wallRun(-12.74,-7.65,.95,1.07,cream);                  // lado derecho
   block(-12.74,-7.65,0,1.05,.935,.95,blue);
-  // Desvío izquierdo: salones 211 y 210.
-  wallRun(-16.06,-15.94,-7,-2.45);wallRun(-12.86,-12.74,-7,-2.45);
-  for(const x of [-15.93,-12.875])block(x,x+.015,0,1.05,-7,-2.57,blue);
+  // ───── V21 · Desvío izquierdo en ZIGZAG hacia el Laboratorio 110 y el Salón 210 ─────
+  // A (-z) → B (-x) → C (-z) → puerta del Lab. 110 al frente → D (-x) → puerta del Salón 210.
+  const T=.12;
+  const wallBand=(x0,x1,z0,z1,m=cream)=>wallRun(x0,x1,z0,z1,m);
+  wallBand(ZZ.A.x0-T,ZZ.A.x0,ZZ.B.z1,-2.45);                         // A, lado oeste
+  wallBand(ZZ.A.x1,ZZ.A.x1+T,ZZ.B.z0-T,-2.45);                       // A y B, cierre este
+  wallBand(ZZ.C.x0-T,ZZ.A.x0,ZZ.B.z1,ZZ.B.z1+T);                     // B, lado norte
+  wallBand(ZZ.C.x1,ZZ.A.x1,ZZ.B.z0-T,ZZ.B.z0);                       // B, lado sur
+  wallBand(ZZ.C.x0-T,ZZ.C.x0,ZZ.D.z1,ZZ.B.z1);                       // C, lado oeste
+  wallBand(ZZ.C.x1,ZZ.C.x1+T,ZZ.D.z0,ZZ.B.z0);                       // C, lado este
+  wallBand(ZZ.D.xEnd-T,ZZ.C.x0,ZZ.D.z1,ZZ.D.z1+T);                   // D, lado norte (cuarto técnico)
+  wallBand(ZZ.D.xEnd-T,ZZ.D.xEnd,ZZ.D.z0,ZZ.D.z1+T);                 // D, extremo ciego
   for(const door of EV52_GROUND.doors){
-    panel('+z',door.x,2.76,door.z+.075,1.15,.42,textMaterial(1.15,.42,['SALÓN '+door.label.replace(/\D/g,'')]),'Rótulo '+door.label);
+    const lab=door.id==='p1-S110';
+    panel('+z',door.x,2.76,door.z+.075,1.15,.42,textMaterial(1.15,.42,[door.sign||door.label.toUpperCase()]),'Rótulo '+door.label);
+    // Placas junto a la puerta: AFORO y ETI Laboratorio (según foto).
+    panel('+z',door.x-.95,1.9,door.z+.07,.34,.30,textMaterial(.34,.30,['AFORO',String(door.aforo)],{bg:'#142a78',size:.32}),'Aforo '+door.label);
+    if(lab)panel('+z',door.x-.95,1.55,door.z+.07,.34,.18,textMaterial(.34,.18,['ETI Lab. 110'],{bg:'#4a6fa8',size:.4}),'Placa ETI Laboratorio 110');
   }
+  // Marco de aluminio de la puerta doble del Lab. 110 (como en la foto) sobre el hueco del tabique.
+  {const dx=EV52_GROUND.doors[0].x,dz=EV52_GROUND.doors[0].z;
+   block(dx-.76,dx+.76,2.38,2.5,dz-.07,dz+.07,frame);
+   for(const x of [dx-.76,dx,dx+.76])block(x-.035,x+.035,0,2.5,dz-.07,dz+.07,frame);}
+  // Cuarto técnico (foto «aula del fondo»): puerta gris con «PROHIBIDO» y «AFORO 4 personas».
+  {const x=-16.2,z=ZZ.D.z1;
+   block(x-.5,x+.5,0,2.2,z-.035,z,mat('#8d9195',.55,.2));
+   panel('-z',x+.2,1.55,z-.04,.30,.42,textMaterial(.30,.42,['PROHIBIDO','EL INGRESO'],{bg:'#fff',fg:'#b01820',size:.3}),'Cartel prohibido');
+   panel('-z',x-.2,1.2,z-.04,.34,.28,textMaterial(.34,.28,['AFORO','4'],{bg:'#142a78',size:.32}),'Aforo cuarto técnico');}
+  // Puerta de aluminio con vidrio esmerilado al fondo del tramo D, como en la foto.
+  {const x=ZZ.D.xEnd,zc=(ZZ.D.z0+ZZ.D.z1)/2;
+   block(x+.005,x+.05,0,2.15,zc-.45,zc+.45,frame);block(x+.045,x+.06,.1,2.08,zc-.38,zc+.38,frosted);}
+  // Señal de camilla y salida junto al arranque del zigzag (fotos 3 y 1).
+  panel('-x',ZZ.A.x1-.01,1.9,-3.6,.5,.7,textMaterial(.5,.7,['+','CAMILLA'],{bg:'#17824a',size:.3}),'Señal de camilla');
+  panel('+z',-15.0,2.76,ZZ.D.z0+.075,.95,.28,textMaterial(.95,.28,['► SALIDA'],{bg:'#e9f5ec',fg:'#15743f'}),'Letrero SALIDA');
+  panel('+z',ZZ.A.x1-.9,1.72,ZZ.B.z0+.01,1.1,.8,noticeMaterial(),'Panel de avisos (zigzag)');
+  // Tuberías rojas contra incendios que acompañan el recorrido.
+  block(ZZ.A.x0+.1,ZZ.A.x0+.19,3.0,3.09,ZZ.B.z1,-2.45,red);
+  block(ZZ.C.x0,ZZ.A.x0,3.0,3.09,ZZ.B.z1-.19,ZZ.B.z1-.1,red);
+  block(ZZ.C.x0+.1,ZZ.C.x0+.19,3.0,3.09,ZZ.D.z1,ZZ.B.z1,red);
+  block(ZZ.D.xEnd,ZZ.C.x0,3.0,3.09,ZZ.D.z1-.19,ZZ.D.z1-.1,red);
   // Desvío derecho, recto hasta el fondo.
   for(const [a,b] of [[.95,4.4],[5.6,9.8],[11,13.5]])wallRun(-16.06,-15.94,a,b);
   for(const [a,b] of [[1.07,6.4],[7.8,13.5]])wallRun(-12.86,-12.74,a,b);
@@ -168,8 +203,8 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     panel('+x',-15.925,1.6,doorZ-.92,.34,.5,textMaterial(.34,.5,['SS.','HH.'],{bg:'#fff',fg:'#10295c'}));
   }
   // Cartel colgante en el cruce.
-  for(const [z,text] of [[-1.7,'◄ SALONES 211 · 210'],[.2,'ESCALERAS · SS. HH. ►']]){
-    panel('-x',-14.4,2.98,z,1.55,.34,textMaterial(1.55,.34,[text]),text);
+  for(const [x,z,text] of [[-9.25,-1.7,'◄ LAB. 110 · SALÓN 210'],[-14.4,.2,'ESCALERAS · SS. HH. ►']]){
+    panel('-x',x,2.98,z,1.75,.34,textMaterial(1.75,.34,[text]),text);
   }
   // Viga azul "SENATI" que se ve desde la puerta.
   block(-20.55,-20.3,2.78,ceilingY,-2.45,.95,blue);
@@ -185,7 +220,8 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   for(const z of [-2.2,.65]){block(-21.2,-7.6,3.36,3.45,z,z+.09,red);for(let x=-20;x<-8;x+=2.4)block(x,x+.07,3.36,ceilingY,z-.02,z+.11,red);}
   block(-21,-7.7,3.5,3.56,.2,.32,steel);
   for(const x of [-19,-16.9,-14.4,-11.8,-9.4])block(x-.12,x+.12,3.59,3.63,-1.35,-.15,lamp);
-  for(const z of [-5,3,10])block(-15,-13.8,3.59,3.63,z-.1,z+.1,lamp);
+  for(const z of [3,10])block(-15,-13.8,3.59,3.63,z-.1,z+.1,lamp);
+  for(const [x,z] of [[-9.25,-3.6],[-9.25,-5.45],[-11.5,-5.45],[-12.35,-7.4],[-12.35,-9.1],[-14.5,-9.25],[-17.3,-9.25]])block(x-.3,x+.3,3.59,3.63,z-.1,z+.1,lamp);
 
   // ───── ATRÁS (foto 3): concreto oscuro y columna gris a toda altura ─────
   const back0=A.x0-.25;

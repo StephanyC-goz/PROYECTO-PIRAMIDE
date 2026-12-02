@@ -402,7 +402,7 @@ function canMove(x,z){
     if(!outside&&!canOccupyPyramidInterior(x,z,{walkBounds:building.walkBounds,entry:building.entry,
       doorOpen,floor:currentFloor,radius:r}))return false;
     if(outside){
-      if(!building.campus.canWalk({x:camera.position.x,z:camera.position.z},{x,z},r))return false;
+      if(!building.campus.canWalk(insideFootprint(camera.position.x,camera.position.z,building.footprint)?{x,z}:{x:camera.position.x,z:camera.position.z},{x,z},r))return false;
     }
   }else{
     const inside=camera.position.z<frontZ;

@@ -1820,7 +1820,7 @@ renderer.setAnimationLoop(()=>{
      const crossing=!canCrossBuilding(previousWalkPosition,camera.position,{footprint:fp,entry:pyramidBuilding.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:.20});
      const wall=inside
        ?!canOccupyPyramidInterior(camera.position.x,camera.position.z,{walkBounds:pyramidBuilding.walkBounds,entry:pyramidBuilding.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:.24})
-       :!campus.canWalk(previousWalkPosition,camera.position,.20);
+       :!campus.canWalk(insideFootprint(previousWalkPosition.x,previousWalkPosition.z,fp)?camera.position:previousWalkPosition,camera.position,.20);
      if(crossing||wall){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
      if(stair){
        let blockedByWall=(pyramidBuilding.floorWallBoxes?.[walkFloorIndex]||[]).some(w=>

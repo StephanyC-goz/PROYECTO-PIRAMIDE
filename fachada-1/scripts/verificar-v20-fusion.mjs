@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {buildPiramideSENATI} from '../src/piramide-senati.js';
 import {enhanceV20Mesh} from '../src/v20-visual-adapter.js';
-const hashes={'piramide-senati.js':'0538774471a96562bc42061b5fe360f557b78509','exterior-campus.js':'86f8d5d7d63bcc95b5046ae79b610fe062191d1f','senati-atrio.js':'3bebec6d905e27c67ce802f56bb526fcd695f2a8'};
-for(const [name,expected] of Object.entries(hashes)){let data=fs.readFileSync(new URL('../src/'+name,import.meta.url));if(name==='senati-atrio.js')data=Buffer.from(data.toString('utf8').replace(/  \/\/ BEGIN HALL PHOTO UPDATE[\s\S]*?  \/\/ END HALL PHOTO UPDATE\n/,''));const actual=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');assert.equal(actual,expected,name+' debe ser idéntico al ZIP V20');}
+const hashes={'piramide-senati.js':'0538774471a96562bc42061b5fe360f557b78509','exterior-campus.js':'86f8d5d7d63bcc95b5046ae79b610fe062191d1f','senati-atrio.js':'45e1ee7be9d1b5c13d69b2c2826a85accac1aae9','ev52-layout.js':'b9fc2fcb0fe7ae91abaf834f2e38732b106a5146'};
+for(const [name,expected] of Object.entries(hashes)){let data=fs.readFileSync(new URL('../src/'+name,import.meta.url));if(name==='senati-atrio.js')data=Buffer.from(data.toString('utf8').replace(/  \/\/ BEGIN HALL PHOTO UPDATE[\s\S]*?  \/\/ END HALL PHOTO UPDATE\n/,''));const actual=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');assert.equal(actual,expected,name+' debe coincidir con ZIP V22 (sin bloque visual agregado)');}
 const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
 for(const [width,depth,levelHeight] of [[56,38,3.8],[70.7,48,4.8],[48,32,3.8],[64,44,3.8]]){
@@ -35,5 +35,5 @@ for(const [width,depth,levelHeight] of [[56,38,3.8],[70.7,48,4.8],[48,32,3.8],[6
  assert(panes[0].material.isMeshPhysicalMaterial);
  assert(rear.getObjectByName('Cuerpo beige del logotipo SENATI').material.normalMap);
  for(const m of [...slots,...panes,...lower])visible(m);
- console.log('V20 intacto: '+width+' × '+depth+'; '+snapshot.length+' mallas, cotas, visibilidad, colores y adaptador verificados.');
+ console.log('V22 intacto: '+width+' × '+depth+'; '+snapshot.length+' mallas, cotas, visibilidad, colores y adaptador verificados.');
 }

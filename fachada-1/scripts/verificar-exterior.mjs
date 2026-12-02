@@ -133,8 +133,8 @@ console.log('Interior modular: seis plantas, 10 aulas, dos baños, dos ascensore
  const seen=new Set(),queue=[[Math.round((b.entry.x+.4-X0)/st),Math.round((b.entry.z-Z0)/st)]];seen.add(queue[0].join());
  while(queue.length){const [i,j]=queue.pop();for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,c=j+dj;if(a<0||c<0||a>nx||c>nz||seen.has(a+','+c)||!free(X0+a*st,Z0+c*st))continue;seen.add(a+','+c);queue.push([a,c]);}}
  const reach=(x,z)=>{const i=Math.round((x-X0)/st),j=Math.round((z-Z0)/st);for(let a=i-3;a<=i+3;a++)for(let c=j-3;c<=j+3;c++)if(seen.has(a+','+c))return true;return false;};
- for(const [name,x,z] of [['cruce',-14.4,-.75],['Salón 211',-17.5,-8.3],['Salón 210',-11.3,-8.3],['fondo del pasillo derecho',-14.4,12.6],['SS. HH. hombres',-17.2,5],['SS. HH. mujeres',-17.2,10.4],['pie de escalera A',-11.3,6.6],['pie de escalera B',-9.2,6.6],['hall central',1,0],['oficinas izquierda',1,-8.6],['pasarela derecha',1,7.6],['ascensor A',21.1,1.95],['ascensor B',13.85,2]])assert(reach(x,z),'Se puede llegar caminando: '+name);
- console.log('Primer piso OK: pasillo, salones 211/210, escaleras, SS. HH., hall y ascensores conectados.');
+ for(const [name,x,z] of [['cruce',-14.4,-.75],['Laboratorio 110',-12.35,-11.2],['Salón 210',-18,-11.2],['fondo del pasillo derecho',-14.4,12.6],['SS. HH. hombres',-17.2,5],['SS. HH. mujeres',-17.2,10.4],['pie de escalera A',-11.3,6.6],['pie de escalera B',-9.2,6.6],['hall central',1,0],['oficinas izquierda',1,-8.6],['pasarela derecha',1,7.6],['ascensor A',21.1,1.95],['ascensor B',13.85,2]])assert(reach(x,z),'Se puede llegar caminando: '+name);
+ console.log('Primer piso OK: pasillo, Laboratorio 110 y Salón 210, escaleras, SS. HH., hall y ascensores conectados.');
 }
 
 // Escaleras del primer piso y circulación de los pisos altos alrededor del hueco del hall.
