@@ -24,3 +24,13 @@
 .graphics-quality-caption{font-size:11px;line-height:1.4;color:#5b7899}
 
 #movement-state{font-size:12px;color:#e2f1ff;background:#143e6a;border-radius:20px;padding:5px 10px;white-space:nowrap}
+
+/* R8: HUD de recorrido individual, sin modificar el escenario ni los enlaces. */
+.walk-active .viewer-top{top:12px;left:198px;right:auto;gap:5px;max-width:45vw;flex-wrap:wrap;justify-content:flex-start}
+.walk-active .viewer-top>*{background:#101827ed;border:1px solid #34445b;border-radius:8px;padding:6px 9px;font-size:11px;backdrop-filter:none}
+.walk-active .viewer-bottom{bottom:48px;left:12px;right:auto;max-width:min(270px,40vw);gap:5px;flex-wrap:wrap}
+.walk-active .viewer-bottom>*{background:#101827ed;border:1px solid #34445b;border-radius:8px;padding:6px 9px;font-size:11px;overflow-wrap:anywhere}
+.walk-active:has(.senati-proximity-prompt:not([hidden])) .walk-tooltip{visibility:hidden}
+.walk-active:has(.senati-game-ui:not([hidden])) #fps{visibility:hidden}
+.pc-window{border:1px solid #536783;border-radius:14px;background:#172337;box-shadow:0 20px 70px #0009}.pc-top{background:#111c2d}.pc-main{color:#edf5ff}.pc-main p,.pc-main small{color:#b6c6dc}.pc-actions button{border:1px solid #5c7da8;background:#263e60;color:#fff;padding:10px 13px;border-radius:8px;cursor:pointer;font-weight:700}.pc-actions a{border-radius:8px}
+@media(max-width:760px){.walk-active .viewer-top{left:6px;top:68px;max-width:44vw}.walk-active:has(.sw-map:not([hidden])) .viewer-top{visibility:hidden}.walk-active .viewer-bottom{bottom:100px;left:6px;max-width:42vw}.walk-active .viewer-top>*{font-size:10px;padding:4px 6px}}

@@ -1,6 +1,6 @@
 import {getInteractionVolume} from './world-extras.js';
 import {boost} from './campus-education.js';
-import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES} from './game-ui.js';
+import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES,hudIcon,choiceIcon} from './game-ui.js';
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
 export function nearestInteraction(items,x,z,floor,feetY=null){
  let best=null,bestScore=Infinity;
@@ -48,16 +48,29 @@ export function buildingInteractions(building){
 export function chairInteraction(o,floor){const p=o.getWorldPosition(o.position.clone());return {kind:'chair',title:'Sentarse · silla',x:p.x,y:p.y,z:p.z,yaw:o.rotation.y-Math.PI/2,floor,range:2.25,seatTop:p.y+.62*Math.abs(o.scale.y),object:o};}
 export function seatOccupied(a,players){return players.some(p=>Math.abs(p.y-a.y)<1.2&&Math.hypot(p.x-a.x,p.z-a.z)<.52);}
 // ProximityPrompt: una única tarjeta flotante reutilizada. No añade mallas ni rayos por fotograma.
+export function describePrompt(a,{seated=false,available=true,reason='',key=null,action=null,objectName=null}={}){
+ const kind=a?.kind||'info',title=a?.title||'Interactuar';
+ const objects={bench:'Banca',chair:'Silla',door:'Puerta del aula',lift:'Ascensor',pc:'Computadora',vending:'Máquina expendedora',brochure:'Folleto ETI',activity:'Reto educativo',reception:'Recepción',safety:'Señal de seguridad',fan:'Ventilador',info:'Información del campus'};
+ const actions={bench:'Sentarse',chair:'Sentarse',door:a?.door?.open?'Cerrar puerta':'Abrir puerta',lift:'Elegir piso',pc:'Usar computadora',vending:'Comprar producto virtual',brochure:'Recoger o devolver folleto',activity:'Resolver reto',reception:'Consultar orientación',safety:'Revisar información',fan:title,info:'Revisar información'};
+ const icon=kind==='bench'||kind==='chair'?'seat':kind==='reception'||kind==='safety'?'info':kind;
+ const name=objectName||(kind==='bench'&&/hall/i.test(title)?'Banca del hall':kind==='bench'&&/azul/i.test(title)?'Banca azul':objects[kind]||'Objeto');
+ return {key:key||(seated?'E / Esp.':'E'),name,action:action||(seated?'Levantarse':actions[kind]||title),icon,available:!!available&&!a?.disabled,status:reason||(!available||a?.disabled?'No disponible':'Disponible')};
+}
 export function createProximityPrompt(){
- let el=null,last='';function hide(){if(el)el.hidden=true;}
- function show(a,camera,canvas,{seated=false,blocked=false}={}){
-  if(!a||!canvas||blocked){hide();if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:38px;height:38px;background:#eaf4ff;color:#172338;border:3px solid #3188ee;border-radius:50%;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
-  const icons={bench:'▰',chair:'▰',door:'▯',lift:'↕',pc:'▣',vending:'▤',brochure:'▱',activity:'★',reception:'ⓘ',safety:'✚',fan:'✳',info:'ⓘ'};const label=seated?'Levantarse · Espacio':(icons[a.kind]||'◇')+'  '+(a.title||'Interactuar')+' · Disponible';if(last!==label){el.lastChild.textContent=label;last=label;el.animate?.([{opacity:.45,scale:'.92'},{opacity:1,scale:'1'}],{duration:170});}
+ let el=null,last='';
+ function hide(){if(el)el.hidden=true;last='';}
+ function show(a,camera,canvas,options={}){
+  if(!a||!canvas||options.blocked){hide();return;}
+  if(!el){installGameStyles();el=document.createElement('div');el.className='senati-proximity-prompt';el.hidden=true;el.innerHTML='<kbd class="sw-prompt-key"></kbd><span class="sw-prompt-icon"></span><div class="sw-prompt-copy"><strong></strong><span></span><small></small></div>';document.body.append(el);}
+  const info=describePrompt(a,options),signature=JSON.stringify(info);
+  if(signature!==last){el.querySelector('kbd').textContent=info.key;el.querySelector('.sw-prompt-icon').innerHTML=hudIcon(info.icon);el.querySelector('strong').textContent=info.name;el.querySelector('.sw-prompt-copy span').textContent=info.action;el.querySelector('small').textContent=info.status;el.dataset.available=String(info.available);last=signature;if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)el.animate?.([{opacity:.2,scale:'.96'},{opacity:1,scale:'1'}],{duration:160});}
   camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??camera.position.y-1.1)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
-  const visible=!seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
-  el.style.left=(visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2)+'px';el.style.top=(visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.87)+'px';el.hidden=false;el.style.display='flex';
+  const visible=!options.seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
+  el.hidden=false;const half=el.offsetWidth/2+8,h=el.offsetHeight+8;
+  el.style.left=Math.max(r.left+half,Math.min(r.right-half,visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2))+'px';
+  el.style.top=Math.max(r.top+h,Math.min(r.bottom-86,visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.76))+'px';
  }
- return {show,hide:()=>{hide();if(el)el.style.display='none';}};
+ return {show,hide};
 }
 export function doorCandidates(building,floor){
  if(!building)return [];
@@ -91,10 +104,10 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
  function close(){if(!active)return false;active=null;if(element)element.hidden=true;save();onChange(false);return true;}
  function open(title,body,choices=[],callback=()=>{},options={}){
   active={choices,callback};const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
-  const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.onclick=close;top.append(closeButton);el.append(top);
+  const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.setAttribute('aria-label','Cerrar menú (Q)');closeButton.onclick=close;top.append(closeButton);el.append(top);
   const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
   const p=document.createElement('p');p.textContent=body;el.append(p);
-  const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';else if(options.grid)choicesEl.className='sw-inventory-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
+  const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';else if(options.grid)choicesEl.className='sw-inventory-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;if(options.phone||options.grid){const icon=document.createElement('span');icon.className='sw-choice-icon';icon.innerHTML=hudIcon(choiceIcon(choice));row.append(k,icon,label);}else row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
   const hint=document.createElement('small');hint.textContent='Pulsa la tecla indicada · Q para cerrar';el.append(hint);el.hidden=false;onChange(true);
  }
  function handle(e){
