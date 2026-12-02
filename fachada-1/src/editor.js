@@ -1,4 +1,6 @@
 import {speedBoost} from './campus-education.js';
+import {attachShopWear} from './world-shop.js';
+import {submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
@@ -55,7 +57,7 @@ const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
-let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',getActions:()=>editorActions,onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',onWear:equipped=>attachShopWear(THREE,walkBody,equipped,{shirtMaterial:walkUniform}),onExit:()=>walkControls.unlock(),onLogout:()=>{walkControls.unlock();submitExistingLogout();},getActions:()=>editorActions,onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // El modo de construcción conserva su cámara y sus coordenadas originales.
 const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
 let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;

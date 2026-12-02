@@ -1,4 +1,6 @@
 import {speedBoost} from './campus-education.js';
+import {attachShopWear} from './world-shop.js';
+import {createWorldLoading,submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
@@ -13,7 +15,7 @@ import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.j
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
 
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);const loading=createWorldLoading();
 const host=$('render-area');
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -41,7 +43,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let individualPhoto=false,localGesture='',gestureUntil=0;let walkVisual={fps:0};let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onCapture:()=>{individualPhoto=true;},onGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Levántate o termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+3500;},onRespawn:()=>{if(seatedAt||restSeat||pcOpen||stairRoute){$('status').textContent='Levántate y finaliza la actividad antes de reaparecer.';return;}setFloor(0);resetCamera();},getTelemetry:()=>walkVisual,getName:()=>document.querySelector('.welcome')?.textContent?.replace(/^Hola,\s*/,'').replace(/\s*·\s*(Administrador|Alumno|Visitante)\s*$/,'').trim()||'Estudiante SENATI',getLocation:()=>kind==='piramide'&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint)?'Exterior SENATI':kind==='piramide'?'Pirámide SENATI':'Aula de cómputo',getMap:n=>building&&kind==='piramide'?{area:n===0?building.campus.bounds:building.footprint,footprint:building.footprint,walls:building.floorWallBoxes?.[n]||[]}:null,getNotice:()=>$('status').textContent,graphicsOptions:()=>Array.from(graphicsQuality.select.options,o=>({value:o.value,label:o.textContent,active:o.value===graphicsQuality.value,apply:()=>graphicsQuality.apply(o.value)})),onClimate:value=>applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},value),getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let individualPhoto=false,localGesture='',gestureUntil=0;let walkVisual={fps:0};let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onWear:equipped=>attachShopWear(THREE,avatarBody,equipped,{shirtMaterial:uniform}),onExit:()=>{if(walk.isLocked)walk.unlock();stopTouch();gameHUD.hide();},onLogout:()=>{if(walk.isLocked)walk.unlock();stopTouch();submitExistingLogout();},onCapture:()=>{individualPhoto=true;},onGesture:g=>{if(restSeat||seatedAt||pcOpen||stairRoute){$('status').textContent='Levántate o termina la actividad antes de usar gestos.';return;}if(!thirdPerson)toggleCamera();localGesture=g;gestureUntil=performance.now()+3500;},onRespawn:()=>{if(seatedAt||restSeat||pcOpen||stairRoute){$('status').textContent='Levántate y finaliza la actividad antes de reaparecer.';return;}setFloor(0);resetCamera();},getTelemetry:()=>walkVisual,getName:()=>document.querySelector('.welcome')?.textContent?.replace(/^Hola,\s*/,'').replace(/\s*·\s*(Administrador|Alumno|Visitante)\s*$/,'').trim()||'Estudiante SENATI',getLocation:()=>kind==='piramide'&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint)?'Exterior SENATI':kind==='piramide'?'Pirámide SENATI':'Aula de cómputo',getMap:n=>building&&kind==='piramide'?{area:n===0?building.campus.bounds:building.footprint,footprint:building.footprint,walls:building.floorWallBoxes?.[n]||[]}:null,getNotice:()=>$('status').textContent,graphicsOptions:()=>Array.from(graphicsQuality.select.options,o=>({value:o.value,label:o.textContent,active:o.value===graphicsQuality.value,apply:()=>graphicsQuality.apply(o.value)})),onClimate:value=>applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},value),getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -268,15 +270,16 @@ function buildScene(scenario){
   $('status').textContent=kind==='piramide'?'Pirámide V10 proporcionada: salones y pasadizos proporcionados. E cerca del ascensor cambia de piso.':'Escenario preparado · Pulsa Empezar recorrido.';
 }
 async function loadScene(value){
+  loading.begin('Cargando escenario',2,'Consultando escenario');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const selected=sceneEntries.find(s=>s.id===value)||sceneEntries[0];
   if(selected.id.startsWith('db:')){
     try{
       const res=await fetch(`api/scenarios.php?action=load&id=${encodeURIComponent(selected.id.slice(3))}`,{credentials:'same-origin'});
       const data=await res.json();if(!data.success)throw new Error(data.message||'No se pudo abrir el escenario');
       const app=typeof data.scenario.appearance_json==='string'?JSON.parse(data.scenario.appearance_json||'{}'):(data.scenario.appearance_json||{});
-      buildScene({kind:app.buildingPlan==='senati-pyramid'?'piramide':'aula',name:selected.name,data:data.scenario,appearance:app});
-    }catch(err){$('status').textContent='No se pudo cargar: '+err.message;}
-  }else buildScene({kind:selected.id,name:selected.name});
+      loading.advance('Construyendo geometría');buildScene({kind:app.buildingPlan==='senati-pyramid'?'piramide':'aula',name:selected.name,data:data.scenario,appearance:app});
+    }catch(err){$('status').textContent='No se pudo cargar: '+err.message;loading.fail(err.message);return;}
+  }else{loading.advance('Construyendo geometría');try{buildScene({kind:selected.id,name:selected.name});}catch(err){loading.fail(err.message);return;}}loading.advance('Escenario preparado');loading.hide();
 }
 async function initList(){
   try{
