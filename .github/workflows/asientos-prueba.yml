@@ -5,6 +5,7 @@ on:
     paths:
       - 'fachada-1/src/interaction-core.js'
       - 'fachada-1/src/recorrer.js'
+      - 'fachada-1/src/senati-atrio.js'
       - 'fachada-1/scripts/verificar-asientos-webgl.mjs'
       - '.github/workflows/asientos-prueba.yml'
 permissions:
@@ -30,5 +31,7 @@ jobs:
         if: always()
         with:
           name: capturas-asientos
-          path: fachada-1/webgl-seat-*.png
+          path: |
+            fachada-1/webgl-seat-*.png
+            fachada-1/webgl-hall-*.png
           if-no-files-found: ignore

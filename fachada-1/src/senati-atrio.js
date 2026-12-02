@@ -349,22 +349,24 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   }
   // BEGIN HALL PHOTO UPDATE — only this atrium, no changes to the surrounding geometry.
   // The original entry, stairways, offices, seats and rear plaza remain untouched.
+  root.userData.visualRevision='ATRIO-R3';
   const hallMaterials=new Map();
-  const hallBrown=concrete('#645247',[4,8]),hallBeam=concrete('#62564c',[8,2]),hallGrey=concrete('#78878a',[2,9]);
+  const hallBrown=concrete('#796253',[4,8]),hallBeam=concrete('#6b5d50',[8,2]),hallGrey=concrete('#8d999a',[2,9]);
   hallBrown.roughness=.91;hallBeam.roughness=.88;hallGrey.roughness=.86;
-  const hallBlue=mat('#18488f',.62),hallWhite=mat('#d8d9d4',.77);
+  for(const m of [hallBrown,hallBeam,hallGrey]){m.bumpMap=m.map;m.bumpScale=.025;m.userData.senatiAuthored=true;}
+  const hallBlue=mat('#164485',.52),hallWhite=mat('#d5d1c9',.75),hallCeiling=concrete('#79746c',[6,2]);hallCeiling.bumpMap=hallCeiling.map;hallCeiling.bumpScale=.018;
   const hallGlass=new THREE.MeshPhysicalMaterial({color:'#b8c7c8',roughness:.19,metalness:.05,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,clearcoat:.4});
   const polished=canvasMaterial(512,512,(g,w,h)=>{
-   g.fillStyle='#c2bcb0';g.fillRect(0,0,w,h);
+   g.fillStyle='#b9b2a6';g.fillRect(0,0,w,h);
    let seed=923;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-   for(let i=0;i<220;i++){const x=random()*w,y=random()*h;g.strokeStyle=i%3?'#807a6f20':'#f5efe33b';g.lineWidth=.5+random()*2;g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*10-5,y+40+random()*120);g.stroke();}
+   for(let i=0;i<220;i++){const x=random()*w,y=random()*h;g.strokeStyle=i%3?'#827b7045':'#f5efe366';g.lineWidth=.7+random()*2;g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*10-5,y+40+random()*120);g.stroke();}
    noise(g,w,h,3500,['#b1a99d35','#eae5da32','#71695b18'],2);
-   g.strokeStyle='#8e887e';g.lineWidth=1.4;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
+   g.strokeStyle='#827a70';g.lineWidth=2.2;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();g.strokeStyle='#e0d9cb';g.lineWidth=1;g.strokeRect(2,2,w-4,h-4);
   },{lit:false,repeat:[(A.x1-A.x0)/1.2,(A.z1-A.z0)/1.2]});
-  polished.roughness=.29;polished.metalness=.03;polished.envMapIntensity=.85;
+  polished.roughness=.32;polished.metalness=.04;polished.envMapIntensity=1.3;polished.bumpMap=polished.map;polished.bumpScale=.012;
   polished.userData.senatiAuthored=true;
   const floorPhoto=new THREE.Mesh(new THREE.PlaneGeometry(X(A.x1-A.x0),Z(A.z1-A.z0)),polished);
-  floorPhoto.name='Atrio · porcelanato pulido de referencia';floorPhoto.rotation.x=-Math.PI/2;floorPhoto.position.set(X((A.x0+A.x1)/2),.089,0);floorPhoto.receiveShadow=true;root.add(floorPhoto);
+  floorPhoto.name='Atrio · porcelanato pulido de referencia';floorPhoto.rotation.x=-Math.PI/2;floorPhoto.position.set(X((A.x0+A.x1)/2),.093,0);floorPhoto.receiveShadow=true;root.add(floorPhoto);
   // Apply the photographed warm concrete and blue-grey shaft only to the existing high hall.
   for(const o of root.children){
    if(!o.isMesh||o===floorPhoto)continue;
@@ -376,11 +378,19 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
    else if(o.material===blue&&p.y>3.8)o.material=hallBlue;
    else if(o.material===white&&p.y>3.8)o.material=hallWhite;
    else if(o.material===glass&&p.y>3.1)o.material=hallGlass;
-   if(o.material===hallBrown||o.material===hallBeam||o.material===hallGrey)o.receiveShadow=true;
+   else if(o.material===plainConcrete&&p.y>3.35&&p.y<levelHeight)o.material=hallCeiling;
+   if([hallBrown,hallBeam,hallGrey,hallCeiling,hallBlue,hallWhite].includes(o.material)){o.receiveShadow=true;o.castShadow=o.material!==hallWhite;}
   }
-  // Warm daylight on the shaft and localized luminaires, no global light changes.
-  for(const [x,y,z,intensity,range] of [[A.x0+2,H-2,2.6,18,15],[A.x0+2,3.1,0,8,7],[A.x0+3,3.1,-3.8,6,6]]){
-   const l=new THREE.PointLight(0xffedda,intensity,range,2);l.position.set(X(x),y,Z(z));l.castShadow=false;root.add(l);
+  // Local lights only; place them in the atrium void, not inside the walls.
+  // Four bounded lights provide warm bounce on both ends, even in the Low profile.
+  for(const [x,y,z,intensity,range] of [[A.x0+3,H-4,0,220,22],[A.x1-3,H-4,0,190,22],[A.x0+2.7,3.15,0,55,9],[A.x1-2.7,3.15,0,55,9]]){
+   const l=new THREE.PointLight(0xffead3,intensity,range,2);l.position.set(X(x),y,Z(z));l.castShadow=false;root.add(l);
+  }
+  // Subtle baked occlusion along the floor/wall junctions of the open hall.
+  const contact=canvasMaterial(64,64,(g,w,h)=>{const grad=g.createLinearGradient(0,0,0,h);if(!grad)return;grad.addColorStop(0,'#30251f40');grad.addColorStop(1,'#30251f00');g.fillStyle=grad;g.fillRect(0,0,w,h);});
+  contact.transparent=true;contact.depthWrite=false;contact.side=THREE.DoubleSide;
+  for(const side of [-1,1]){
+   const strip=new THREE.Mesh(new THREE.PlaneGeometry(X(A.x1-A.x0),Z(.8)),contact);strip.rotation.x=-Math.PI/2;strip.rotation.z=side===1?0:Math.PI;strip.position.set(X((A.x0+A.x1)/2),.096,Z(side*(A.z1-.40)));root.add(strip);
   }
   // Darker skylight frame and warm translucent panes match the photographic ceiling.
   for(const o of root.children){if(o.isMesh&&o.material===sky){o.material=new THREE.MeshBasicMaterial({color:0xf4e9d8,side:THREE.DoubleSide,toneMapped:false});}}
@@ -403,7 +413,7 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   for(const o of root.children.slice()){
    if(!o.isMesh)continue;
    if(o.name==='Máquina Coca-Cola'||o.name==='Máquina de snacks'){
-    const drink=o.name==='Máquina Coca-Cola';o.material=machineTexture(drink);
+    const drink=o.name==='Máquina Coca-Cola';const front=machineTexture(drink);o.material=new THREE.MeshStandardMaterial({map:front.map,emissiveMap:front.map,emissive:0xffffff,emissiveIntensity:.65,roughness:.34,metalness:.10,side:THREE.DoubleSide});o.name=drink?'Máquina Coca-Cola':'Máquina de snacks';
     const token=new THREE.Mesh(drink?new THREE.CylinderGeometry(.055,.055,.18,10):new THREE.BoxGeometry(.12,.16,.045),mat(drink?'#247bbc':'#e3ad34',.53));token.visible=false;token.position.copy(o.position);token.position.x-=.12;token.position.y=.40;root.add(token);
     let generation=0;
     register(o,'vending',drink?'Comprar bebida':'Comprar snack','Elige un producto con créditos virtuales.',{machine:drink?'drink':'snack',use:()=>{const seq=++generation;token.visible=true;const start=performance.now();function frame(now){if(seq!==generation)return;const f=Math.min(1,(now-start)/420);token.position.y=.68-.35*f;token.rotation.z=f*.85;if(f<1)requestAnimationFrame(frame);else setTimeout(()=>{if(seq===generation)token.visible=false;},1200);}requestAnimationFrame(frame);}});

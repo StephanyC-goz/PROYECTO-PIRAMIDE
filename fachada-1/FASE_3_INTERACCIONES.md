@@ -13,3 +13,6 @@ Postura con rodilla articulada y altura real, E/Espacio para levantarse, V dispo
 ## Atrio fotográfico e interacciones
 
 Únicamente en el hall central: concreto cálido, columna gris, porcelanato pulido, lucernario y luces de acento, paneles de máquinas y figuras promocionales. Las mallas y colisiones previas se mantienen, incluido el exterior V20. El bloque de actualización está delimitado y el test verifica que el resto de senati-atrio.js coincide con el ZIP. Máquinas con créditos de sesión (sin dinero real), entrega visual, mochila de sesión, folletos y retos con recompensa única por actividad. E activa, números eligen, Q cierra. Sonidos Web Audio y transición de cámara de 0,28 s para sentarse/levantarse y cambio de cámara. Las compras y objetos son locales, sin persistencia MySQL; no se requiere migración. Verificar visualmente los tres modos.
+
+### ATRIO-R3
+Se conservan los dos extremos del hall: gigantografías (+X) y columna gris (-X). Materiales de concreto con microrrelieve, porcelanato pulido, luz localizada en ambos extremos, contacto de suelo y frentes iluminados de máquinas. El multijugador indica la revisión del modelo cargado en los ajustes gráficos; la prueba Chromium captura ambas vistas reales. No se han sustituido las gigantografías por la columna ni añadido mobiliario de la imagen conceptual. No hay reflejos planares exactos del piso.

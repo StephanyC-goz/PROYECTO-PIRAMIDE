@@ -23,5 +23,6 @@ try{
   await page.keyboard.press('Space');await page.waitForFunction(()=>window.__seatTest.seated===null,{},{timeout:10000});
   const after=await page.evaluate(()=>window.__seatTest.position);assert(after.every((v,i)=>Math.abs(v-before[i])<.12),'Debe volver al punto anterior');
  }
+ for(const end of ['column','banners']){assert.equal(await page.evaluate(end=>window.__seatTest.hallView(end),end),'ATRIO-R3');await page.waitForTimeout(1200);await page.screenshot({path:'webgl-hall-'+end+'.png',timeout:60000});}
  assert.deepEqual(errors,[]);console.log('Recorrido individual real: E, aviso flotante, asiento exterior, hall, banca azul, cámara V y Espacio OK.');
 }finally{await browser?.close();server.kill();}
