@@ -1,17 +1,21 @@
 /** Fase 2: render compartido, sin modificar geometría, colisiones o colores base. */
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {materialKind,applySurface} from './surface-pbr.js';
+import {ContactPost} from './contact-post.js';
 import {QUALITY_PRESETS,normalizeQuality,renderScale,nextAdaptive,LIGHTING} from './graphics-core.js';
 export {QUALITY_PRESETS,normalizeQuality};
-const KEY='senati3d.calidad-grafica',AUTO='senati3d.resolucion-adaptativa';
+const KEY='senati3d.calidad-grafica',AUTO='senati3d.resolucion-adaptativa',AO='senati3d.contacto-visual';
 const states=new WeakMap();
 export function recommendedQuality({mobile=false}={}){return mobile?'equilibrado':'alto';}
 function stored(key,fallback){try{return localStorage.getItem(key)??fallback;}catch{return fallback;}}
 function save(key,value){try{localStorage.setItem(key,value);}catch{}}
 export function getQuality(){return normalizeQuality(stored(KEY,recommendedQuality({mobile:window.innerWidth<750||!!window.matchMedia?.('(pointer: coarse)').matches}))); }
 export function getAdaptive(){return stored(AUTO,'true')==='true';}
+export function getContact(){return stored(AO,'false')==='true';}
+export function setContact(renderer,value){const s=stateFor(renderer);s.contact=!!value;s.postFailed=false;if(!s.contact&&s.post){s.post.dispose();s.post=null;}save(AO,String(s.contact));}
 function stateFor(renderer){
- if(!states.has(renderer))states.set(renderer,{key:'alto',adaptive:1,auto:getAdaptive(),frame:0,start:0,count:0,fps:0,lastScan:-Infinity,materialState:new WeakMap(),environment:null,climate:'day',context:null,lastDpr:0});
+ if(!states.has(renderer))states.set(renderer,{key:'alto',adaptive:1,auto:getAdaptive(),frame:0,start:0,count:0,fps:0,lastScan:-Infinity,materialState:new WeakMap(),contact:getContact(),post:null,postFailed:false,environment:null,climate:'day',context:null,lastDpr:0});
  return states.get(renderer);
 }
 function setResolution(renderer,state){
@@ -30,31 +34,19 @@ function makeEnvironment(renderer,state,scene){
  }catch(error){state.environmentFailed=true;console.warn('Reflejos ambientales no disponibles',error);}
  finally{room?.dispose();generator?.dispose();}
 }
-let concreteBump=null;
-function getConcreteBump(){
- if(concreteBump)return concreteBump;
- const size=128,data=new Uint8Array(size*size*4);let seed=812;
- for(let i=0;i<size*size;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=110+(seed>>>26);data.set([v,v,v,255],i*4);}
- concreteBump=new THREE.DataTexture(data,size,size);concreteBump.wrapS=concreteBump.wrapT=THREE.RepeatWrapping;concreteBump.repeat.set(3,3);
- concreteBump.magFilter=THREE.LinearFilter;concreteBump.minFilter=THREE.LinearMipmapLinearFilter;concreteBump.generateMipmaps=true;concreteBump.needsUpdate=true;return concreteBump;
-}
 function refineMaterials(renderer,state,scene){
- const preset=QUALITY_PRESETS[state.key],max=renderer.capabilities.getMaxAnisotropy();
- const seen=new Set();
- scene.traverse(obj=>{
+ const preset=QUALITY_PRESETS[state.key],max=renderer.capabilities.getMaxAnisotropy(),seen=new Set(),textures=new Set();
+ scene.traverseVisible(obj=>{
    if(!obj.isMesh||!obj.material)return;
    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
      if(!mat||seen.has(mat))continue;seen.add(mat);
+     const kind=materialKind(mat);let old=state.materialState.get(mat);
+     if(kind&&!old){old={kind,normalMap:mat.normalMap,roughnessMap:mat.roughnessMap,normalScale:mat.normalScale.clone(),roughness:mat.roughness};state.materialState.set(mat,old);}
+     if(old)applySurface(mat,old.kind,preset.bump,old);
      for(const key of ['map','normalMap','roughnessMap','bumpMap','aoMap']){
-       const tex=mat[key];if(!tex||tex.isRenderTargetTexture)continue;
+       const tex=mat[key];if(!tex||tex.isRenderTargetTexture||textures.has(tex))continue;textures.add(tex);
        const a=Math.min(max,preset.anisotropy);if(tex.anisotropy!==a){tex.anisotropy=a;tex.needsUpdate=true;}
      }
-     // Detectar exclusivamente el mapa procedural de hormigón existente (128², repetición 3×3).
-     // Relieve de iluminación, no desplazamiento de vértices. Conservar color y mapas originales.
-     const tex=mat.map,concrete=mat.isMeshStandardMaterial&&!mat.transparent&&mat.roughness>=.85&&tex?.image?.width===128&&tex.image.height===128&&tex.repeat.x===3&&tex.repeat.y===3;
-     let old=state.materialState.get(mat);
-     if(concrete&&!old&&!mat.bumpMap){old={map:mat.bumpMap,scale:mat.bumpScale};state.materialState.set(mat,old);}
-     if(old){const map=preset.bump?getConcreteBump():old.map;if(mat.bumpMap!==map){mat.bumpMap=map;mat.bumpScale=preset.bump?.035:old.scale;mat.needsUpdate=true;}}
    }
  });
 }
@@ -77,11 +69,12 @@ export function applyGraphicsQuality(context,value,{persist=true}={}){
   sun.castShadow=preset.enabled;const max=renderer.capabilities.maxTextureSize||4096;
   const size=Math.max(512,Math.min(preset.shadow,max));
   if(sun.shadow.mapSize.x!==size||sun.shadow.mapSize.y!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);}
-  sun.shadow.bias=-.00015;sun.shadow.normalBias=shadowRadius<10?.012:.045;sun.shadow.radius=2;
+  sun.shadow.bias=-.00008;sun.shadow.normalBias=shadowRadius<10?.008:.024;sun.shadow.radius=2;
   const c=sun.shadow.camera;Object.assign(c,{left:-shadowRadius,right:shadowRadius,top:shadowRadius,bottom:-shadowRadius,near:.2,far:shadowRadius<10?35:190});c.updateProjectionMatrix();
   sun.shadow.needsUpdate=true;
  }
- makeEnvironment(renderer,state,scene);
+ if(key!=='rendimiento')makeEnvironment(renderer,state,scene);
+ scene.environment=key==='rendimiento'?null:state.environment?.texture??null;
  scene.environmentIntensity=preset.environment*LIGHTING[state.climate].environment;
  setResolution(renderer,state);renderer.shadowMap.needsUpdate=true;if(persist)save(KEY,key);
  return key;
@@ -96,20 +89,24 @@ export function renderEnhanced(renderer,scene,camera){
   s.fps=Math.round(s.count*1000/(now-s.start));s.count=0;s.start=now;
   if(s.auto&&document.visibilityState!=='hidden'){s.adaptive=nextAdaptive(s.adaptive,s.fps);setResolution(renderer,s);}
  }
- if(now-s.lastScan>=1800){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
+ if(now-s.lastScan>=3500){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
  if(renderer.shadowMap.enabled&&s.frame%p.shadowEvery===0)renderer.shadowMap.needsUpdate=true;
- renderer.render(scene,camera);
- return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive};
+ const usePost=s.contact&&!s.postFailed&&s.key!=='rendimiento'&&s.adaptive>=.79&&camera.isPerspectiveCamera;
+ if(usePost){try{if(!s.post)s.post=new ContactPost();s.post.render(renderer,scene,camera);}catch(error){s.postFailed=true;s.post?.dispose();s.post=null;console.warn('Oclusión desactivada:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);}}
+ else renderer.render(scene,camera);
+ return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive,contact:usePost&&!s.postFailed};
 }
 export function mountGraphicsQuality({container,renderer,sun,scene,shadowRadius=54,onChange}){
  const context={renderer,sun,scene,shadowRadius};let current=getQuality();
  const field=document.createElement('label');field.className='graphics-quality-control';field.htmlFor='senati-graphics-quality';
- const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad gráfica · Fase 2';
+ const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · Fase 2+';
  const select=document.createElement('select');select.id='senati-graphics-quality';select.setAttribute('aria-label','Calidad gráfica del escenario 3D');
  for(const [id,preset] of Object.entries(QUALITY_PRESETS)){const option=document.createElement('option');option.value=id;option.textContent=preset.label;select.append(option);}
- const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='Reflejos ambientales, texturas nítidas y sombras del campus.';
+ const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='PBR procedural, reflejos y sombras; el relieve no altera el modelo.';
  const autoLabel=document.createElement('label');autoLabel.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin-top:6px';const auto=document.createElement('input');auto.type='checkbox';auto.checked=getAdaptive();autoLabel.append(auto,document.createTextNode('Resolución adaptativa (más FPS)'));
- field.append(title,select,caption);if(container)container.append(field,autoLabel);
+ const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Oclusión de contacto (experimental)'));
+ field.append(title,select,caption);if(container)container.append(field,autoLabel,contactLabel);
+ contact.addEventListener('change',()=>setContact(renderer,contact.checked));
  const apply=value=>{current=applyGraphicsQuality(context,value);select.value=current;if(onChange)onChange(current);return current;};
  select.addEventListener('change',()=>apply(select.value));auto.addEventListener('change',()=>setAdaptiveResolution(renderer,auto.checked));apply(current);
  return {select,apply,get value(){return current;}};

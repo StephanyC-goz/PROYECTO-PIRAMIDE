@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase,isTyping} from './movement-core.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createSceneModel } from './scene-models.js';
@@ -54,16 +55,17 @@ function meshBox(parent,w,h,d,x,y,z,mat,shadow=true){let m=new THREE.Mesh(new TH
 // Avatar de recorrido independiente de los muebles y la arquitectura.
 const playerAvatar=new THREE.Group();playerAvatar.name='Avatar local · Fase 1';world.add(playerAvatar);
 const avatarBody=new THREE.Group();playerAvatar.add(avatarBody);
-const skin=material('#d6a486'),uniform=material('#1760ac'),pants=material('#263b52'),shoe=material('#17212f'),hair=material('#362b28');
-meshBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);
-meshBox(avatarBody,.30,.32,.29,0,1.61,0,skin);
-meshBox(avatarBody,.32,.11,.31,0,1.76,0,hair);
-meshBox(avatarBody,.16,.05,.014,-.105,1.32,-.129,material('#eef6ff'),false);
+const skin=material('#d6a486'),uniform=material('#1760ac'),pants=material('#263b52'),shoe=material('#17212f'),hair=material('#362b28');uniform.userData.senatiSurface=pants.userData.senatiSurface='fabric';
+function avatarBox(parent,w,h,d,x,y,z,mat,shadow=true){const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);mesh.position.set(x,y,z);mesh.castShadow=shadow;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+avatarBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);
+avatarBox(avatarBody,.30,.32,.29,0,1.61,0,skin);
+avatarBox(avatarBody,.32,.11,.31,0,1.76,0,hair);
+avatarBox(avatarBody,.16,.05,.014,-.105,1.32,-.129,material('#eef6ff'),false);
 function limb(x,y,w,h,d,m,isLeg){
   const pivot=new THREE.Group();pivot.position.set(x,y,0);avatarBody.add(pivot);
-  meshBox(pivot,w,h,d,0,-h/2,0,m);
-  if(isLeg)meshBox(pivot,w+.035,.11,d+.10,0,-h-.025,-.04,shoe);
-  else meshBox(pivot,w*.86,.12,d*.9,0,-h-.055,0,skin);
+  avatarBox(pivot,w,h,d,0,-h/2,0,m);
+  if(isLeg)avatarBox(pivot,w+.035,.11,d+.10,0,-h-.025,-.04,shoe);
+  else avatarBox(pivot,w*.86,.12,d*.9,0,-h-.055,0,skin);
   return pivot;
 }
 const limbs=[limb(-.29,1.39,.13,.46,.16,uniform,false),limb(.29,1.39,.13,.46,.16,uniform,false),

@@ -58,9 +58,9 @@ let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,w
 const walkAvatar=new THREE.Group();walkAvatar.name='Avatar temporal del recorrido';scene.add(walkAvatar);walkAvatar.visible=false;
 const walkBody=new THREE.Group();walkAvatar.add(walkBody);
 const walkMat=color=>new THREE.MeshStandardMaterial({color,roughness:.78});
-const walkSkin=walkMat('#d6a486'),walkUniform=walkMat('#1760ac'),walkPants=walkMat('#263b52'),walkShoe=walkMat('#17212f');
+const walkSkin=walkMat('#d6a486'),walkUniform=walkMat('#1760ac'),walkPants=walkMat('#263b52'),walkShoe=walkMat('#17212f');walkUniform.userData.senatiSurface=walkPants.userData.senatiSurface='fabric';
 function avatarBox(parent,w,h,d,x,y,z,mat){
-  const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+  const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
 }
 avatarBox(walkBody,.42,.58,.24,0,1.14,0,walkUniform);
 avatarBox(walkBody,.30,.32,.29,0,1.61,0,walkSkin);
