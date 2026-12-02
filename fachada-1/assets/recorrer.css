@@ -34,3 +34,5 @@
 .walk-active:has(.senati-game-ui:not([hidden])) #fps{visibility:hidden}
 .pc-window{border:1px solid #536783;border-radius:14px;background:#172337;box-shadow:0 20px 70px #0009}.pc-top{background:#111c2d}.pc-main{color:#edf5ff}.pc-main p,.pc-main small{color:#b6c6dc}.pc-actions button{border:1px solid #5c7da8;background:#263e60;color:#fff;padding:10px 13px;border-radius:8px;cursor:pointer;font-weight:700}.pc-actions a{border-radius:8px}
 @media(max-width:760px){.walk-active .viewer-top{left:6px;top:68px;max-width:44vw}.walk-active:has(.sw-map:not([hidden])) .viewer-top{visibility:hidden}.walk-active .viewer-bottom{bottom:100px;left:6px;max-width:42vw}.walk-active .viewer-top>*{font-size:10px;padding:4px 6px}}
+
+@media(pointer:coarse){.walk-active .viewer-top{top:116px}.walk-active .viewer-bottom{bottom:125px}}
