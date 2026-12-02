@@ -103,10 +103,10 @@ export function renderEnhanced(renderer,scene,camera){
 export function mountGraphicsQuality({container,renderer,sun,scene,shadowRadius=54,onChange}){
  const context={renderer,sun,scene,shadowRadius};let current=getQuality();
  const field=document.createElement('label');field.className='graphics-quality-control';field.htmlFor='senati-graphics-quality';
- const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · Campus PBR';
+ const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · R6.1 Campus';
  const select=document.createElement('select');select.id='senati-graphics-quality';select.setAttribute('aria-label','Calidad gráfica del escenario 3D');
  for(const [id,preset] of Object.entries(QUALITY_PRESETS)){const option=document.createElement('option');option.value=id;option.textContent=preset.label;select.append(option);}
- const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='Cielo HDR procedural, PBR y sombras. Modo cinematográfico opcional.';
+ const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='Cielo estilizado, reflejos PBR y sombras de cobertura ampliada. Modo cinematográfico opcional.';
  const autoLabel=document.createElement('label');autoLabel.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin-top:6px';const auto=document.createElement('input');auto.type='checkbox';auto.checked=getAdaptive();autoLabel.append(auto,document.createTextNode('Resolución adaptativa · objetivo 60 FPS'));
  const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Modo cinematográfico · GTAO + bloom'));
  const stats=document.createElement('small');stats.className='graphics-quality-caption';stats.textContent='Midiendo FPS · objetivo 60';stateFor(renderer).stats=stats;

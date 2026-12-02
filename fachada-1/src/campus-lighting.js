@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {Sky} from 'three/addons/objects/Sky.js';
+import {createGameSky,shadowBounds} from './game-sky.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-export const SUN_DIRECTION=new THREE.Vector3(-Math.cos(50*Math.PI/180)*Math.sin(35*Math.PI/180),Math.sin(50*Math.PI/180),Math.cos(50*Math.PI/180)*Math.cos(35*Math.PI/180)).normalize();
+export const SUN_DIRECTION=new THREE.Vector3(Math.cos(48*Math.PI/180)*Math.sin(46*Math.PI/180),Math.sin(48*Math.PI/180),Math.cos(48*Math.PI/180)*Math.cos(46*Math.PI/180)).normalize();
 let hdr=null;
 export function proceduralHDR(){
  if(hdr)return hdr;
@@ -23,18 +23,17 @@ export function makeIBL(renderer,preview=false){
 }
 export function setCampusSky(scene,state,mode,preview=false){
  if(!state.sky){
-  const sky=new Sky();sky.name='Cielo atmosférico · solo visual';sky.scale.setScalar(450);sky.material.depthWrite=false;sky.material.fog=false;sky.frustumCulled=false;sky.renderOrder=-1000;
-  const u=sky.material.uniforms;u.turbidity.value=2.2;u.rayleigh.value=1.1;u.mieCoefficient.value=.005;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(SUN_DIRECTION);scene.add(sky);state.sky=sky;
+  const sky=createGameSky();scene.add(sky);state.sky=sky;
  }
  state.sky.visible=mode==='day'&&!preview;
- if(!preview){if(!scene.fog?.isFogExp2)scene.fog=new THREE.FogExp2(0xcfe0f5,.0028);scene.fog.density=mode==='rain'?.008:mode==='night'?.0035:.0028;scene.fog.color.set(mode==='day'?0xcfe0f5:scene.background);}
+ if(!preview){if(!scene.fog?.isFogExp2)scene.fog=new THREE.FogExp2(0xcfe0f5,.0028);scene.fog.density=mode==='rain'?.006:mode==='night'?.0035:.0017;scene.fog.color.set(mode==='day'?0xd3edff:scene.background);}
 }
 export function configureSun(sun,preview,radius){
  if(!sun)return;
  if(preview){sun.position.set(5,8,6);sun.target.position.set(0,0,0);}
- else{sun.position.copy(SUN_DIRECTION).multiplyScalar(65);sun.target.position.set(0,0,0);}
+ else{sun.position.copy(SUN_DIRECTION).multiplyScalar(Math.max(65,radius*1.65));sun.target.position.set(0,0,0);}
  sun.target.updateMatrixWorld();
  const c=sun.shadow.camera;
- Object.assign(c,preview?{left:-radius,right:radius,top:radius,bottom:-radius,near:.2,far:35}:{left:-34,right:34,top:28,bottom:-28,near:1,far:110});c.updateProjectionMatrix();
- sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;sun.shadow.radius=2;sun.shadow.needsUpdate=true;
+ Object.assign(c,shadowBounds(preview,radius));c.updateProjectionMatrix();
+ sun.shadow.bias=-.0003;sun.shadow.normalBias=.035;sun.shadow.radius=3;sun.shadow.needsUpdate=true;
 }

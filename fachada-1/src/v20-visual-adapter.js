@@ -27,6 +27,8 @@ function role(obj,mat){
  if(map&&/pista de concreto|Pasaje entre talleres|Suelo general|Rampa|Plaza|Vereda|Atrio posterior|Descanso|Terraza|Base del seto/i.test(name))return /adoqu[ií]n|Vereda|Atrio|Descanso/.test(name)?'tile':'concrete';
  if(map?.image?.width===256&&map.image.height===256&&map.repeat.x===5&&map.repeat.y===5&&mat.roughness>=.8)return 'tile';
  if(tree&&hex==='75634d')return 'bark';
+ if(tree&&['34633d','487a44','78a349','648c40'].includes(hex))return 'foliage';
+ if(!map&&['253d42','2d434d','455860','5b727b','27333a'].includes(hex))return 'glass';
  if(!map&&['1251cb','0047ab','0047ba'].includes(hex))return 'panel';
  if(!map&&(/Montante aluminio|Travesaño aluminio|Tirador de puerta|Baranda|Poste de baranda/.test(name)||['adb7b9','a53b34','d4d9da','a8aba9'].includes(hex)))return 'steel';
  if(car&&!map&&mat.metalness===.25&&mat.roughness===.4)return 'paint';
@@ -40,13 +42,16 @@ function enhanced(mat,kind){
  if(['concrete','tile','asphalt','bark'].includes(kind)){
   out=mat.clone();const repeat=mat.map?.repeat;
   architecturalSurface(out,kind,repeat?.x??3,repeat?.y??3);
+  if(kind==='concrete'){out.normalScale.setScalar(.16);out.aoMapIntensity=.38;}
+  if(kind==='tile'){out.normalScale.setScalar(.18);out.aoMapIntensity=.42;}
   // Mantener transformaciones UV de la textura original (adoquín en espiga).
   if(mat.map&&mat.map.rotation){for(const key of ['normalMap','roughnessMap','aoMap']){const tex=out[key].clone();tex.rotation=mat.map.rotation;tex.center.copy(mat.map.center);tex.offset.copy(mat.map.offset);tex.needsUpdate=true;out[key]=tex;}}
  }else if(kind==='glass'){
   out=facadeGlass({color:mat.color.clone(),opacity:mat.transparent?mat.opacity:1,office:!mat.transparent});
-  out.side=mat.side;out.depthWrite=mat.depthWrite;out.transparent=mat.transparent;out.opacity=mat.opacity;
+  out.side=mat.side;out.depthWrite=mat.depthWrite;out.transparent=mat.transparent;out.opacity=mat.opacity;out.roughness=.16;out.envMapIntensity=2.2;out.clearcoat=.85;out.clearcoatRoughness=.10;
  }else if(kind==='panel'){out=corporatePanel(mat.color.clone());}
  else if(kind==='paint'){out=vehiclePaint(mat.color.getHexString().replace(/^/,'#')).clone();}
+ else if(kind==='foliage'){out=mat.clone();out.roughness=.78;out.metalness=0;out.emissive.copy(mat.color);out.emissiveIntensity=.055;}
  else if(kind==='steel'){out=mat.clone();out.metalness=.75;out.roughness=.35;}
  else if(kind==='letters'||kind==='lamp'||kind==='sign'){
   out=new THREE.MeshStandardMaterial({color:mat.color.clone(),map:mat.map||null,roughness:kind==='letters'?.25:.55,metalness:0,emissive:kind==='lamp'?0xffdfa8:0xdbeafe,emissiveIntensity:kind==='lamp'?.65:.20,emissiveMap:mat.map||null});

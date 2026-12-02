@@ -369,7 +369,7 @@ if (isset($_GET['mp'])) {
 </div>
 
 <script type="module">
-import * as T from './public/assets/multiplayer-three.js?v=world-r5';
+import * as T from './public/assets/multiplayer-three.js?v=campus-r61';
 import {pushSnapshot,samplePeer,liftPosition as valeryLiftPosition,liftDoorOpen} from './src/valery-sync.js';
 import {advanceJump,sweepAxes,gameKey,movementKeys,movementVector,stairBase,isTyping} from './src/movement-core.js';
 import {speedBoost} from './src/campus-education.js';
