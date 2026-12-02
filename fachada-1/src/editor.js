@@ -652,7 +652,7 @@ function createModel(key, seated=false) {
       g.userData.secondaryColorMaterial=deskEdgeMat;
       // Escritorio con orientación local inequívoca: frente = +Z, posterior = -Z.
       // La huella es idéntica en todas las instancias: 158 x 72 cm.
-      mesh(g,new RoundedBoxGeometry(DESK_LENGTH,.10,DESK_DEPTH,.035,4),deskMat,0,deskTopY,0);
+      mesh(g,new RoundedBoxGeometry(DESK_LENGTH,.10,DESK_DEPTH,3,.035),deskMat,0,deskTopY,0);
       box(g,DESK_LENGTH+.025,.025,DESK_DEPTH+.02,deskEdgeMat,0,deskTopY-.065,0);
       // Canal posterior para cableado: identifica el lado donde va el monitor.
       box(g,.92,.012,.045,mat(0x343b43,.8),0,.837,-.315);

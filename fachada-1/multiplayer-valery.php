@@ -478,7 +478,7 @@ function buildAvatar(){
   const root = new THREE.Group(); root.position.y = .15; body.add(root); parts.root = root;
 
   // pelvis + torso
-  const pelvis=tailoredMesh(state.outfit==='senati'?'#191b22':state.pantColor,[[.86,.001,.001],[.91,.18,.11],[.99,.235,.145],[1.08,.245,.15],[1.14,.24,.14],[1.15,.001,.001]],40);root.add(pelvis);
+  const pelvis=tailoredMesh(state.outfit==='senati'?'#191b22':state.pantColor,[[.86,.001,.001],[.91,.18,.11],[.99,.235,.145],[1.08,.245,.15],[1.14,.24,.14],[1.15,.001,.001]],40);pelvis.material.userData.senatiSurface='fabric';root.add(pelvis);
   const pantColor = state.outfit === 'senati' ? '#191b22' : state.pantColor;
   const casualFormal = state.outfit==='casual' && state.jacket!=='none';
   const torsoColor = state.outfit === 'senati' ? '#0d56b6' : (casualFormal ? '#f4f6fb' : state.shirtColor);
@@ -657,9 +657,9 @@ function buildAvatar(){
   // Pantalón de malla continua, con caída recta y sin rodillas esféricas.
   function makeLeg(side){
     const g=new THREE.Group();g.position.set(side*.125,1.02,0);root.add(g);
-    const leg=tailoredMesh(pantColor,[[-.65,.001,.001],[-.62,.083,.086],[-.54,.091,.096],[-.40,.101,.108],[-.20,.112,.115],[-.045,.12,.12],[.09,.11,.11],[.13,.001,.001]],32);g.add(leg);leg.material.detail=.8;
+    const leg=tailoredMesh(pantColor,[[-.65,.001,.001],[-.62,.083,.086],[-.54,.091,.096],[-.40,.101,.108],[-.20,.112,.115],[-.045,.12,.12],[.09,.11,.11],[.13,.001,.001]],32);g.add(leg);leg.material.detail=.8;leg.material.userData.senatiSurface='fabric';
     const knee=new THREE.Group();knee.position.y=-.58;g.add(knee);
-    const shin=tailoredMesh(pantColor,[[-.54,.001,.001],[-.525,.076,.083],[-.45,.080,.086],[-.26,.084,.089],[-.09,.088,.095],[.035,.089,.095],[.09,.001,.001]],32);shin.material.detail=.8;knee.add(shin);
+    const shin=tailoredMesh(pantColor,[[-.54,.001,.001],[-.525,.076,.083],[-.45,.080,.086],[-.26,.084,.089],[-.09,.088,.095],[.035,.089,.095],[.09,.001,.001]],32);shin.material.detail=.8;shin.material.userData.senatiSurface='fabric';knee.add(shin);
     const shoeColor=state.shoeColor==='black'?'#171a20':state.shoeColor==='white'?'#eef4ff':state.shoeColor==='brown'?'#694631':state.shoesType==='shoes'?'#16191e':state.shoesType==='sport'?'#d3dcef':'#eef4ff';
     const soleColor=state.shoesType==='shoes'?'#14161a':'#c1cbd7';
     const ankle=new THREE.Group();ankle.position.y=-.55;knee.add(ankle);

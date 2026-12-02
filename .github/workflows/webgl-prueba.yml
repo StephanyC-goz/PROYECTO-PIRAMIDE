@@ -1,0 +1,35 @@
+name: Verificar WebGL fase 2
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/scripts/verificar-webgl.mjs'
+      - 'fachada-1/src/calidad-grafica.js'
+      - 'fachada-1/src/surface-pbr.js'
+      - 'fachada-1/src/contact-post.js'
+      - '.github/workflows/webgl-prueba.yml'
+permissions:
+  contents: read
+jobs:
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/verificar-webgl.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-webgl-fase2
+          path: fachada-1/webgl-*.png
+          if-no-files-found: ignore
