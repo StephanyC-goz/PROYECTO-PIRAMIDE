@@ -1,5 +1,6 @@
 /** Fase 2: render compartido, sin modificar geometría, colisiones o colores base. */
 import * as THREE from 'three';
+import {animateCycle,createRain} from './game-ambience.js';
 import {makeIBL,setCampusSky,configureSun} from './campus-lighting.js';
 import {CampusPipeline} from './campus-pipeline.js';
 import {materialKind,applySurface} from './surface-pbr.js';
@@ -52,14 +53,14 @@ function refineMaterials(renderer,state,scene){
  });
 }
 export function applyVisualClimate({renderer,scene,hemi,sun,fill},mode='day'){
- const state=stateFor(renderer),key=Object.hasOwn(LIGHTING,mode)?mode:'day',p=LIGHTING[key];state.climate=key;
+ const state=stateFor(renderer),key=Object.hasOwn(LIGHTING,mode)?mode:'day',p=LIGHTING[key];state.climate=key;state.autoClimate=mode==='auto';state.climateContext={renderer,scene,hemi,sun,fill};state.cycleStart=performance.now();state.lastClimate=-Infinity;
  if(scene.background?.isColor)scene.background.setHex(p.sky);else scene.background=new THREE.Color(p.sky);
  if(scene.fog)scene.fog.color.copy(scene.background);
- setCampusSky(scene,state,key,state.preview);
+ setCampusSky(scene,state,key,state.preview);if(state.sky){const u=state.sky.material.uniforms;u.zenith.value.set('#4b9cec');u.horizon.value.set('#d3edff');u.cloud.value.set('#f4f9ff');}
  if(hemi){hemi.color.setHex(key==='night'?0xaac6f8:0xb5d6ff);hemi.groundColor.setHex(p.ground);hemi.intensity=state.preview?Math.max(1.35,p.hemi):p.hemi;}
  if(sun){sun.color.setHex(p.sunColor);sun.intensity=p.sun;}
  if(fill)fill.intensity=p.fill;
- scene.environmentIntensity=QUALITY_PRESETS[state.key].environment*p.environment;
+ state.environmentBase=QUALITY_PRESETS[state.key].environment;scene.environmentIntensity=state.environmentBase*p.environment;
  renderer.shadowMap.needsUpdate=true;
 }
 export function applyGraphicsQuality(context,value,{persist=true}={}){
@@ -77,15 +78,22 @@ export function applyGraphicsQuality(context,value,{persist=true}={}){
  if(key!=='rendimiento')makeEnvironment(renderer,state,scene);
  scene.environment=key==='rendimiento'?null:state.environment?.texture??null;
  setCampusSky(scene,state,state.climate,state.preview);
- scene.environmentIntensity=preset.environment*LIGHTING[state.climate].environment;
+ state.environmentBase=preset.environment;scene.environmentIntensity=preset.environment*LIGHTING[state.climate].environment;
  setResolution(renderer,state);renderer.shadowMap.needsUpdate=true;if(persist)save(KEY,key);
  return key;
 }
 export function setAdaptiveResolution(renderer,value){
  const state=stateFor(renderer);state.auto=!!value;state.adaptive=1;save(AUTO,String(state.auto));setResolution(renderer,state);
 }
+export function enableWorldWeather(renderer,scene,outside){const s=stateFor(renderer);s.weatherOutside=outside;s.weatherScene=scene;}
 export function renderEnhanced(renderer,scene,camera){
  const s=stateFor(renderer),now=performance.now(),p=QUALITY_PRESETS[s.key];
+ const dt=Math.min(.05,Math.max(0,(now-(s.lastWeatherFrame??now))/1000));s.lastWeatherFrame=now;
+ if(s.sky?.visible&&s.sky.material.uniforms.time)s.sky.material.uniforms.time.value=now/1000;
+ if(s.autoClimate&&!s.preview&&s.climateContext&&now-s.lastClimate>=250){animateCycle(s.climateContext,s,(now-s.cycleStart)/1000);s.lastClimate=now;renderer.shadowMap.needsUpdate=true;}
+ const raining=s.climate==='rain'&&!s.autoClimate&&!s.preview&&s.weatherScene===scene&&s.weatherOutside?.()&&s.key!=='rendimiento';
+ if(raining&&!s.rain){s.rain=createRain();scene.add(s.rain.mesh);}
+ if(s.rain){s.rain.mesh.visible=!!raining;if(raining)s.rain.update(dt,camera.position,s.key==='equilibrado'?100:s.key==='alto'?200:320);}
  if(!s.start)s.start=now;s.count++;s.frame++;
  if(now-s.start>=2000){
   s.fps=Math.round(s.count*1000/(now-s.start));s.count=0;s.start=now;

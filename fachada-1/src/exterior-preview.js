@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildPiramideSENATI} from './piramide-senati.js';
-import {mountGraphicsQuality,renderEnhanced,applyVisualClimate} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather} from './calidad-grafica.js';
 import {EXTERIOR_INVENTORY} from './exterior-campus.js';
 const stage=document.getElementById('stage');
 try{
@@ -12,7 +12,7 @@ try{
  const climate=document.getElementById('campus-climate');
  const setClimate=()=>applyVisualClimate({renderer,scene,hemi,sun},climate?.value||'day');
  setClimate();climate?.addEventListener('change',setClimate);
- const building=buildPiramideSENATI(scene,{mode:'exterior',roofVisible:true});
+ const building=buildPiramideSENATI(scene,{mode:'exterior',roofVisible:true});enableWorldWeather(renderer,scene,()=>true);
  const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500),orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=4;orbit.maxDistance=240;orbit.maxPolarAngle=Math.PI*.78;
  const views=[[-32,3.8,35,-30,0,22],[-28,4,31,-28,0,22],[-48,4,2,-22,7,3],[-47,5,-13,-23,7,1],[3,5,-29,3,1,-15],[49,5,-23,28,1,-12],[39,5,29,29,1,8]];
  const descriptions=EXTERIOR_INVENTORY;

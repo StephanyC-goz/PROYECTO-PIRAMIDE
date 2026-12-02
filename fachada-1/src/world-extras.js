@@ -1,5 +1,5 @@
 // R6: extensiones locales del progreso existente. Sin dependencias, servidor ni geometría.
-export const CLIMATES=Object.freeze({day:'Día',sunset:'Atardecer',rain:'Cielo nublado',night:'Noche'});
+export const CLIMATES=Object.freeze({day:'Día',sunset:'Atardecer',rain:'Lluvia exterior',night:'Noche',auto:'Ciclo día/noche · 6 min'});
 export const EXTRA_THEMES=Object.freeze({amber:{label:'Ámbar',color:'#c27a17',price:6},cyan:{label:'Turquesa',color:'#087d9b',price:6}});
 export const LESSONS=Object.freeze([
  {id:'sql',title:'Bases de datos · SQL',q:'¿Qué consulta obtiene los alumnos activos?',answers:['DELETE FROM alumnos','SELECT * FROM alumnos WHERE activo = 1','UPDATE alumnos SET activo = 1'],correct:1,detail:'SELECT consulta datos; WHERE filtra las filas sin cambiarlas.'},
