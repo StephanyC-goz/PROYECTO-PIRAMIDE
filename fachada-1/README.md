@@ -1,4 +1,4 @@
-# SENATI WORLD · R5
+# SENATI WORLD · R6 (primera entrega incremental)
 
 Proyecto educativo Three.js / Vite + PHP / MySQL. La rama `prueba` contiene la versión activa: Pirámide V22 (pasillo en zigzag y salida corregida), atrio R3 y mejoras de movimiento, materiales, interacciones, interfaz y actividades educativas.
 
@@ -58,3 +58,6 @@ WASD caminar, Shift correr, Espacio saltar/levantarse, C/Ctrl agacharse, V cambi
 El progreso educativo se guarda localmente en el navegador por modo/perfil. Las recompensas, carnet y productos son virtuales. El modelo no es un plano constructivo ni una ruta de evacuación certificada. No expongas la instalación a Internet sin una revisión de seguridad.
 
 Las copias obsoletas de visores, instrucciones y scripts de versiones retiradas se conservan en el historial Git, no en el árbol activo. Las demás ramas no se modifican.
+
+## Evolución R6
+Consulta [EVOLUCION_R6.md](EVOLUCION_R6.md) para alcance, protección y pendientes. H → A abre aplicaciones adicionales.

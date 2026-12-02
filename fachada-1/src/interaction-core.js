@@ -1,3 +1,4 @@
+import {getInteractionVolume} from './world-extras.js';
 import {boost} from './campus-education.js';
 import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES} from './game-ui.js';
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
@@ -51,7 +52,7 @@ export function createProximityPrompt(){
  let el=null,last='';function hide(){if(el)el.hidden=true;}
  function show(a,camera,canvas,{seated=false,blocked=false}={}){
   if(!a||!canvas||blocked){hide();if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:38px;height:38px;background:#eaf4ff;color:#172338;border:3px solid #3188ee;border-radius:50%;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
-  const label=seated?'Levantarse · Espacio':a.title||'Interactuar';if(last!==label){el.lastChild.textContent=label;last=label;el.animate?.([{opacity:.45,scale:'.92'},{opacity:1,scale:'1'}],{duration:170});}
+  const icons={bench:'▰',chair:'▰',door:'▯',lift:'↕',pc:'▣',vending:'▤',brochure:'▱',activity:'★',reception:'ⓘ',safety:'✚',fan:'✳',info:'ⓘ'};const label=seated?'Levantarse · Espacio':(icons[a.kind]||'◇')+'  '+(a.title||'Interactuar')+' · Disponible';if(last!==label){el.lastChild.textContent=label;last=label;el.animate?.([{opacity:.45,scale:'.92'},{opacity:1,scale:'1'}],{duration:170});}
   camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??camera.position.y-1.1)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
   const visible=!seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
   el.style.left=(visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2)+'px';el.style.top=(visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.87)+'px';el.hidden=false;el.style.display='flex';
@@ -93,7 +94,7 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
   const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.onclick=close;top.append(closeButton);el.append(top);
   const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
   const p=document.createElement('p');p.textContent=body;el.append(p);
-  const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
+  const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';else if(options.grid)choicesEl.className='sw-inventory-grid';for(const choice of choices){const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
   const hint=document.createElement('small');hint.textContent='Pulsa la tecla indicada · Q para cerrar';el.append(hint);el.hidden=false;onChange(true);
  }
  function handle(e){
@@ -110,7 +111,7 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
   open(title,'Selecciona una actividad de aprendizaje.',COMPUTER_TASKS, key=>{
    const task=COMPUTER_TASKS.find(t=>t.key===key);if(!task)return;
    open(task.label,task.question,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
-    const id='pc:'+task.key,first=i===task.correct&&!session.completed.has(id);if(first){session.completed.add(id);session.credits+=3;interactionSound('reward');}save();open(i===task.correct?'Respuesta correcta':'Revisa tu respuesta',task.detail+(first?' · +3 créditos y 40 XP':''),[{key:'1',label:'Otra actividad'}],()=>computer(title));
+    const id='pc:'+task.key,first=i===task.correct&&!session.completed.has(id);if(first){session.completed.add(id);session.credits=Math.min(999,session.credits+3);interactionSound('reward');}save();open(i===task.correct?'Respuesta correcta':'Revisa tu respuesta',task.detail+(first?' · +3 créditos y 40 XP':''),[{key:'1',label:'Otra actividad'}],()=>computer(title));
    });
   });
  }
@@ -139,7 +140,7 @@ export function toggleBrochure(session){session.brochure=!session.brochure;retur
 let audio=null;
 export function interactionSound(type='tap'){
  try{if(typeof window==='undefined'||localStorage.getItem('senati-interaction-sound')==='off')return;const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio??=new Audio();if(audio.state==='suspended')audio.resume().catch(()=>{});
- const notes={tap:[560],sit:[540,380],stand:[380,620],lift:[440,660],buy:[440,660,880],error:[180,160],reward:[523,659,784],paper:[820,620],camera:[420]}[type]||[560];notes.forEach((hz,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+i*.08;osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.055,start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.095);osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+.1);});}catch{}
+ if(getInteractionVolume()===0)return;const notes={tap:[560],sit:[540,380],stand:[380,620],lift:[440,660],buy:[440,660,880],error:[180,160],reward:[523,659,784],paper:[820,620],camera:[420]}[type]||[560];notes.forEach((hz,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+i*.08;osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.001,.055*getInteractionVolume()),start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.095);osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+.1);});}catch{}
 }
 export function createViewTransition(){let from=null,t=0;return {begin(camera){from=camera.clone();t=0;},clear(){from=null;},sample(camera,dt){if(!from)return camera;t+=Math.min(.05,Math.max(0,dt));const f=Math.min(1,t/.28);if(f===1){from=null;return camera;}const k=f*f*(3-2*f);const result=camera.clone();result.position.lerpVectors(from.position,camera.position,k);result.quaternion.copy(from.quaternion).slerp(camera.quaternion,k);result.updateMatrixWorld();return result;}};}
 const TASKS={network:{q:'¿Qué dispositivo conecta redes diferentes?',answers:['Router','Monitor','Teclado'],correct:0},code:{q:'¿Qué estructura repite instrucciones?',answers:['Comentario','Bucle','Variable'],correct:1},orientation:{q:'¿Qué debes seguir al evacuar?',answers:['Las señales y al personal','Los rumores','El ascensor'],correct:0}};
@@ -152,6 +153,6 @@ export function openCampusAction(panel,session,a){
  });return true;}
  if(a.kind==='brochure'){const held=toggleBrochure(session);a.use?.(held);interactionSound('paper');panel.open(held?'Folleto recogido':'Folleto devuelto',stock());return true;}
  if(a.kind==='activity'){const task=TASKS[a.activity];if(!task)return false;panel.open(a.title,task.q,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
-  const correct=i===task.correct,first=correct&&!session.completed.has(a.activity);if(first){session.completed.add(a.activity);session.credits+=3;}interactionSound(correct?'reward':'error');panel.open(correct?'¡Reto superado!':'Intenta otra vez',(first?'+3 créditos. ':correct?'Reto ya completado. ':'Revisa tu respuesta. ')+stock(),[{key:'1',label:'Volver'}],()=>openCampusAction(panel,session,a));});return true;}
+  const correct=i===task.correct,first=correct&&!session.completed.has(a.activity);if(first){session.completed.add(a.activity);session.credits=Math.min(999,session.credits+3);}interactionSound(correct?'reward':'error');panel.open(correct?'¡Reto superado!':'Intenta otra vez',(first?'+3 créditos. ':correct?'Reto ya completado. ':'Revisa tu respuesta. ')+stock(),[{key:'1',label:'Volver'}],()=>openCampusAction(panel,session,a));});return true;}
  return false;
 }
