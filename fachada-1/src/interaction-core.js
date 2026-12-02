@@ -1,11 +1,12 @@
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
-export function nearestInteraction(items,x,z,floor){
+export function nearestInteraction(items,x,z,floor,feetY=null){
  let best=null,bestScore=Infinity;
  for(const item of items){
   if(!item||item.floor!==floor||item.disabled)continue;
+  if(feetY!==null&&Number.isFinite(item.y)&&Math.abs(feetY-item.y)>1.05)continue;
   const d=Math.hypot(x-item.x,z-item.z),range=item.range??1.8;
   if(!Number.isFinite(d)||d>range)continue;
-  const score=d/range+(item.priority??0)*.08;
+  const score=d/range+(item.priority??0)*.08-(item.seatTop!==undefined?.20:0);
   if(score<bestScore){best=item;bestScore=score;}
  }
  return best;
@@ -16,7 +17,7 @@ export function campusInteractions(root){
  root.traverse(o=>{
   if(!o.isGroup)return;
   const name=o.name||'';let kind,title,body;
-  if(name==='Banca de granito oscuro'){kind='bench';title='Banca de descanso';}
+  if(name==='Banca de granito oscuro'){const p=o.getWorldPosition(o.position.clone()),yaw=o.rotation.y||0;for(const [i,offset] of [-1.1,0,1.1].entries())result.push({kind:'bench',title:'Sentarse · banca',x:p.x+Math.cos(yaw)*offset,y:p.y,z:p.z-Math.sin(yaw)*offset,yaw,floor:0,range:2.55,seatTop:p.y+.55,id:'exterior:'+p.x.toFixed(3)+':'+p.z.toFixed(3)+':'+i,object:o});return;}
   else if(/Zona de seguridad|Señal de salida|Punto de reunión/i.test(name)){kind='info';title='Señalización del campus';body='Identifica los puntos de reunión y sigue las indicaciones del personal en una emergencia. Este recorrido es una simulación educativa, no un plano de evacuación certificado.';}
   else if(/Gabinete rojo e hidrante|Papelera exterior|Caseta con puertas/i.test(name)){kind='info';title=name;body=/Gabinete/.test(name)?'Equipo de protección contra incendios. No lo manipules sin capacitación y autorización.':'Elemento de servicio del campus. Consulta al personal responsable antes de utilizarlo.';}
   if(!kind)return;
@@ -24,6 +25,33 @@ export function campusInteractions(root){
   result.push({kind,title,body,x:p.x,y:p.y,z:p.z,yaw:o.rotation.y||0,floor:0,range:kind==='bench'?2.3:2.6,priority:kind==='bench'?1:2,object:o});
  });
  return result;
+}
+// Las bancas del hall V20 son bloques sin nombre. Leer las superficies reales, no añadir geometría.
+export function buildingInteractions(building){
+ if(!building)return [];const result=campusInteractions(building.campus?.root),hall=building.interior?.getObjectByName('Hall central SENATI · primer piso según fotos');if(!hall)return result;
+ hall.updateWorldMatrix(true,true);const sx=building.scaleX||1,sz=building.scaleZ||1;
+ for(const o of hall.children){if(!o.isMesh)continue;const g=o.geometry?.parameters;if(!g)continue;const p=o.getWorldPosition(o.position.clone()),near=(a,b)=>Math.abs(a-b)<.035;
+  if(near(g.width,.49*sx)&&near(g.height,.07)&&near(g.depth,.48*sz)&&near(p.y,.465)){
+   const side=Math.sign(p.z);if(!near(Math.abs(p.z),9.62*sz))continue;
+   result.push({kind:'bench',title:'Sentarse · banca del hall',x:p.x,y:0,z:p.z,yaw:side>0?0:Math.PI,floor:0,range:2.35,seatTop:.50,id:'hall:'+p.x.toFixed(3)+':'+p.z.toFixed(3),object:o});
+  }else if(near(g.width,13.84*sx)&&near(g.height,.07)&&near(g.depth,.64*sz)&&near(p.y,.465)){
+   const count=Math.max(1,Math.floor(g.width/.8));for(let i=0;i<count;i++){const x=p.x-g.width/2+(i+.5)*g.width/count;result.push({kind:'bench',title:'Sentarse · banca azul',x,y:0,z:p.z,yaw:0,floor:0,range:2.3,seatTop:.50,id:'hall-blue:'+i,object:o});}
+  }
+ }return result;
+}
+export function chairInteraction(o,floor){const p=o.getWorldPosition(o.position.clone());return {kind:'chair',title:'Sentarse · silla',x:p.x,y:p.y,z:p.z,yaw:o.rotation.y-Math.PI/2,floor,range:2.25,seatTop:p.y+.62*Math.abs(o.scale.y),object:o};}
+export function seatOccupied(a,players){return players.some(p=>Math.abs(p.y-a.y)<1.2&&Math.hypot(p.x-a.x,p.z-a.z)<.52);}
+// ProximityPrompt: una única tarjeta flotante reutilizada. No añade mallas ni rayos por fotograma.
+export function createProximityPrompt(){
+ let el=null,last='';function hide(){if(el)el.hidden=true;}
+ function show(a,camera,canvas,{seated=false,blocked=false}={}){
+  if(!a||!canvas||blocked){hide();return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:34px;height:34px;background:white;color:#172338;border-radius:8px;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
+  const label=seated?'Levantarse · Espacio':a.title||'Interactuar';if(last!==label){el.lastChild.textContent=label;last=label;}
+  camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??0)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
+  const visible=!seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
+  el.style.left=(visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2)+'px';el.style.top=(visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.87)+'px';el.hidden=false;el.style.display='flex';
+ }
+ return {show,hide:()=>{hide();if(el)el.style.display='none';}};
 }
 export function doorCandidates(building,floor){
  if(!building)return [];
