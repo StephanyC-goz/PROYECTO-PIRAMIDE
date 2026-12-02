@@ -150,7 +150,7 @@ export function poseSeatLeg(pivot,seated){
 
 export const VIRTUAL_PRODUCTS=Object.freeze({drink:[{name:'Agua',price:2},{name:'Jugo',price:3},{name:'Bebida fría',price:3}],snack:[{name:'Galletas',price:2},{name:'Barra de cereal',price:3},{name:'Snack salado',price:3}]});
 export function createCampusSession(){return newProgress();}
-export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);return true;}
+export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||!Number.isInteger(session.credits)||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);if(Array.isArray(session.vendingLedger)){session.vendingLedger.push({name:product.name,price:product.price,at:Date.now()});if(session.vendingLedger.length>60)session.vendingLedger.shift();}return true;}
 export function toggleBrochure(session){session.brochure=!session.brochure;return session.brochure;}
 let audio=null;
 export function interactionSound(type='tap'){
