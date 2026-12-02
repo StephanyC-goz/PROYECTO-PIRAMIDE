@@ -92,7 +92,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
         <button class="scenario-card scenario-card-blank" id="blank-template">
           <span class="scenario-blank-icon">＋</span><span class="scenario-card-copy"><b>Escenario vacío</b><small>Un espacio nuevo para diseñar desde cero</small><em>Crear escenario</em></span>
         </button>
-        <div class="scenario-help"><b>Consejo</b><span>Guarda tus escenarios para reutilizarlos y preparar diferentes prácticas de clase. <a href="VISTA_DIMENSIONES_V10.html" target="_blank" rel="noopener">Ver medidas de la Pirámide V10</a>.</span></div>
+        <div class="scenario-help"><b>Consejo</b><span>Guarda tus escenarios para reutilizarlos y preparar diferentes prácticas de clase. <a href="VISTA_DIMENSIONES.html" target="_blank" rel="noopener">Ver medidas de la Pirámide</a>.</span></div>
       </div>
 
       <div class="left-tab-content" id="left-tab-properties">

@@ -1,38 +1,14 @@
-name: Compilar fase 1 en prueba
+name: Verificar y compilar SENATI WORLD en prueba
 on:
   push:
     branches: [prueba]
     paths:
-      - 'fachada-1/src/recorrer.js'
-      - 'fachada-1/src/editor.js'
-      - 'fachada-1/src/calidad-grafica.js'
-      - 'fachada-1/src/graphics-core.js'
-      - 'fachada-1/src/surface-pbr.js'
-      - 'fachada-1/src/contact-post.js'
-      - 'fachada-1/src/architectural-art.js'
-      - 'fachada-1/src/v20-visual-adapter.js'
-      - 'fachada-1/scripts/verificar-v20-fusion.mjs'
-      - 'fachada-1/src/piramide-senati.js'
-      - 'fachada-1/src/exterior-campus.js'
-      - 'fachada-1/src/senati-atrio.js'
-      - 'fachada-1/src/campus-lighting.js'
-      - 'fachada-1/src/campus-pipeline.js'
-      - 'fachada-1/src/scene-models.js'
-      - 'fachada-1/src/simulator.js'
-      - 'fachada-1/src/exterior-preview.js'
-      - 'fachada-1/src/multiplayer-three.js'
-      - 'fachada-1/scripts/verificar-graficos.mjs'
-      - 'fachada-1/index.php'
-      - 'fachada-1/src/movement-core.js'
-      - 'fachada-1/src/interaction-core.js'
-      - 'fachada-1/src/game-ui.js'
-      - 'fachada-1/src/campus-education.js'
-      - 'fachada-1/scripts/verificar-education.mjs'
-      - 'fachada-1/scripts/verificar-fase4.mjs'
-      - 'fachada-1/scripts/verificar-interacciones.mjs'
-      - 'fachada-1/scripts/verificar-hall.mjs'
-      - 'fachada-1/scripts/verificar-movimiento.mjs'
-      - 'fachada-1/multiplayer-valery.php'
+      - 'fachada-1/src/**'
+      - 'fachada-1/scripts/**'
+      - 'fachada-1/*.php'
+      - 'fachada-1/*.html'
+      - 'fachada-1/package*.json'
+      - 'fachada-1/vite.config.js'
       - '.github/workflows/compilar-prueba.yml'
 permissions:
   contents: write
@@ -54,7 +30,7 @@ jobs:
           cache: npm
           cache-dependency-path: fachada-1/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: node scripts/verificar-movimiento.mjs && node scripts/verificar-graficos.mjs && node scripts/verificar-v20-fusion.mjs && node scripts/verificar-interacciones.mjs && node scripts/verificar-hall.mjs && node scripts/verificar-fase4.mjs && node scripts/verificar-education.mjs
+      - run: npm run check
       - run: node --check src/recorrer.js && node --check src/editor.js
       - name: Validar sintaxis PHP y JavaScript multijugador
         run: |
@@ -77,5 +53,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f public/assets
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Compilar frontend V20 con fase 4"
+          git commit -m "Compilar frontend SENATI WORLD"
           git push origin HEAD:refs/heads/prueba

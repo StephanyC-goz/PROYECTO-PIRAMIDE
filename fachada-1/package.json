@@ -6,8 +6,9 @@
   "scripts": {
     "build": "vite build",
     "watch": "vite build --watch",
-    "check": "node scripts/verificar-proyecto.cjs && node scripts/verificar-v10.mjs && node scripts/verificar-exterior.mjs && node scripts/verificar-graficos.mjs",
-    "check:graficos": "node scripts/verificar-graficos.mjs"
+    "check": "node scripts/verificar-movimiento.mjs && node scripts/verificar-graficos.mjs && node scripts/verificar-v20-fusion.mjs && node scripts/verificar-interacciones.mjs && node scripts/verificar-hall.mjs && node scripts/verificar-fase4.mjs && node scripts/verificar-education.mjs && node scripts/verificar-limpieza.mjs",
+    "check:graficos": "node scripts/verificar-graficos.mjs",
+    "check:historico": "node scripts/verificar-proyecto.cjs && node scripts/verificar-v10.mjs && node scripts/verificar-exterior.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
