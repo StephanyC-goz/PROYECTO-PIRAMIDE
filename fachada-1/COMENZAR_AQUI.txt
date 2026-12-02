@@ -1,19 +1,8 @@
-FACHADA-1 - INICIO RAPIDO
+SENATI WORLD · R5
 
-Si clonaste el repositorio en C:\laragon\www\Tarea-67:
-  http://localhost/Tarea-67/
-
-Si copiaste solo fachada-1 a C:\laragon\www\fachada-1:
-  http://localhost/fachada-1/FACHADA_EXTERIOR.html
-
-Inicia Apache desde Laragon. El visor exterior funciona sin MySQL.
-Para el proyecto completo abre login.php en la misma carpeta e inicia MySQL.
-Solo en una instalacion nueva importa database/schema.sql; conserva tus datos existentes.
-
-Para actualizar los recursos graficos, abre PowerShell dentro de fachada-1:
-  npm ci
-  npm run check
-  npm run build
-
-Recarga con Ctrl+F5. Si Apache usa 8080, agrega :8080 tras localhost.
-No abras PHP haciendo doble clic. Consulta README.md para mas detalles.
+Consulta README.md para instalación, actualización, controles y pruebas.
+Si ya tienes el proyecto clonado en Laragon:
+  cd C:\laragon\www\SENATI-Prueba
+  git pull --ff-only origin prueba
+Inicia Apache y MySQL; abre http://localhost/SENATI-Prueba/fachada-1/
+Los recursos vienen compilados. No borres ni reimportes la base de datos existente.

@@ -95,12 +95,10 @@ const portal=current.root.getObjectByName('Puerta principal de vidrio de dos hoj
 const leaves=[portal.getObjectByName('Hoja izquierda'),portal.getObjectByName('Hoja derecha')];
 current.root.updateMatrixWorld(true);
 const sightline=new THREE.Raycaster(new THREE.Vector3(entry.x-8,1.55,entry.z+.25),new THREE.Vector3(1,0,0),0,8.06);
-assert(sightline.intersectObject(portal,true).length>0,'El vidrio cierra el vano cuando la puerta está cerrada');
-current.setDoorOpen(true);
+current.setDoorOpen(false); // Las puertas se mantienen abiertas aunque se pida cerrarlas.
 current.root.updateMatrixWorld(true);
 assert(leaves[0].rotation.y<0&&leaves[1].rotation.y>0,'Las hojas giran hacia la plaza');
-assert.equal(sightline.intersectObject(current.root,true).length,0,'El vano abierto queda despejado desde la plaza');
-current.setDoorOpen(false);
+assert.equal(sightline.intersectObject(portal,true).length,0,'El vano abierto queda despejado desde la plaza');
 // Buscar paso continuo por los puntos 1–7 y vuelta al inicio. Rejilla exterior de 25 cm.
 const step=.25,minX=-55,minZ=-43,cols=477,rows=345;
 const index=(x,z)=>Math.round((z-minZ)/step)*cols+Math.round((x-minX)/step);
@@ -120,10 +118,41 @@ console.log('Exterior OK: puerta lateral operativa y recorrido 1–7 continuo en
 assert.equal(current.rooms.length,10);
 assert.equal(current.bathrooms.length,2);
 assert.equal(current.elevators.length,2);
-assert.equal(current.classroomDoors.length,71);
-assert.equal(current.ground.rooms.filter(r=>r.kind==='classroom').length,7);
-assert.equal(current.ground.rooms.filter(r=>r.kind==='auditorium').length,1);
-assert.equal(current.ground.rooms.filter(r=>r.kind==='lab').length,1);
+assert.equal(current.classroomDoors.length,62);
+assert.equal(current.ground.rooms.filter(r=>r.kind==='classroom').length,2);
 assert.equal(current.floorWallBoxes.length,6);
 assert(current.floorWallBoxes.slice(2).every(w=>w.length===current.floorWallBoxes[2].length));
 console.log('Interior modular: seis plantas, 10 aulas, dos baños, dos ascensores y dos escaleras por planta.');
+
+// Primer piso: se camina desde la puerta hasta cada ambiente que pide el plano.
+{
+ const b=current,r=.18,st=.15,X0=b.walkBounds.left,Z0=b.walkBounds.back;
+ const nx=Math.ceil((b.walkBounds.right-X0)/st),nz=Math.ceil((b.walkBounds.front-Z0)/st);
+ const free=(x,z)=>canOccupyPyramidInterior(x,z,{walkBounds:b.walkBounds,entry:b.entry,doorOpen:true,floor:0,radius:r})&&
+  !b.floorWallBoxes[0].some(w=>x>w.x0-r&&x<w.x1+r&&z>w.z0-r&&z<w.z1+r);
+ const seen=new Set(),queue=[[Math.round((b.entry.x+.4-X0)/st),Math.round((b.entry.z-Z0)/st)]];seen.add(queue[0].join());
+ while(queue.length){const [i,j]=queue.pop();for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,c=j+dj;if(a<0||c<0||a>nx||c>nz||seen.has(a+','+c)||!free(X0+a*st,Z0+c*st))continue;seen.add(a+','+c);queue.push([a,c]);}}
+ const reach=(x,z)=>{const i=Math.round((x-X0)/st),j=Math.round((z-Z0)/st);for(let a=i-3;a<=i+3;a++)for(let c=j-3;c<=j+3;c++)if(seen.has(a+','+c))return true;return false;};
+ for(const [name,x,z] of [['cruce',-14.4,-.75],['Laboratorio 110',-12.35,-11.2],['Salón 210',-18,-11.2],['fondo del pasillo derecho',-14.4,12.6],['SS. HH. hombres',-17.2,5],['SS. HH. mujeres',-17.2,10.4],['pie de escalera A',-11.3,6.6],['pie de escalera B',-9.2,6.6],['hall central',1,0],['oficinas izquierda',1,-8.6],['pasarela derecha',1,7.6],['ascensor A',21.1,1.95],['ascensor B',13.85,2]])assert(reach(x,z),'Se puede llegar caminando: '+name);
+ console.log('Primer piso OK: pasillo, Laboratorio 110 y Salón 210, escaleras, SS. HH., hall y ascensores conectados.');
+}
+
+// Escaleras del primer piso y circulación de los pisos altos alrededor del hueco del hall.
+{
+ const b=current,r=.26,st=.15,X0=b.walkBounds.left,Z0=b.walkBounds.back;
+ const blocked=(f,x,z,radius)=>b.floorWallBoxes[f].some(w=>x>w.x0-radius&&x<w.x1+radius&&z>w.z0-radius&&z<w.z1+radius);
+ for(const s of b.ground.stairs){
+  for(let z=s.zBottom+.8;z>=s.zTop;z-=.1)assert(!blocked(0,s.x,z,.18),`Subida libre en ${s.name}, z=${z.toFixed(1)}`);
+  assert(!blocked(1,s.x,s.zTop-.35,r),'La llegada al piso 2 está libre: '+s.name);
+ }
+ for(let f=1;f<6;f++){
+  const start=f===1?[b.ground.stairs[0].x,b.ground.stairs[0].zTop-.35]:[13.85,2];
+  const cell=(x,z)=>[Math.round((x-X0)/st),Math.round((z-Z0)/st)];
+  const queue=[cell(...start)],seen=new Set([queue[0].join()]);
+  while(queue.length){const [i,j]=queue.pop();for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,c=j+dj,x=X0+a*st,z=Z0+c*st;if(seen.has(a+','+c)||x<X0||x>b.walkBounds.right||z<Z0||z>b.walkBounds.front||blocked(f,x,z,r))continue;seen.add(a+','+c);queue.push([a,c]);}}
+  const targets=[['ascensor B',13.85,2],['galería izquierda',0,-5.5],['galería derecha',0,5.5],...b.stairsByFloor(f).filter(s=>!b.ground.stairs.includes(s)).map(s=>[s.name,s.x,s.zBottom+.6])];
+  for(const [name,x,z] of targets){const [i,j]=cell(x,z);let ok=false;for(let a=i-3;a<=i+3;a++)for(let c=j-3;c<=j+3;c++)ok||=seen.has(a+','+c);assert(ok,`Piso ${f+1}: se llega a ${name}`);}
+  assert(blocked(f,0,4.6,r)&&blocked(f,0,-4.6,r)&&blocked(f,-7.5,0,r)&&blocked(f,11.3,0,r),'El hueco del hall tiene barandas');
+ }
+ console.log('Pisos OK: escaleras del primer piso despejadas, galerías conectadas y hueco protegido.');
+}

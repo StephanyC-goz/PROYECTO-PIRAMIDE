@@ -64,8 +64,8 @@ assert(content('src/piramide-senati.js').includes('root.scale.set(1,1,1)'), 'No 
 assert(m.exampleClassroom.width>=5&&m.exampleClassroom.depth>=6);
 assert(m.corridorWidth>=3&&m.staircase.width>=3.5&&m.elevator.width>=2);
 assert.equal(m.rooms.length,10);
-for(const doc of ['VISTA_DIMENSIONES_V10.html','INSTRUCCIONES_V10.md','assets/ev52-layout-public.js','src/piramide-senati.js','src/editor.js','src/recorrer.js'])assert(existsSync(resolve(root,doc)),`Existe: ${doc}`);
-const view=content('VISTA_DIMENSIONES_V10.html');
+for(const doc of ['VISTA_DIMENSIONES.html','README.md','assets/ev52-layout-public.js','src/piramide-senati.js','src/editor.js','src/recorrer.js'])assert(existsSync(resolve(root,doc)),`Existe: ${doc}`);
+const view=content('VISTA_DIMENSIONES.html');
 assert(view.includes("'./assets/ev52-layout-public.js'"),'Visor utiliza módulo público accesible en Apache');
 assert.equal(content('assets/ev52-layout-public.js'),content('src/ev52-layout.js'),'El visor comparte el código geométrico de la escena');
 const match=view.match(/<script type="module">([\s\S]*?)<\/script>/);
@@ -77,7 +77,7 @@ try{writeFileSync(temp,match[1]);execFileSync(process.execPath,['--check',temp])
 finally{if(existsSync(temp))unlinkSync(temp);}
 for(const f of ['src/ev52-layout.js','src/piramide-senati.js','src/editor.js','src/recorrer.js','src/simulator.js','src/scene-models.js'])execFileSync(process.execPath,['--check',resolve(root,f)]);
 assert(content('src/editor.js').includes('apply-dimensions'),'Editor mantiene escalado configurable');
-assert(content('src/recorrer.js').includes('takeElevator()'),'Recorrido tiene transporte simulado en ascensor');
+assert(content('src/recorrer.js').includes('function takeElevator('),'Recorrido tiene transporte simulado en ascensor');
 assert(content('src/piramide-senati.js').includes('floorWallBoxes'),'Colisiones por piso preservadas');
 console.log(`V10 OK: ${m.width}×${m.depth} m, ${EV52_ROOMS.length} salones/ambientes, ${EV52_WALL_SEGMENTS.length} tramos de paredes, ${EV52_STAIRWELLS.length} escaleras, 2 ascensores y ${ev52DeskPositions().length} estaciones por piso.`);
 console.log(`Ejemplo aula N3: ${m.exampleClassroom.width.toFixed(2)}×${m.exampleClassroom.depth.toFixed(2)} m; pasadizo ${m.corridorWidth.toFixed(2)} m; escalera ${m.staircase.width.toFixed(2)}×${m.staircase.length.toFixed(2)} m; ascensor ${m.elevator.width.toFixed(2)}×${m.elevator.depth.toFixed(2)} m.`);
@@ -87,8 +87,8 @@ assert(Math.abs((EV52_DOORS[0].x - EV52_ROOMS[0].x0) - (EV52_ROOMS[0].x1-EV52_RO
 assert(m.elevator.depth>2 && m.elevator.depth<3);
 assert(m.staircase.length>7 && m.staircase.length<8);
 
-assert.equal(EV52_GROUND.rooms.filter(r=>r.kind==='classroom').length,7);
-assert.equal(EV52_GROUND.rooms.filter(r=>r.kind==='auditorium').length,1);
-assert.equal(EV52_GROUND.rooms.filter(r=>r.kind==='lab').length,1);
-assert.equal(ev52DeskPositions(1,1,0).length,32);
+assert.deepEqual(EV52_GROUND.rooms.map(r=>r.label),['Laboratorio 110','Salón 210'],'El desvío izquierdo lleva al Laboratorio 110 y al Salón 210');
+assert.equal(EV52_GROUND.bathrooms.length,2,'SS. HH. de hombres y de mujeres');
+assert(EV52_GROUND.corridor.x1-EV52_GROUND.corridor.x0>=10,'Pasillo de entrada de al menos 10 m');
+assert.equal(ev52DeskPositions(1,1,0).length,8);
 assert.equal(ev52DeskPositions(1,1,1).length,40);

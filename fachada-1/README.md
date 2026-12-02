@@ -1,14 +1,38 @@
-# Fachada-1 · Pirámide SENATI 3D
+# SENATI WORLD · R5
 
-Proyecto didáctico de visualización exterior, editor de escenarios, recorrido de seis pisos y simulador de emergencias. Incluye inicio de sesión y base de datos MySQL.
+Proyecto educativo Three.js / Vite + PHP / MySQL. La rama `prueba` contiene la versión activa: Pirámide V22 (pasillo en zigzag y salida corregida), atrio R3 y mejoras de movimiento, materiales, interacciones, interfaz y actividades educativas.
 
-## Instalación
+## Abrir en Laragon
 
-Requisitos: Laragon o XAMPP con Apache, PHP 8.1 o posterior y MySQL/MariaDB (PDO MySQL habilitado); navegador con WebGL. Node.js para recompilar el frontend.
+Clona una sola vez, si aún no tienes el proyecto:
 
-1. Clona Tarea-67 en `C:\laragon\www\Tarea-67` o copia solo esta carpeta en `C:\laragon\www\fachada-1`.
-2. Inicia Apache y MySQL. Para una instalación nueva, importa `database/schema.sql` en phpMyAdmin. Si ya tienes la base `aula3d`, consérvala y revisa las migraciones necesarias (`database/ACTUALIZAR_BD_EXISTENTE.sql` y `database/usuarios.sql`). Haz copia de seguridad antes de aplicar migraciones.
-3. Desde la carpeta fachada-1, recompila el frontend para incluir los cambios más recientes:
+```powershell
+cd C:\laragon\www
+git clone --branch prueba --single-branch https://github.com/StephanyC-goz/Tarea-67.git SENATI-Prueba
+```
+
+Inicia Apache y MySQL en Laragon. Abre:
+
+- Editor: http://localhost/SENATI-Prueba/fachada-1/
+- Individual: http://localhost/SENATI-Prueba/fachada-1/recorrer.php?guest=1
+- Multijugador: http://localhost/SENATI-Prueba/fachada-1/multiplayer-valery.php
+- Exterior: http://localhost/SENATI-Prueba/fachada-1/FACHADA_EXTERIOR.html
+- [Visor de dimensiones](VISTA_DIMENSIONES.html): dimensiones orientativas.
+
+En una instalación **nueva** importa `database/INSTALAR_TODO.sql` en MySQL. Si ya tienes la base de datos, conserva los usuarios y escenarios; no vuelvas a importar ni borres tablas. El primer usuario registrado desde localhost es administrador según el flujo de autenticación existente.
+
+## Actualizar la instalación existente
+
+```powershell
+cd C:\laragon\www\SENATI-Prueba
+git pull --ff-only origin prueba
+```
+
+Los recursos de `public/assets/` se publican compilados desde GitHub Actions. No es necesario recompilar para jugar. Recarga con Ctrl+F5. Si Git informa cambios locales, revisa `git status` y guarda tus modificaciones con `git stash` antes de actualizar; no utilices un reset destructivo.
+
+## Desarrollo y comprobaciones
+
+Desde `fachada-1`:
 
 ```powershell
 npm ci
@@ -16,34 +40,21 @@ npm run check
 npm run build
 ```
 
-4. Abre http://localhost/Tarea-67/fachada-1/FACHADA_EXTERIOR.html o http://localhost/fachada-1/FACHADA_EXTERIOR.html según la ubicación. Usa el puerto de Apache que corresponda. Recarga con Ctrl+F5.
+`npm run check` ejecuta las pruebas actuales de movimiento, materiales, arquitectura, interacciones, hall, interfaz y educación. `npm run check:historico` conserva las verificaciones previas de planta y exterior, que contienen supuestos de versiones anteriores y pueden detectar divergencias preexistentes. Las pruebas WebGL se ejecutan mediante los workflows correspondientes. Para jugar no es necesario Node.js.
 
-## Accesos
+## Controles
 
-- [FACHADA_EXTERIOR.html](FACHADA_EXTERIOR.html): visor exterior sin inicio de sesión ni MySQL.
-- [login.php](login.php): inicio de sesión y acceso al sistema.
-- [registro.php](registro.php): registro; la primera cuenta desde localhost es administradora.
-- [recorrer.php](recorrer.php): recorrido tridimensional.
-- [index.php](index.php): editor de escenarios.
-- [simulador.php](simulador.php): simulador para administradores.
-- [VISTA_DIMENSIONES_V10.html](VISTA_DIMENSIONES_V10.html): plano vigente.
-- [diagnostico.php](diagnostico.php): diagnóstico para administradores desde localhost.
+WASD caminar, Shift correr, Espacio saltar/levantarse, C/Ctrl agacharse, V cambiar cámara, E interactuar. H teléfono, 1 carnet, 2 mochila, 3 tablet ETI, 4 foto (multijugador), 5 gestos (multijugador), T chat, B voz, N efectos sonoros, Q cerrar menú.
 
 ## Estructura
 
-- `src/`: código fuente Three.js y recursos de entrada de Vite.
-- `public/assets/`: frontend compilado que cargan las páginas; no eliminar aunque existan archivos similares en src.
-- `assets/`: estilos y datos usados directamente por las páginas.
-- `config/`, `api/`, `database/`: autenticación, persistencia y SQL.
-- `referencias/`: fotografías y planos de referencia.
-- `scripts/`: verificaciones vigentes, ejecutadas mediante npm run check.
+- `src/`: código fuente y biblioteca de modelos.
+- `public/assets/`: frontend compilado, necesario para Laragon.
+- `api/`, `config/`, páginas PHP y `database/`: aplicación y datos.
+- `scripts/`: pruebas vigentes y verificaciones históricas útiles.
+- `referencias/`: fotografías originales del campus y planos de referencia.
+- `FASE_1_MOVIMIENTO.md`, `FASE_2_GRAFICOS.md`, `FASE_3_INTERACCIONES.md`, `FASE_4_INTERFAZ.md`, `WORLD_R5.md`: documentación técnica de las funciones integradas.
 
-## Documentación vigente
+El progreso educativo se guarda localmente en el navegador por modo/perfil. Las recompensas, carnet y productos son virtuales. El modelo no es un plano constructivo ni una ruta de evacuación certificada. No expongas la instalación a Internet sin una revisión de seguridad.
 
-- [FACHADA_EXTERIOR.md](FACHADA_EXTERIOR.md)
-- [INSTRUCCIONES_V10.md](INSTRUCCIONES_V10.md)
-- [INTERIORES_V11.md](INTERIORES_V11.md) (incluye los cambios V13).
-
-Las maquetas y rutas son aproximaciones didácticas, no planos arquitectónicos certificados ni evaluaciones profesionales de seguridad. No publiques esta instalación en Internet sin revisar la seguridad. No solicita credenciales institucionales SENATI.
-
-Las versiones anteriores permanecen en el historial de Git.
+Las copias obsoletas de visores, instrucciones y scripts de versiones retiradas se conservan en el historial Git, no en el árbol activo. Las demás ramas no se modifican.

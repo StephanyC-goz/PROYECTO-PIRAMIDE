@@ -1,9 +1,13 @@
+import {speedBoost} from './campus-education.js';
+import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
+import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
+import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
-import {mountGraphicsQuality} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate} from './calidad-grafica.js';
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,pyramidScale,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
@@ -45,11 +49,84 @@ viewport.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 const walkControls = new PointerLockControls(camera, renderer.domElement);
 const walkClock = new THREE.Clock();
-const walkKeys = { forward:false, backward:false, left:false, right:false, sprint:false };
+const editorKeys=movementKeys();
+const walkKeys={get forward(){return editorKeys.has('w')||editorKeys.has('arrowup');},get backward(){return editorKeys.has('s')||editorKeys.has('arrowdown');},get left(){return editorKeys.has('a')||editorKeys.has('arrowleft');},get right(){return editorKeys.has('d')||editorKeys.has('arrowright');},get sprint(){return editorKeys.has('shift');}};
 const walkSmooth=new THREE.Vector2();
-let walkDoorOpen=false,walkStairRoute=null;
+let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
+let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',getActions:()=>editorActions,onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+// El modo de construcción conserva su cámara y sus coordenadas originales.
+const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
+let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;
+const walkAvatar=new THREE.Group();walkAvatar.name='Avatar temporal del recorrido';scene.add(walkAvatar);walkAvatar.visible=false;
+const walkBody=new THREE.Group();walkAvatar.add(walkBody);
+const walkMat=color=>new THREE.MeshStandardMaterial({color,roughness:.78});
+const walkSkin=walkMat('#d6a486'),walkUniform=walkMat('#1760ac'),walkPants=walkMat('#263b52'),walkShoe=walkMat('#17212f');walkUniform.userData.senatiSurface=walkPants.userData.senatiSurface='fabric';
+function avatarBox(parent,w,h,d,x,y,z,mat){
+  const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+avatarBox(walkBody,.42,.58,.24,0,1.14,0,walkUniform);
+avatarBox(walkBody,.30,.32,.29,0,1.61,0,walkSkin);
+avatarBox(walkBody,.32,.11,.31,0,1.76,0,walkMat('#362b28'));
+avatarBox(walkBody,.16,.05,.014,-.105,1.32,-.129,walkMat('#eef6ff'));
+function walkLimb(x,y,w,h,d,m,leg){
+  const p=new THREE.Group();p.position.set(x,y,0);walkBody.add(p);avatarBox(p,w,h,d,0,-h/2,0,m);
+  if(leg)avatarBox(p,w+.035,.11,d+.10,0,-h-.025,-.04,walkShoe);
+  else avatarBox(p,w*.86,.12,d*.9,0,-h-.055,0,walkSkin);if(leg)addSeatLeg(THREE,p,avatarBox,w,h,d,m,walkShoe);return p;
+}
+const walkLimbs=[walkLimb(-.29,1.39,.13,.46,.16,walkUniform,false),walkLimb(.29,1.39,.13,.46,.16,walkUniform,false),
+  walkLimb(-.115,.87,.18,.71,.19,walkPants,true),walkLimb(.115,.87,.18,.71,.19,walkPants,true)];
+const walkGrounded=()=>walkJump===0&&walkVy===0;
+function walkResetPhysics(){
+  walkJump=walkVy=walkEye=0;walkCrouch=false;walkAvatar.visible=false;walkBody.scale.y=1;
+  walkLimbs.forEach(p=>{p.rotation.x=0;poseSeatLeg(p,false);});
+}
+function walkIsInside(){return appearance.buildingPlan!=='senati-pyramid'||insideFootprint(camera.position.x,camera.position.z,pyramidBuilding.footprint);}
+function walkJumpLimit(){return walkIsInside()?Math.max(0,room.height-1.86):1.2;}
+function walkRefreshHUD(){
+  const hud=$('walk-hud');hud.querySelector('b').textContent=walkThird?'RECORRIDO EN TERCERA PERSONA':'RECORRIDO EN PRIMERA PERSONA';
+  hud.querySelector('span').textContent='WASD · Shift correr · Espacio saltar · C/Ctrl agacharse · V cámara · E interactuar · Esc salir';
+  $('walk-crosshair').classList.toggle('hidden',walkThird);
+}
+function walkCameraPointClear(from,p,base){
+  const r=.16;
+  if(appearance.buildingPlan==='senati-pyramid'){
+    const b=pyramidBuilding,inside=insideFootprint(p.x,p.z,b.footprint);
+    if(!canCrossBuilding(from,p,{footprint:b.footprint,entry:b.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:r}))return false;
+    if(inside){
+      if(p.y<walkFloorIndex*room.height+.14||p.y>(walkFloorIndex+1)*room.height-.16)return false;
+      if(!canOccupyPyramidInterior(p.x,p.z,{walkBounds:b.walkBounds,entry:b.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:r}))return false;
+      if((b.floorWallBoxes?.[walkFloorIndex]||[]).some(w=>p.x>w.x0-r&&p.x<w.x1+r&&p.z>w.z0-r&&p.z<w.z1+r))return false;
+      if(b.classroomDoors?.some(d=>d.floor===walkFloorIndex&&!d.open&&Math.abs(p.z-d.z)<r+.08&&Math.abs(p.x-d.x)<d.halfWidth+r))return false;
+    }else if(!b.campus.canWalk(from,p,r)||p.y<b.campus.heightAt(p.x,p.z)+.14)return false;
+  }else if(Math.abs(p.x)>room.width/2-r||Math.abs(p.z)>room.depth/2-r||p.y<base+.12||p.y>base+room.height-.16)return false;
+  return true;
+}
+function walkRender(dt,speed){
+  if(!walkGrounded()){const j=advanceJump(walkJump,walkVy,dt,walkJumpLimit());walkJump=j.height;walkVy=j.velocity;}
+  walkEye=damp(walkEye,walkCrouch?-.42:0,16,dt);
+  walkPhase+=dt*speed*2.5;
+  const swing=walkGrounded()?Math.min(.77,speed*.11)*Math.sin(walkPhase):.36;
+  [swing,-swing,-swing,swing].forEach((a,i)=>walkLimbs[i].rotation.x=damp(walkLimbs[i].rotation.x,a,14,dt));
+  walkBody.scale.y=damp(walkBody.scale.y,walkCrouch?.76:1,14,dt);for(const leg of walkLimbs.slice(2))poseSeatLeg(leg,!!editorRest);if(editorRest)walkLimbs[0].rotation.x=walkLimbs[1].rotation.x=.28;
+  const base=editorRest?editorRest.seat.seatTop-.805:camera.position.y-1.65;
+  walkAvatar.position.set(camera.position.x,base+walkJump,camera.position.z);
+  walkAvatar.rotation.y=editorRest?editorRest.seat.yaw:camera.rotation.y;
+  walkViewCamera.copy(camera,false);walkViewCamera.position.y+=walkJump+walkEye;
+  walkAvatar.visible=false;
+  if(walkThird&&!editorRest){
+    const aim=walkViewCamera.position.clone();aim.y-=.30;
+    const target=aim.clone().addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion),walkDistance);
+    const safe=aim.clone(),steps=Math.max(1,Math.ceil(aim.distanceTo(target)/.08));
+    for(let i=1;i<=steps;i++){const p=aim.clone().lerp(target,i/steps);if(!walkCameraPointClear(safe,p,base))break;safe.copy(p);}
+    walkViewCamera.position.copy(safe); // Mantener el mismo rumbo de cámara y movimiento.
+    walkAvatar.visible=safe.distanceTo(aim)>.55;
+  }
+  if(walkThird&&editorRest){walkViewCamera.position.copy(editorRest.position);walkViewCamera.position.y+=.4;walkViewCamera.lookAt(camera.position);walkAvatar.visible=walkViewCamera.position.distanceTo(camera.position)>.65;}
+  const status=$('walk-motion-state');
+  if(status){const label=editorRest?'Sentado':!walkGrounded()?'En el aire':walkCrouch?'Agachado':speed>.15?(walkKeys.sprint?'Corriendo':'Caminando'):'En reposo';if(status.textContent!==label)status.textContent=label;}
+}
 controls.enableDamping = true;
 controls.dampingFactor = .07;
 controls.maxPolarAngle = Math.PI * .49;
@@ -58,7 +135,7 @@ controls.maxDistance = 150;
 
 const hemi = new THREE.HemisphereLight(0xf2f7ff, 0x64748b, 1.65);scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff8ed, 2.25);
-sun.position.set(-12, 22, 16); sun.castShadow = true;
+sun.position.set(-34, 67, 42); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0xb6d6ff, .8);
@@ -349,12 +426,7 @@ let rainPoints=null;
 function applyClimate(mode){
  appearance.climate=mode||'day';
  const night=appearance.climate==='night',rain=appearance.climate==='rain';
- scene.background=new THREE.Color(night?0x101a30:(rain?0x8998aa:0xb9d8f3));
- if(scene.fog)scene.fog.color.copy(scene.background);
- hemi.intensity=night?.42:(rain?.95:1.65);
- sun.intensity=night?.12:(rain?.72:2.25);
- fill.intensity=night?.22:(rain?.42:.8);
- sun.color.set(night?0x9bb8e8:(rain?0xcbd8e8:0xfff8ed));
+ applyVisualClimate({renderer,scene,hemi,sun,fill},appearance.climate);
  if(rain&&!rainPoints){
   const positions=new Float32Array(900*3);
   for(let i=0;i<900;i++){positions[i*3]=(Math.random()-.5)*room.width*1.8;positions[i*3+1]=Math.random()*9;positions[i*3+2]=(Math.random()-.5)*room.depth*1.8;}
@@ -417,13 +489,13 @@ function makeRoom(){
     gridHelper=new THREE.GridHelper(Math.max(room.width,room.depth),Math.max(room.width,room.depth),0x8193a4,0xb8c7d6);
     gridHelper.position.y=.025;gridHelper.material.transparent=true;gridHelper.material.opacity=.10;roomGroup.add(gridHelper);gridHelper.visible=gridVisible;
     pyramidBuilding=buildPiramideSENATI(roomGroup,{width:room.width,depth:room.depth,levelHeight:room.height,levels:getFloors().length,
-      mode:appearance.pyramidView||'exterior',roofVisible:roofVisible,facadeColor:appearance.facadeColor||'#afa59b',signColor:appearance.signColor||'#1251cb'});
+      mode:appearance.pyramidView||'exterior',roofVisible:roofVisible,facadeColor:appearance.facadeColor||'#988e83',signColor:appearance.signColor||'#1251cb'});
     roofMesh=pyramidBuilding.roof;
     syncFloorControls();positionCamera();
     $('stage-dimensions').textContent=`${room.width.toFixed(1)} × ${room.depth.toFixed(1)} m · ${getFloors().length} plantas`;
     $('viewport-status').textContent='V10 · salones proporcionados, escaleras y ascensor · medidas editables, no plano técnico';
     if($('pyramid-shell-mode'))$('pyramid-shell-mode').value=appearance.pyramidView||'exterior';
-    if($('pyramid-facade-color'))$('pyramid-facade-color').value=appearance.facadeColor||'#afa59b';
+    if($('pyramid-facade-color'))$('pyramid-facade-color').value=appearance.facadeColor||'#988e83';
     if($('pyramid-sign-color'))$('pyramid-sign-color').value=appearance.signColor||'#1251cb';
     if($('pyramid-controls'))$('pyramid-controls').hidden=false;
     return;
@@ -585,7 +657,7 @@ function createModel(key, seated=false) {
       g.userData.secondaryColorMaterial=deskEdgeMat;
       // Escritorio con orientación local inequívoca: frente = +Z, posterior = -Z.
       // La huella es idéntica en todas las instancias: 158 x 72 cm.
-      mesh(g,new RoundedBoxGeometry(DESK_LENGTH,.10,DESK_DEPTH,.035,4),deskMat,0,deskTopY,0);
+      mesh(g,new RoundedBoxGeometry(DESK_LENGTH,.10,DESK_DEPTH,3,.035),deskMat,0,deskTopY,0);
       box(g,DESK_LENGTH+.025,.025,DESK_DEPTH+.02,deskEdgeMat,0,deskTopY-.065,0);
       // Canal posterior para cableado: identifica el lado donde va el monitor.
       box(g,.92,.012,.045,mat(0x343b43,.8),0,.837,-.315);
@@ -1408,7 +1480,7 @@ $('pyramid-template').addEventListener('click',()=>{
   placed.forEach(o=>objectGroup.remove(o));placed=[];selectObject(null);currentScenarioId=null;
   room={width:DEFAULT_PYRAMID_WIDTH,depth:DEFAULT_PYRAMID_DEPTH,height:DEFAULT_LEVEL_HEIGHT};
   appearance={floorType:'concrete',floorColor:'#deddd8',wallColor:'#b0a69c',deskColor:'#1559a8',chairColor:'#202a38',
-    climate:'day',buildingPlan:'senati-pyramid',floorCount:6,pyramidView:'exterior',facadeColor:'#afa59b',signColor:'#1251cb',floors:Array.from({length:6},(_,i)=>({id:i+1,name:`Piso ${i+1}`,elevation:i*DEFAULT_LEVEL_HEIGHT,height:DEFAULT_LEVEL_HEIGHT,floorType:'concrete',floorColor:'#deddd8'}))};
+    climate:'day',buildingPlan:'senati-pyramid',floorCount:6,pyramidView:'exterior',facadeColor:'#988e83',signColor:'#1251cb',floors:Array.from({length:6},(_,i)=>({id:i+1,name:`Piso ${i+1}`,elevation:i*DEFAULT_LEVEL_HEIGHT,height:DEFAULT_LEVEL_HEIGHT,floorType:'concrete',floorColor:'#deddd8'}))};
   activeFloorIndex=0;roofVisible=true;gridVisible=false;
   $('opt-roof').checked=true;$('opt-grid').checked=false;
   $('auto-station').checked=false;$('auto-seat').checked=false;
@@ -1438,9 +1510,10 @@ let savedOrbitView=null;
 let walkVisibilitySnapshot=null;
 function enterWalkMode(){
   if(walkMode&&walkControls.isLocked){walkControls.unlock();return;}
-  savedOrbitView={position:camera.position.clone(),target:controls.target.clone()};
-  walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=false;
-  pyramidBuilding?.setDoorOpen?.(false);
+  savedOrbitView={position:camera.position.clone(),target:controls.target.clone(),order:camera.rotation.order};camera.rotation.reorder('YXZ');editorKeys.clear();
+  walkMode=true;editorGameHUD.applyOutfit();controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;walkResetPhysics();walkThird=false;
+  pyramidBuilding?.setDoorOpen?.(true);
+  editorRest=null;editorActions=buildingInteractions(pyramidBuilding);editorPanel.close();
   walkVisibilitySnapshot=placed.map(o=>o.visible);
   placed.forEach(o=>o.visible=nearestFloorIndex(o.position.y)===0);
   if(appearance.buildingPlan==='senati-pyramid'){
@@ -1460,7 +1533,7 @@ function enterWalkMode(){
     $('walk-hud').querySelector('span').textContent='W A S D para caminar · Mouse para mirar · ESC para salir';
   }
   $('tool-walk').classList.add('active');$('walk-hud').classList.remove('hidden');
-  $('walk-crosshair').classList.remove('hidden');$('viewport-help').classList.add('hidden');
+  walkRefreshHUD();$('viewport-help').classList.add('hidden');
   $('viewport-status').textContent='Modo recorrido: WASD para caminar · ESC para volver';
   walkControls.lock();
 }
@@ -1470,56 +1543,66 @@ walkControls.addEventListener('lock',()=>{
   $('tool-walk').innerHTML='<span>↩</span> Salir';
 });
 walkControls.addEventListener('unlock',()=>{
+  editorGameHUD.hide();editorTransition.clear();editorPrompt.hide();editorPanel.close();if(editorRest?.seat.occupant)editorRest.seat.occupant.visible=true;editorRest=null;editorFanOff.clear();for(const [o,mode] of editorScreenOriginal){o.userData.drawScreen?.(mode);if(o.userData.screenTexture)o.userData.screenTexture.needsUpdate=true;}editorScreenOriginal.clear();
   document.body.classList.remove('walk-mode');
   $('walk-exit-button')?.classList.add('hidden');
   walkMode=false;controls.enabled=true;$('tool-walk').innerHTML='<span>♙</span> Recorrer';$('tool-walk').classList.remove('active');
   pyramidBuilding?.setMode(appearance.pyramidView||'exterior',roofVisible);
   $('walk-hud').classList.add('hidden');$('walk-crosshair').classList.add('hidden');
   $('viewport-help').classList.remove('hidden');$('viewport-status').textContent='Modo construcción';
-  if(savedOrbitView){camera.position.copy(savedOrbitView.position);controls.target.copy(savedOrbitView.target);controls.update();savedOrbitView=null;}
+  if(savedOrbitView){camera.position.copy(savedOrbitView.position);camera.rotation.reorder(savedOrbitView.order);controls.target.copy(savedOrbitView.target);controls.update();savedOrbitView=null;}
   if(walkVisibilitySnapshot){placed.forEach((o,i)=>o.visible=walkVisibilitySnapshot[i]??true);walkVisibilitySnapshot=null;}
-  Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);walkSmooth.set(0,0);walkStairRoute=null;
+  editorKeys.clear();walkSmooth.set(0,0);walkStairRoute=null;walkResetPhysics();
 });
 $('walk-exit-button')?.addEventListener('click',()=>walkControls.unlock());
 $('tool-walk').addEventListener('click',enterWalkMode);
-document.addEventListener('keydown',e=>{
- if(!walkMode||!walkControls.isLocked)return;
- const k=e.key.toLowerCase();
- if(k==='w'||k==='arrowup'){walkKeys.forward=true;e.preventDefault();}
- if(k==='s'||k==='arrowdown'){walkKeys.backward=true;e.preventDefault();}
- if(k==='a'||k==='arrowleft'){walkKeys.left=true;e.preventDefault();}
- if(k==='d'||k==='arrowright'){walkKeys.right=true;e.preventDefault();}
- if(k==='e' && !e.repeat && appearance.buildingPlan==='senati-pyramid'){
-   e.preventDefault();
-   const entry=pyramidBuilding?.entry,el=pyramidBuilding?.elevator;
-   if(entry&&Math.hypot(camera.position.x-entry.x,camera.position.z-entry.z)<2.7&&walkFloorIndex===0){
-     walkDoorOpen=!walkDoorOpen;pyramidBuilding.setDoorOpen?.(walkDoorOpen);
-     $('viewport-status').textContent=walkDoorOpen?'Puerta principal abierta.':'Puerta principal cerrada.';
-   }else if(el&&Math.hypot(camera.position.x-el.x,camera.position.z-el.accessZ)<2.65){
-     walkFloorIndex=(walkFloorIndex+1)%getFloors().length;
-     walkStairRoute=null;
-     camera.position.set(el.x,floorElevation(walkFloorIndex)+1.65,el.accessZ);
-     $('viewport-status').textContent=`Ascensor didáctico · piso ${walkFloorIndex+1}`;
-   }else{
-     const door=pyramidBuilding?.classroomDoors?.filter(d=>d.floor===walkFloorIndex)
-       .map(d=>({door:d,dist:Math.hypot(camera.position.x-d.x,camera.position.z-d.z)}))
-       .sort((a,b)=>a.dist-b.dist)[0];
-     if(door&&door.dist<2.15){
-       pyramidBuilding.setClassroomDoorOpen(door.door.floor,door.door.id,!door.door.open);
-       $('viewport-status').textContent=door.door.open?'Acceso al aula abierto.':'Acceso al aula cerrado.';
-     }else $('viewport-status').textContent='Acércate a una puerta o al ascensor y pulsa E.';
-   }
+function editorTarget(){
+ const candidates=appearance.buildingPlan==='senati-pyramid'?[...doorCandidates(pyramidBuilding,walkFloorIndex),...liftCandidates(pyramidBuilding,walkFloorIndex),...editorActions]:[];
+ for(const o of placed){
+  if(!o.visible||nearestFloorIndex(o.position.y)!==walkFloorIndex)continue;
+  const k=o.userData.catalogKey,kind=k==='chair'?'chair':k==='aio'?'pc':k==='fan'?'fan':k?.startsWith('safety-')||k==='fire-extinguisher'?'info':null;
+  if(!kind)continue;
+  if(kind==='chair'){const a=chairInteraction(o,walkFloorIndex);a.occupant=placed.find(p=>p.userData.accessoryOf===o.userData.objectId&&p.userData.seated);candidates.push(a);continue;}
+  candidates.push({kind,title:kind==='chair'?'Sentarte en silla':kind==='pc'?'Usar computadora':kind==='fan'?(editorFanOff.has(o)?'Encender ventilador':'Apagar ventilador'):o.userData.label||'Información de seguridad',object:o,x:o.position.x,z:o.position.z,y:o.position.y,yaw:o.rotation.y,floor:walkFloorIndex,range:kind==='fan'?2.5:1.8});
  }
-});
-document.addEventListener('keyup',e=>{
- const k=e.key.toLowerCase();
- if(k==='w'||k==='arrowup')walkKeys.forward=false;
- if(k==='s'||k==='arrowdown')walkKeys.backward=false;
- if(k==='a'||k==='arrowleft')walkKeys.left=false;
- if(k==='d'||k==='arrowright')walkKeys.right=false;
-});
+ return nearestInteraction(candidates,camera.position.x,camera.position.z,walkFloorIndex,camera.position.y-1.65);
+}
+function editorInteract(){
+ if(!walkGrounded()||walkStairRoute||walkOnStairs)return;
+ if(editorRest){editorTransition.begin(walkViewCamera);interactionSound('stand');if(editorRest.seat.occupant)editorRest.seat.occupant.visible=true;camera.position.copy(editorRest.position);camera.quaternion.copy(editorRest.rotation);editorRest=null;editorKeys.clear();walkSmooth.set(0,0);return;}
+ const a=editorTarget();if(!a){$('viewport-status').textContent='Acércate a un objeto interactivo y pulsa E.';return;}
+ if(a.kind==='lift'){
+  interactionSound('lift');editorPanel.open('Ascensor · piso '+(walkFloorIndex+1),'Selecciona el piso de destino.',floorChoices(getFloors().length,walkFloorIndex),next=>{
+   const arrival=pyramidBuilding.elevatorsByFloor(next).find(l=>l.id===a.lift.id)||pyramidBuilding.elevatorsByFloor(next)[0];if(!arrival)return;
+   walkFloorIndex=next;walkStairRoute=null;walkResetPhysics();camera.position.set(arrival.x,floorElevation(next)+1.65,arrival.accessZ);walkSmooth.set(0,0);
+   placed.forEach(o=>o.visible=nearestFloorIndex(o.position.y)===next);$('viewport-status').textContent='Ascensor · piso '+(next+1);
+  });return;
+ }
+ if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){$('viewport-status').textContent='Aléjate un poco para cerrar la puerta.';return;}pyramidBuilding.setClassroomDoorOpen(d.floor,d.id,!d.open);interactionSound('tap');$('viewport-status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
+ if(a.kind==='bench'||a.kind==='chair'){editorTransition.begin(walkViewCamera);interactionSound('sit');editorRest={position:camera.position.clone(),rotation:camera.quaternion.clone(),seat:a};if(a.occupant)a.occupant.visible=false;editorKeys.clear();walkSmooth.set(0,0);walkResetPhysics();camera.position.set(a.x,a.seatTop+.83,a.z);camera.rotation.set(0,a.yaw,0,'YXZ');return;}
+ if(a.kind==='fan'){if(editorFanOff.has(a.object))editorFanOff.delete(a.object);else editorFanOff.add(a.object);$('viewport-status').textContent=editorFanOff.has(a.object)?'Ventilador apagado.':'Ventilador encendido.';return;}
+ if(a.kind==='pc'){
+  const o=a.object;if(!editorScreenOriginal.has(o))editorScreenOriginal.set(o,o.userData.screenMode||'windows11');
+  editorPanel.open('Computadora del aula','Elige qué deseas hacer.',[{key:'1',label:'Actividades de aprendizaje'},{key:'2',label:'Encender pantalla SENATI'},{key:'3',label:'Pantalla neutra'}],key=>{
+   if(key==='1'){editorPanel.computer();return;}
+   o.userData.drawScreen?.(key==='2'?'senati':'blank');if(o.userData.screenTexture)o.userData.screenTexture.needsUpdate=true;
+  });return;
+ }
+ if(!editorPanel.campus(a))editorPanel.open(a.title,a.body||'Reconoce esta señal de seguridad y sigue las indicaciones del personal. El escenario es una simulación didáctica.');
+}
 document.addEventListener('keydown',e=>{
- if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
+ if(editorPanel.handle(e))return;
+ if(walkMode&&walkControls.isLocked&&editorGameHUD.handle(e))return;
+ if(!walkMode||!walkControls.isLocked||isTyping(e))return;
+ const k=gameKey(e);
+ if(k==='e'&&!e.repeat){e.preventDefault();editorInteract();return;}
+ if(editorRest){if(k===' '&&!e.repeat){e.preventDefault();editorInteract();return;}if(k==='v'&&!e.repeat){e.preventDefault();editorTransition.begin(walkViewCamera);interactionSound('camera');walkThird=!walkThird;walkRefreshHUD();}return;}
+ if([' ','v','c','control'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v'){editorTransition.begin(walkViewCamera);interactionSound('camera');walkThird=!walkThird;walkRefreshHUD();}else if(k===' '&&walkGrounded()&&!walkOnStairs&&!walkStairRoute&&walkJumpLimit()>.15){walkCrouch=false;walkVy=4.4;}else if((k==='c'||k==='control')&&walkGrounded()){walkCrouch=!walkCrouch;}}return;}
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){e.preventDefault();if(!e.repeat)editorKeys.add(e);}
+});
+document.addEventListener('keyup',e=>editorKeys.delete(e));
+document.addEventListener('keydown',e=>{
+ if(walkMode||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
  if(e.key==='Delete'||e.key==='Backspace'){deleteSelected();}
  if(e.key.toLowerCase()==='r'&&selected){selected.rotation.y+=Math.PI/4;if(selectionHelper)selectionHelper.update();markDirty();}
  if(e.key==='Escape'){activePlacementKey=null;activeTool='select';renderer.domElement.style.cursor='grab';}
@@ -1697,16 +1780,19 @@ function resize(){
 }
 document.addEventListener('keydown',e=>{
   if(!walkMode||!walkControls.isLocked)return;
-  if(e.key==='Shift')walkKeys.sprint=true;
+  if(isTyping(e)||e.repeat)return;
   if(appearance.buildingPlan==='senati-pyramid' && (e.key==='PageUp'||e.key==='PageDown')){
     e.preventDefault();
     const dir=e.key==='PageUp'?1:-1;
     walkFloorIndex=THREE.MathUtils.clamp(walkFloorIndex+dir,0,getFloors().length-1);
+    walkStairRoute=null;walkOnStairs=false;walkResetPhysics();
     camera.position.y=floorElevation(walkFloorIndex)+1.65;
     $('viewport-status').textContent=`Planta ${walkFloorIndex+1} · interior esquemático`;
   }
 });
-document.addEventListener('keyup',e=>{if(e.key==='Shift')walkKeys.sprint=false;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){editorKeys.clear();walkSmooth.set(0,0);walkResetPhysics();}});
+window.addEventListener('blur',()=>{editorKeys.clear();walkSmooth.set(0,0);});
+renderer.domElement.addEventListener('wheel',e=>{if(walkMode&&walkThird){e.preventDefault();walkDistance=THREE.MathUtils.clamp(walkDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
 const viewportObserver=new ResizeObserver(()=>requestAnimationFrame(resize));
 viewportObserver.observe(viewport);
 window.addEventListener('resize',()=>requestAnimationFrame(resize));
@@ -1714,17 +1800,18 @@ requestAnimationFrame(resize);
 renderer.setAnimationLoop(()=>{
  const dt=Math.min(walkClock.getDelta(),.05);
  if(walkMode&&walkControls.isLocked){
-   const previousWalkPosition=camera.position.clone();
-   const previousOnStairs=walkOnStairs;
-   const forward=Number(walkKeys.forward)-Number(walkKeys.backward);
-   const lateral=Number(walkKeys.right)-Number(walkKeys.left);
-   const len=Math.max(1,Math.hypot(forward,lateral));
-   const speed=walkKeys.sprint?10.0:6.3;
-   const alpha=1-Math.exp(-11*dt);
-   walkSmooth.x=THREE.MathUtils.lerp(walkSmooth.x,lateral*speed/len,alpha);
-   walkSmooth.y=THREE.MathUtils.lerp(walkSmooth.y,forward*speed/len,alpha);
-   walkControls.moveForward(walkSmooth.y*dt);
-   walkControls.moveRight(walkSmooth.x*dt);
+   if(editorRest||editorPanel.active){walkRender(dt,0);}else{
+   const frameStart=camera.position.clone();
+   const speed=(walkCrouch?2.2:walkKeys.sprint?8.0:5.2)*speedBoost(editorPanel.session);
+   const target=movementVector(editorKeys,camera.rotation.y,speed);
+   walkSmooth.x=damp(walkSmooth.x,target.x,target.x===0?30:18,dt);
+   walkSmooth.y=damp(walkSmooth.y,target.z,target.z===0?30:18,dt);
+   if(Math.abs(walkSmooth.x)<.015)walkSmooth.x=0;if(Math.abs(walkSmooth.y)<.015)walkSmooth.y=0;
+   // Calcular cajas una sola vez por fotograma, no por cada subpaso.
+   const boundsByObject=new Map(placed.filter(o=>!['door','window','whiteboard','fluorescent','fan','projector','safety-exit','safety-rules','safety-first-aid','safety-electrical','safety-safe-zone','safety-evacuation'].includes(o.userData.catalogKey)).map(o=>[o,new THREE.Box3().setFromObject(o)]));
+   function stepMove(dx,dz){
+   const previousWalkPosition=camera.position.clone(),previousOnStairs=walkOnStairs,previousFloor=walkFloorIndex,previousRoute=walkStairRoute;
+   camera.position.x+=dx;camera.position.z+=dz;
    const outdoor=appearance.buildingPlan==='senati-pyramid';
    if(outdoor){
      const fp=pyramidBuilding.footprint,campus=pyramidBuilding.campus;
@@ -1733,16 +1820,16 @@ renderer.setAnimationLoop(()=>{
      const crossing=!canCrossBuilding(previousWalkPosition,camera.position,{footprint:fp,entry:pyramidBuilding.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:.20});
      const wall=inside
        ?!canOccupyPyramidInterior(camera.position.x,camera.position.z,{walkBounds:pyramidBuilding.walkBounds,entry:pyramidBuilding.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:.24})
-       :!campus.canWalk(previousWalkPosition,camera.position,.20);
-     if(crossing||wall){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;walkSmooth.multiplyScalar(.35);}
+       :!campus.canWalk(insideFootprint(previousWalkPosition.x,previousWalkPosition.z,fp)?camera.position:previousWalkPosition,camera.position,.20);
+     if(crossing||wall){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
      if(stair){
        let blockedByWall=(pyramidBuilding.floorWallBoxes?.[walkFloorIndex]||[]).some(w=>
          camera.position.x>w.x0-.20&&camera.position.x<w.x1+.20&&
          camera.position.z>w.z0-.20&&camera.position.z<w.z1+.20);
        const closedDoor=pyramidBuilding.classroomDoors?.some(d=>d.floor===walkFloorIndex&&!d.open&&
          Math.abs(camera.position.z-d.z)<.22&&Math.abs(camera.position.x-d.x)<d.halfWidth+.20);
-       if(blockedByWall||closedDoor){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;walkSmooth.multiplyScalar(.28);}
-       for(const st of pyramidBuilding.staircases||[stair]){
+       if(blockedByWall||closedDoor){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
+       for(const st of pyramidBuilding.stairsByFloor(walkFloorIndex)){
          const wasIn=previousWalkPosition.x>st.xMin+.2&&previousWalkPosition.x<st.xMax-.2&&previousWalkPosition.z<st.zBottom&&previousWalkPosition.z>st.zTop;
          const isIn=camera.position.x>st.xMin+.2&&camera.position.x<st.xMax-.2&&camera.position.z<st.zBottom&&camera.position.z>st.zTop;
          if(isIn&&!wasIn&&camera.position.z<st.zBottom-.3&&camera.position.z>st.zTop+.3){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
@@ -1782,14 +1869,13 @@ renderer.setAnimationLoop(()=>{
      }
    }
    if(appearance.buildingPlan==='senati-pyramid'){
-     const stairs=pyramidBuilding?.staircases||[];
+     const stairs=pyramidBuilding?.stairsByFloor(walkFloorIndex)||[];
      const isInside=st=>camera.position.x>st.xMin+.2&&camera.position.x<st.xMax-.2&&
        camera.position.z<st.zBottom&&camera.position.z>st.zTop;
      const activeStair=stairs.find(isInside);
      if(activeStair&&!walkStairRoute){
-       const enteredTop=previousWalkPosition.z<=activeStair.zTop+.25;
-       const base=enteredTop?walkFloorIndex-1:walkFloorIndex;
-       if(base>=0&&base<getFloors().length-1)walkStairRoute={base,st:activeStair};
+       const base=stairBase(activeStair,pyramidBuilding.ground.stairs,walkFloorIndex,previousWalkPosition.z,getFloors().length);
+       if(base!==null)walkStairRoute={base,st:activeStair};
        else{camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
      }
      if(walkStairRoute){
@@ -1814,16 +1900,26 @@ renderer.setAnimationLoop(()=>{
    let blocked=false;
    for(const obj of placed){
      if(!obj.visible||['door','window','whiteboard','fluorescent','fan','projector','safety-exit','safety-rules','safety-first-aid','safety-electrical','safety-safe-zone','safety-evacuation'].includes(obj.userData.catalogKey))continue;
-     const bounds=new THREE.Box3().setFromObject(obj);
+     const bounds=boundsByObject.get(obj);if(!bounds)continue;
      const feetY=camera.position.y-1.65,headY=camera.position.y;
      if(camera.position.x>bounds.min.x-.22&&camera.position.x<bounds.max.x+.22&&
         camera.position.z>bounds.min.z-.22&&camera.position.z<bounds.max.z+.22&&
         bounds.max.y>feetY+.08&&bounds.min.y<headY){blocked=true;break;}
    }
-   if(blocked){camera.position.copy(previousWalkPosition);walkSmooth.multiplyScalar(.25);walkOnStairs=previousOnStairs;}
+   if(blocked){camera.position.copy(previousWalkPosition);walkOnStairs=previousOnStairs;walkFloorIndex=previousFloor;walkStairRoute=previousRoute;placed.forEach(o=>o.visible=nearestFloorIndex(o.position.y)===walkFloorIndex);return false;}
+   return Math.abs(camera.position.x-previousWalkPosition.x-dx)<.001&&Math.abs(camera.position.z-previousWalkPosition.z-dz)<.001;
+   }
+   const hit=sweepAxes(walkSmooth.x*dt,walkSmooth.y*dt,x=>stepMove(x,0),z=>stepMove(0,z));
+   if(hit.blockedX)walkSmooth.x=0;if(hit.blockedZ)walkSmooth.y=0;
+   stepMove(0,0);
+   walkRender(dt,Math.hypot(camera.position.x-frameStart.x,camera.position.z-frameStart.z)/Math.max(dt,.0001));
+   }
+   editorPrompt.show(editorRest?.seat||editorTarget(),walkViewCamera,renderer.domElement,{seated:!!editorRest,blocked:editorPanel.active});
+   const now=performance.now();if(now-editorHintAt>150){editorHintAt=now;const a=editorRest?null:editorTarget();editorHintText=editorRest?'E · Levantarte':a?'E · '+a.title:'E · Interactuar con objetos cercanos';}const hud=$('walk-motion-state');if(hud)hud.textContent=(hud.textContent.split(' · E')[0])+' · '+editorHintText;
  }
- placed.forEach(o=>{if(o.userData.fanRotor)o.userData.fanRotor.rotation.y+=dt*1.15;});
+ placed.forEach(o=>{if(o.userData.fanRotor&&!editorFanOff.has(o))o.userData.fanRotor.rotation.y+=dt*1.15;});
  if(selectionHelper&&selected)selectionHelper.update();
  if(!walkMode)controls.update();
- renderer.render(scene,camera);
+ editorGameHUD.update(walkMode&&walkControls.isLocked,walkFloorIndex,{hidden:editorPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
+ renderEnhanced(renderer,scene,walkMode&&walkControls.isLocked?editorTransition.sample(walkViewCamera,dt):camera);
 });

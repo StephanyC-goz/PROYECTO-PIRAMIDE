@@ -92,7 +92,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
         <button class="scenario-card scenario-card-blank" id="blank-template">
           <span class="scenario-blank-icon">＋</span><span class="scenario-card-copy"><b>Escenario vacío</b><small>Un espacio nuevo para diseñar desde cero</small><em>Crear escenario</em></span>
         </button>
-        <div class="scenario-help"><b>Consejo</b><span>Guarda tus escenarios para reutilizarlos y preparar diferentes prácticas de clase. <a href="VISTA_DIMENSIONES_V10.html" target="_blank" rel="noopener">Ver medidas de la Pirámide V10</a>.</span></div>
+        <div class="scenario-help"><b>Consejo</b><span>Guarda tus escenarios para reutilizarlos y preparar diferentes prácticas de clase. <a href="VISTA_DIMENSIONES.html" target="_blank" rel="noopener">Ver medidas de la Pirámide</a>.</span></div>
       </div>
 
       <div class="left-tab-content" id="left-tab-properties">
@@ -143,7 +143,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
         <button class="scene-panel-toggle scene-panel-right" id="show-right-panel" title="Contraer / expandir configuración" aria-label="Contraer o expandir configuración">›</button>
         <div id="viewport-help" class="hidden"></div>
         <div class="scene-top-label"><span class="live-dot"></span> VISTA 3D EN TIEMPO REAL</div>
-        <div class="walk-hud hidden" id="walk-hud"><b>RECORRIDO EN PRIMERA PERSONA</b><span>W A S D para caminar · Mouse para mirar · ESC para salir</span></div>
+        <div class="walk-hud hidden" id="walk-hud"><b>RECORRIDO EN PRIMERA PERSONA</b><span>WASD · Shift correr · Espacio saltar · C/Ctrl agacharse · V cámara · E interactuar · Esc salir</span><small id="walk-motion-state" style="display:block;margin-top:4px;font-weight:600">En reposo</small></div>
         <div class="walk-crosshair hidden" id="walk-crosshair">＋</div>
         <div class="scene-bottom-left"><span class="scene-tag" id="scene-template-tag">Pirámide SENATI · maqueta exterior</span><span class="scene-tag" id="viewport-status">Escenario 20 × 12 m</span></div>
         <div class="scene-bottom-right"><span class="scene-tag"><span class="scene-tag-icon">✎</span><span id="stage-dimensions">56 × 38 m</span></span><span class="scene-tag"><span class="scene-tag-icon">♙</span><span id="scene-person-count">0</span></span></div>
@@ -172,7 +172,7 @@ $assetVersion = $frontendReady ? (string) max((int) filemtime($builtJs), (int) f
             <option value="estructura">Plantas y soportes esquemáticos</option>
           </select>
         </label>
-        <div class="color-grid"><label>Hormigón<input id="pyramid-facade-color" type="color" value="#afa59b"></label><label>Cartel<input id="pyramid-sign-color" type="color" value="#1251cb"></label></div>
+        <div class="color-grid"><label>Hormigón<input id="pyramid-facade-color" type="color" value="#988e83"></label><label>Cartel<input id="pyramid-sign-color" type="color" value="#1251cb"></label></div>
         <p class="pyramid-warning">Recreación educativa basada en fotografías. Las losas, alturas y distribución interior son orientativas y no representan el plano estructural real.</p>
         <div class="pyramid-reference-grid">
           <a href="./referencias/senati_frontal.jpg" target="_blank" rel="noopener"><img src="./referencias/senati_frontal.jpg" alt="Fotografía fachada frontal" loading="lazy">Frente</a>
