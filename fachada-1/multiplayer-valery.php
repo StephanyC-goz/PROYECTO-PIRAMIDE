@@ -141,7 +141,7 @@ if (isset($_GET['mp'])) {
         }
     }
     $messages=array_slice(array_values(array_filter($messages,fn($v)=>($v['at']??0)>$now-300)),-120);
-    if(!$players){$messages=[];$doorOpen=false;$lastDoor='';$events=[];$groups=[];$trips=[];$doors=[];
+    if(!$players){$messages=[];$doorOpen=false;$lastDoor='';$events=[];$groups=[];$trips=[];$doors=[];}
     $q=$db->prepare('UPDATE world_room SET data=? WHERE id=1');$q->execute([json_encode(['players'=>$players,'messages'=>$messages,'door'=>$doorOpen,'lastDoor'=>$lastDoor,'signals'=>$signals,'events'=>$events,'groups'=>$groups,'trips'=>$trips,'classDoors'=>$doors],JSON_INVALID_UTF8_SUBSTITUTE)]);$db->commit();
     $q=$db->prepare('SELECT a,b FROM world_friends WHERE a=? OR b=?');$q->execute([$profile,$profile]);$friends=[];foreach($q->fetchAll(PDO::FETCH_ASSOC) as $pair)$friends[]=$pair['a']===$profile?$pair['b']:$pair['a'];
     if($error)answer(['ok'=>false,'error'=>$error],409);
