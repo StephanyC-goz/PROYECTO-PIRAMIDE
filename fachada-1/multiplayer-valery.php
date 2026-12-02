@@ -355,7 +355,7 @@ body:has(.senati-proximity-prompt:not([hidden])) #gameHint{visibility:hidden}
       </div>
     </div>
 
-    <div class="section"><label for="startCamera">Cámara inicial</label><select id="startCamera"><option value="third">Tercera persona · libre</option><option value="front">Vista frontal</option><option value="first">Primera persona</option></select><button id="goPlay" class="bigbtn yellow">Guardar avatar y recorrer →</button></div>
+    <div class="section"><label for="startCamera">Cámara inicial</label><select id="startCamera"><option value="third">Tercera persona · libre</option><option value="front">Vista frontal</option><option value="first">Primera persona</option></select><button id="goPlay" class="bigbtn yellow">Guardar avatar y recorrer →</button><a href="arcade.html" style="display:block;text-align:center;background:#263e60;color:#eef5ff;padding:11px;margin-top:8px;border-radius:8px;font-weight:800;text-decoration:none">Arcade · 4 videojuegos →</a></div>
     <div class="section">
       <div class="sub">NOTA</div>
       <div class="tiny">Prueba LAN del módulo multiplayer. El laboratorio es independiente del edificio grupal.</div>
