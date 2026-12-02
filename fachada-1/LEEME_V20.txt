@@ -1,0 +1,33 @@
+SENATI V20 - FACHADA POSTERIOR, CONCRETO NATURAL Y RELIEVE
+
+Actualizacion para la version V16/V17/V18/V19 del proyecto. Extraer sobre la carpeta
+www de Laragon si el proyecto esta en C:\laragon\www\fachada-1.
+Conservar una copia de seguridad de la carpeta anterior. Aceptar reemplazo de archivos.
+No incluye ni modifica la base de datos.
+
+Se incluyen los fuentes del edificio, el atrio y su enlace con el campus, asi como
+TODOS los recursos public/assets necesarios para los cinco puntos de entrada.
+El modelo utiliza el eje +X hacia el estacionamiento, no +Z.
+Cotas en metros del modelo: voladizo blanco 3.2 m por delante del logo y 3.9 m
+por delante del bloque inferior; ala derecha 4 m detras del logo, medida en la fascia;
+portal 3.5 m de retranqueo desde el borde principal. Colores BFA78F, 8A7B6E, 0047AB.
+No se aumento la base completa: se preservan las dimensiones interiores.
+
+Abrir directamente:
+http://localhost/fachada-1/FACHADA_EXTERIOR.html
+Ctrl+F5 para evitar recursos anteriores en cache.
+
+Los recursos se regeneraron mediante un ensamblado ESM alternativo que comparte
+el motor Three.js 0.180 de V16. Verificaciones de sintaxis, importaciones locales,
+rayos hacia 7 ventanas superiores, 16 panos de vidrio, 2 ventanas inferiores y
+cartel, cotas de profundidad y atrio pasaron en 4 tamanos del edificio.
+La compilacion convencional Vite no se ejecuto con exito en el entorno de entrega
+por falta de dependencias. No se certifico renderizado WebGL interactivo.
+
+Para recompilar convencionalmente en Windows, desde PowerShell dentro de fachada-1:
+  npm run build
+O:
+  .\COMPILAR-FRONTEND.bat
+
+Se conserva buildRearAtrio y la estructura de src/exterior-campus.js compatible.
+No se modifico ninguna rama de GitHub ni el ZIP original de Keniber.

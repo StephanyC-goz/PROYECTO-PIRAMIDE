@@ -13,6 +13,7 @@ try{
  await page.addInitScript(()=>{localStorage.setItem('senati3d.calidad-grafica','rendimiento');localStorage.setItem('senati3d.resolucion-adaptativa','false');localStorage.setItem('senati3d.contacto-visual','false');});
  await page.goto('http://127.0.0.1:8765/FACHADA_EXTERIOR.html',{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForFunction(()=>window.exteriorPreview?.renderer.info.render.calls>0,{},{timeout:90000});
+ await page.waitForFunction(()=>!!window.exteriorPreview?.building?.root.getObjectByName('Posterior V17 · volúmenes y portal abierto'));
  await page.selectOption('#senati-graphics-quality','alto');
  await page.waitForFunction(()=>{const p=window.exteriorPreview;let found=false;p.scene.traverseVisible(o=>{if(o.isMesh&&o.material?.normalMap&&o.material?.roughnessMap)found=true;});return found&&!!p.scene.environment;},{},{timeout:90000});
  await page.screenshot({path:'webgl-alto.png',timeout:60000});

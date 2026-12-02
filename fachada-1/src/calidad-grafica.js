@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {makeIBL,setCampusSky,configureSun} from './campus-lighting.js';
 import {CampusPipeline} from './campus-pipeline.js';
 import {materialKind,applySurface} from './surface-pbr.js';
+import {enhanceV20Mesh} from './v20-visual-adapter.js';
 // El modo cinematográfico sustituye el filtro aproximado por GTAO real.
 import {QUALITY_PRESETS,normalizeQuality,renderScale,nextAdaptive,LIGHTING} from './graphics-core.js';
 export {QUALITY_PRESETS,normalizeQuality};
@@ -36,6 +37,7 @@ function refineMaterials(renderer,state,scene){
  const preset=QUALITY_PRESETS[state.key],max=renderer.capabilities.getMaxAnisotropy(),seen=new Set(),textures=new Set();
  scene.traverseVisible(obj=>{
    if(!obj.isMesh||!obj.material)return;
+   enhanceV20Mesh(obj);
    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
      if(!mat||seen.has(mat))continue;seen.add(mat);
      const kind=materialKind(mat);let old=state.materialState.get(mat);

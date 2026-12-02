@@ -10,6 +10,11 @@ on:
       - 'fachada-1/src/campus-lighting.js'
       - 'fachada-1/src/campus-pipeline.js'
       - 'fachada-1/src/architectural-art.js'
+      - 'fachada-1/src/v20-visual-adapter.js'
+      - 'fachada-1/src/piramide-senati.js'
+      - 'fachada-1/src/exterior-campus.js'
+      - 'fachada-1/src/senati-atrio.js'
+      - 'fachada-1/scripts/verificar-v20-fusion.mjs'
       - '.github/workflows/webgl-prueba.yml'
 permissions:
   contents: read

@@ -2,7 +2,6 @@
 // Referencias al entrar (mirando hacia +x): frente = carteles; atrás = columna gris;
 // izquierda (-z) = volumen blanco de ventanas; derecha (+z) = oficinas y galerías.
 import * as THREE from 'three';
-import {architecturalSurface,facadeGlass,paintedSteel} from './architectural-art.js';
 import {EV52_GROUND} from './ev52-layout.js';
 
 const A=EV52_GROUND.atrium;          // hueco de doble/múltiple altura
@@ -20,15 +19,15 @@ function noise(g,w,h,count,colors,size){
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   for(let i=0;i<count;i++){g.fillStyle=colors[i%colors.length];g.fillRect(rnd()*w,rnd()*h,size*(.5+rnd()),size*(.5+rnd()));}
 }
-function concrete(base,repeat){return architecturalSurface(canvasMaterial(256,256,(g,w,h)=>{
+function concrete(base,repeat){return canvasMaterial(256,256,(g,w,h)=>{
   g.fillStyle=base;g.fillRect(0,0,w,h);noise(g,w,h,1500,['#00000016','#ffffff12','#0000000c'],3);
-},{lit:false,repeat}),'concrete',...repeat);}
-function tiles(base,line,repeat){return architecturalSurface(canvasMaterial(256,256,(g,w,h)=>{
+},{lit:false,repeat});}
+function tiles(base,line,repeat){return canvasMaterial(256,256,(g,w,h)=>{
   g.fillStyle=base;g.fillRect(0,0,w,h);
   noise(g,w,h,420,['#8d867a22','#ffffff30'],2);
   for(let i=0;i<70;i++){g.fillStyle='#8b857b1a';g.fillRect((i*67)%w,(i*37)%h,2,22+(i%5)*7);}
   g.strokeStyle=line;g.lineWidth=2;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,h);g.moveTo(0,i*128);g.lineTo(w,i*128);g.stroke();}
-},{lit:false,repeat}),'tile',...repeat);}
+},{lit:false,repeat});}
 
 function senatiLogo(g,x,y,r,color='#10295c'){
   g.fillStyle=color;g.beginPath();
@@ -111,10 +110,10 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w*k,h),m);mesh.position.set(X(x),y,Z(z));mesh.rotation.y=turn[face];
     if(name)mesh.name=name;root.add(mesh);return mesh;
   }
-  const lamp=new THREE.MeshStandardMaterial({color:0xfdfcf0,emissive:0xffdfa8,emissiveIntensity:.65,roughness:.55});
+  const lamp=new THREE.MeshBasicMaterial({color:0xfdfcf0,toneMapped:false});
   const white=mat('#e9eae6',.88),cream=mat('#ece9df',.9),blue=mat('#1750a4',.62),navy=mat('#132e63',.7),red=mat('#a5262a',.55,.2);
-  const steel=paintedSteel('#8f989e'),black=mat('#202429',.55,.25),frame=mat('#dfe3e4',.4,.3),redFrame=mat('#8c3a28',.65),dark=mat('#4a4f55',.8);
-  const glass=facadeGlass({color:'#1e2d38',opacity:.5,office:false});
+  const steel=mat('#8f989e',.42,.5),black=mat('#202429',.55,.25),frame=mat('#dfe3e4',.4,.3),redFrame=mat('#8c3a28',.65),dark=mat('#4a4f55',.8);
+  const glass=new THREE.MeshStandardMaterial({color:0xbfd6dc,roughness:.18,metalness:.15,transparent:true,opacity:.5,depthWrite:false});
   const frosted=new THREE.MeshStandardMaterial({color:0xcfdcdd,roughness:.7,emissive:0x303c3e});
   const lit=new THREE.MeshStandardMaterial({color:0xf3efda,roughness:.9,emissive:0x6a6550});
   const brown=concrete('#7d6c5c',[3,7]),beamTone=concrete('#8b7a69',[8,1]),grey=concrete('#7f8b8d',[1,8]),aggregate=concrete('#aa9a83',[5,2]),plainConcrete=concrete('#8e8a82',[1,2]);
@@ -280,7 +279,7 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     for(const y of [y0,y1-.07])span(s,y,y+.07,frameMat,.1,0);
   }
   function rail(s,y){
-    span(s,y+.12,y+.94,glass,.035,0);span(s,y+.98,y+1.05,steel,.07,0);span(s,y+.55,y+.59,steel,.06,-.01);
+    span(s,y+.98,y+1.05,steel,.07,0);span(s,y+.55,y+.59,steel,.06,-.01);
     for(let x=x0+.1;x<x1;x+=1.15)span(s,y,y+1,steel,.06,-.01,x,x+.045);
   }
   // Derecha (foto 1).
@@ -349,4 +348,55 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     solidAt(f,back0,A.x0,A.z0,A.z1);solidAt(f,A.x1,deep,A.z0,A.z1);
   }
   return root;
+}
+
+/** V17: plaza EXTERIOR posterior, en +X. Se construye con las superficies y
+ * colisiones del campus para que escaleras, rampas y cotas sean coherentes. */
+export function buildRearAtrio(rear,site){
+  const {sx,sz,root,M,surface,box,rail,stairs,ramp,tree,planter,bench,collisions}=site;
+  const X=v=>v/sx,Z=v=>v/sz; // los helpers del campus reciben coordenadas nominales
+  const edge=rear.frontX+3.6*sx, x0=rear.baseX, z0=rear.z0-1.0*sz,z1=rear.z1+1.0*sz;
+  const deck=(name,a,b,c,d,y=0,kind='brick')=>surface(name,X((a+b)/2),Z((c+d)/2),X(b-a),Z(d-c),y,kind);
+  deck('Atrio posterior elevado V20',x0,edge,z0,z1);
+  const center=3.4*sz, stairW=3.6*sz, run=3.6;
+  // Rotación +90°: el lado bajo de la escalera mira hacia el estacionamiento (+X).
+  stairs('Escalera posterior hacia estacionamiento',X(edge+run/2),Z(center),stairW,run,-1.15,0,Math.PI/2);
+  // Las dos rampas en retorno tienen desembarcos, sin pavimento plano por encima.
+  const rw=1.85, gap=.38, uX=edge+rw/2+.18, lX=uX+rw+gap;
+  const rHigh=Math.min(z1-2.1,20*sz), rLow=rHigh-8.0, rc=(rHigh+rLow)/2;
+  ramp('Rampa posterior superior',X(uX),Z(rc),rw,rHigh-rLow,-.575,0,Math.PI);
+  ramp('Rampa posterior inferior',X(lX),Z(rc),rw,rHigh-rLow,-1.15,-.575,0);
+  deck('Descanso intermedio de rampas',uX-rw/2-.06,lX+rw/2+.06,rLow-1.85,rLow,-.575);
+  deck('Descanso superior de rampa',edge,uX+rw/2+.06,rHigh,rHigh+1.85);
+  deck('Descanso inferior hacia estacionamiento',lX-rw/2-.08,lX+rw/2+.08,rHigh,rHigh+1.85,-1.15);
+  // Muros azules bajos y barandas; dejamos libres los dos accesos al exterior.
+  const intervals=[[z0,center-stairW/2-.12],[center+stairW/2+.12,rHigh-.08],[rHigh+1.93,z1]];
+  for(const [a,b] of intervals){if(b-a<.25)continue;
+    box(root,.24,.62,b-a,edge-.12,.31,(a+b)/2,M.blue,true);
+    box(root,.28,.06,b-a,edge-.12,.65,(a+b)/2,M.white);
+    rail(root,[edge-.12,.68,a],[edge-.12,.68,b]);
+    box(root,.04,.045,b-a,edge-.12,1.18,(a+b)/2,M.steel);
+  }
+  // Dos áreas verdes rectangulares en la terraza superior (+X), sin ocupar el paso de la escalera.
+  function lawn(name,zA,zB){
+    const a=rear.frontX+.20,b=edge-1.20*sx,c=zA*rear.leftBlockZ/9.5,d=zB*rear.leftBlockZ/9.5;
+    const border=.12;
+    deck(name,a+border,b-border,c+border,d-border,.025,'grass');
+    for(const [xa,xb,za,zb] of [[a,a+border,c,d],[b-border,b,c,d],[a+border,b-border,c,c+border],[a+border,b-border,d-border,d]]){
+      const rim=box(root,xb-xa,.10,zb-za,(xa+xb)/2,.05,(za+zb)/2,M.white,true);rim.name='Bordillo blanco · '+name;
+      const stripe=box(root,xb-xa,.025,zb-za,(xa+xb)/2,.0125,(za+zb)/2,M.blue,true);stripe.name='Zócalo azul · '+name;
+    }
+  }
+  lawn('Césped superior frente al bloque blanco',7.1,11.9);
+  lawn('Césped superior al costado del portal',-1.65,.75);
+  // Jardineras bajas en los extremos, fuera de las proyecciones de la aleta y el portal.
+  for(const z of [z0+2.05,z1-2.05]){
+    const px=edge-1.25*sx;
+    planter(X(px),Z(z),1.45,2.4,0);
+    // Solo una palmera baja al extremo izquierdo; sin copas frente a las ventanas o al vidrio.
+    if(z>0)tree(X(px),Z(z),.02,true,false,3.0);
+    const bz=z>0?z-3.1:z+3.1;
+    if(Math.abs(bz-center)>stairW/2+1.8)bench(X(edge-1.45),Z(bz),Math.PI/2);
+  }
+  return {edge,center,rHigh,rLow,uX,lX};
 }
