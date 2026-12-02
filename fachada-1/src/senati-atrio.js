@@ -351,11 +351,12 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   // The original entry, stairways, offices, seats and rear plaza remain untouched.
   root.userData.visualRevision='ATRIO-R3';
   const hallMaterials=new Map();
+  // Only material parameters, no object movement or structural additions.
   const hallBrown=concrete('#796253',[4,8]),hallBeam=concrete('#6b5d50',[8,2]),hallGrey=concrete('#8d999a',[2,9]);
   hallBrown.roughness=.91;hallBeam.roughness=.88;hallGrey.roughness=.86;
   for(const m of [hallBrown,hallBeam,hallGrey]){m.bumpMap=m.map;m.bumpScale=.025;m.userData.senatiAuthored=true;}
-  const hallBlue=mat('#164485',.52),hallWhite=mat('#d5d1c9',.75),hallCeiling=concrete('#79746c',[6,2]);hallCeiling.bumpMap=hallCeiling.map;hallCeiling.bumpScale=.018;
-  const hallGlass=new THREE.MeshPhysicalMaterial({color:'#b8c7c8',roughness:.19,metalness:.05,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,clearcoat:.4});
+  const hallBlue=mat('#0B3B8C',.46),hallWhite=mat('#d5d1c9',.75),hallCeiling=concrete('#79746c',[6,2]);hallCeiling.bumpMap=hallCeiling.map;hallCeiling.bumpScale=.018;
+  const hallGlass=new THREE.MeshPhysicalMaterial({color:'#b8c7c8',roughness:.16,metalness:.04,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,clearcoat:.45,ior:1.5,envMapIntensity:1.15});
   const polished=canvasMaterial(512,512,(g,w,h)=>{
    g.fillStyle='#b9b2a6';g.fillRect(0,0,w,h);
    let seed=923;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -363,7 +364,7 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
    noise(g,w,h,3500,['#b1a99d35','#eae5da32','#71695b18'],2);
    g.strokeStyle='#827a70';g.lineWidth=2.2;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();g.strokeStyle='#e0d9cb';g.lineWidth=1;g.strokeRect(2,2,w-4,h-4);
   },{lit:false,repeat:[(A.x1-A.x0)/1.2,(A.z1-A.z0)/1.2]});
-  polished.roughness=.32;polished.metalness=.04;polished.envMapIntensity=1.3;polished.bumpMap=polished.map;polished.bumpScale=.012;
+  polished.roughness=.42;polished.metalness=.02;polished.envMapIntensity=.95;polished.bumpMap=polished.map;polished.bumpScale=.012;
   polished.userData.senatiAuthored=true;
   const floorPhoto=new THREE.Mesh(new THREE.PlaneGeometry(X(A.x1-A.x0),Z(A.z1-A.z0)),polished);
   floorPhoto.name='Atrio · porcelanato pulido de referencia';floorPhoto.rotation.x=-Math.PI/2;floorPhoto.position.set(X((A.x0+A.x1)/2),.093,0);floorPhoto.receiveShadow=true;root.add(floorPhoto);

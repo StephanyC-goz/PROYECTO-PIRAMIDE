@@ -1,3 +1,4 @@
+import {speedBoost} from './campus-education.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
@@ -39,7 +40,7 @@ let building=null,doorOpen=true,kind='piramide',currentFloor=0,totalFloors=6;
 let W=DEFAULT_PYRAMID_WIDTH,D=DEFAULT_PYRAMID_DEPTH,H=DEFAULT_LEVEL_HEIGHT,frontZ=16.8,sideLeft=-21.5,sideRight=24,backZ=-16.55;
 let items=[],collisionBoxes=[],stairRoute=null,stationPositions=[],seatedAt=null,pcOpen=false;
 const keys=movementKeys();const velocity=new THREE.Vector3();let started=false;
-let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let campusActions=[],furnitureActions=[],restSeat=null;const stoppedFans=new Set();const walkTransition=createViewTransition();const prompt=createProximityPrompt();const interactPanel=createInteractionPanel(()=>{keys.clear();velocity.set(0,0,0);},'individual');const gameHUD=createGameHUD(interactPanel,{mode:'Individual',getActions:()=>campusActions,onCamera:()=>toggleCamera(),onOutfit:value=>uniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // La cámara lógica conserva las coordenadas originales para puertas y colisiones.
 // La cámara de renderizado se separa de ella: no desplaza al jugador.
 const viewCamera=new THREE.PerspectiveCamera(78,1,.08,320);
@@ -451,7 +452,7 @@ let currentAction='';
 function tick(){
   const dt=Math.min(clock.getDelta(),.045);let moved=0;
   if(started&&walk.isLocked&&!pcOpen&&!interactPanel.active){
-    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1);
+    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1)*speedBoost(interactPanel.session);
     const target=movementVector(keys,camera.rotation.y,speed);
     velocity.x=damp(velocity.x,target.x,target.x===0?30:18,dt);
     velocity.z=damp(velocity.z,target.z,target.z===0?30:18,dt);
@@ -475,7 +476,7 @@ function tick(){
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
   renderPlayer(dt,moved);
   if(started&&walk.isLocked&&!pcOpen&&!interactPanel.active){prompt.show(restSeat?.seat|| (seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse'}:nearbyAction()),viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt)});}else prompt.hide();
-  gameHUD.update(started,currentFloor,{hidden:pcOpen||interactPanel.active});
+  gameHUD.update(started,currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
   renderEnhanced(renderer,world,walkTransition.sample(viewCamera,dt));
   frameSamples++;
   const now=performance.now();

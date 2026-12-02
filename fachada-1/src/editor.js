@@ -1,3 +1,4 @@
+import {speedBoost} from './campus-education.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
@@ -54,7 +55,7 @@ const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
 let walkMode = false;
-let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
+let editorActions=[],editorRest=null,editorHintAt=0,editorHintText='';const editorFanOff=new Set();const editorScreenOriginal=new Map();const editorTransition=createViewTransition();const editorPrompt=createProximityPrompt();const editorPanel=createInteractionPanel(()=>{editorKeys.clear();walkSmooth.set(0,0);},'editor');const editorGameHUD=createGameHUD(editorPanel,{mode:'Editor · recorrido',getActions:()=>editorActions,onCamera:()=>{editorTransition.begin(walkViewCamera);walkThird=!walkThird;walkRefreshHUD();},onOutfit:value=>walkUniform.color.set(value==='original'?'#1760ac':THEMES[value])});
 // El modo de construcción conserva su cámara y sus coordenadas originales.
 const walkViewCamera=new THREE.PerspectiveCamera(70,1,.08,500);
 let walkThird=false,walkCrouch=false,walkJump=0,walkVy=0,walkEye=0,walkPhase=0,walkDistance=3.2;
@@ -1801,7 +1802,7 @@ renderer.setAnimationLoop(()=>{
  if(walkMode&&walkControls.isLocked){
    if(editorRest||editorPanel.active){walkRender(dt,0);}else{
    const frameStart=camera.position.clone();
-   const speed=walkCrouch?2.2:walkKeys.sprint?8.0:5.2;
+   const speed=(walkCrouch?2.2:walkKeys.sprint?8.0:5.2)*speedBoost(editorPanel.session);
    const target=movementVector(editorKeys,camera.rotation.y,speed);
    walkSmooth.x=damp(walkSmooth.x,target.x,target.x===0?30:18,dt);
    walkSmooth.y=damp(walkSmooth.y,target.z,target.z===0?30:18,dt);
@@ -1919,6 +1920,6 @@ renderer.setAnimationLoop(()=>{
  placed.forEach(o=>{if(o.userData.fanRotor&&!editorFanOff.has(o))o.userData.fanRotor.rotation.y+=dt*1.15;});
  if(selectionHelper&&selected)selectionHelper.update();
  if(!walkMode)controls.update();
- editorGameHUD.update(walkMode&&walkControls.isLocked,walkFloorIndex,{hidden:editorPanel.active});
+ editorGameHUD.update(walkMode&&walkControls.isLocked,walkFloorIndex,{hidden:editorPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
  renderEnhanced(renderer,scene,walkMode&&walkControls.isLocked?editorTransition.sample(walkViewCamera,dt):camera);
 });

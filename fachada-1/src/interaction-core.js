@@ -1,3 +1,4 @@
+import {boost} from './campus-education.js';
 import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES} from './game-ui.js';
 // Fase 3: interacción de proximidad, independiente de Three.js y del guardado del escenario.
 export function nearestInteraction(items,x,z,floor,feetY=null){
@@ -31,6 +32,7 @@ export function campusInteractions(root){
 export function buildingInteractions(building){
  if(!building)return [];const result=campusInteractions(building.campus?.root),hall=building.interior?.getObjectByName('Hall central SENATI · primer piso según fotos');if(!hall)return result;
  hall.updateWorldMatrix(true,true);
+ const add=(kind,title,x,z)=>result.push({kind,title,x:x*(building.scaleX||1),z:z*(building.scaleZ||1),y:0,floor:0,range:2.1,id:'service:'+kind,priority:-1});add('reception','Orientación y carnet virtual',-5.1,7.1);add('safety','Reconocer señal de salida',-6.2,-.75);
  for(const o of hall.userData.hallActions||[]){const p=o.getWorldPosition(o.position.clone()),action=o.userData.hallAction;result.push({...action,id:'hall-action:'+o.name,x:p.x,y:0,z:p.z,floor:0,range:2.0,priority:-1,object:o});}
  const sx=building.scaleX||1,sz=building.scaleZ||1;
  for(const o of hall.children){if(!o.isMesh)continue;const g=o.geometry?.parameters;if(!g)continue;const p=o.getWorldPosition(o.position.clone()),near=(a,b)=>Math.abs(a-b)<.035;
@@ -48,8 +50,8 @@ export function seatOccupied(a,players){return players.some(p=>Math.abs(p.y-a.y)
 export function createProximityPrompt(){
  let el=null,last='';function hide(){if(el)el.hidden=true;}
  function show(a,camera,canvas,{seated=false,blocked=false}={}){
-  if(!a||!canvas||blocked){hide();if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:34px;height:34px;background:white;color:#172338;border-radius:8px;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
-  const label=seated?'Levantarse · Espacio':a.title||'Interactuar';if(last!==label){el.lastChild.textContent=label;last=label;}
+  if(!a||!canvas||blocked){hide();if(el)el.style.display='none';return;}if(!el){el=document.createElement('div');el.className='senati-proximity-prompt';el.style.cssText='position:fixed;z-index:9000;pointer-events:none;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;padding:11px 15px;background:#122033ee;color:white;border:2px solid #ffffffd9;border-radius:13px;box-shadow:0 5px 16px #0007;font:600 14px system-ui;white-space:nowrap';const key=document.createElement('b');key.textContent='E';key.style.cssText='display:grid;place-items:center;width:38px;height:38px;background:#eaf4ff;color:#172338;border:3px solid #3188ee;border-radius:50%;font-size:19px';const label=document.createElement('span');el.append(key,label);document.body.append(el);}
+  const label=seated?'Levantarse · Espacio':a.title||'Interactuar';if(last!==label){el.lastChild.textContent=label;last=label;el.animate?.([{opacity:.45,scale:'.92'},{opacity:1,scale:'1'}],{duration:170});}
   camera.updateMatrixWorld();const point=camera.position.clone().set(a.x,(a.seatTop??a.y??camera.position.y-1.1)+.95,a.z);const local=point.clone().applyMatrix4(camera.matrixWorldInverse),p=point.project(camera),r=canvas.getBoundingClientRect();
   const visible=!seated&&local.z<0&&Math.abs(p.x)<.92&&Math.abs(p.y)<.90&&p.z<1;
   el.style.left=(visible?r.left+(p.x+1)*r.width/2:r.left+r.width/2)+'px';el.style.top=(visible?r.top+(1-p.y)*r.height/2:r.top+r.height*.87)+'px';el.hidden=false;el.style.display='flex';
@@ -143,8 +145,10 @@ export function createViewTransition(){let from=null,t=0;return {begin(camera){f
 const TASKS={network:{q:'¿Qué dispositivo conecta redes diferentes?',answers:['Router','Monitor','Teclado'],correct:0},code:{q:'¿Qué estructura repite instrucciones?',answers:['Comentario','Bucle','Variable'],correct:1},orientation:{q:'¿Qué debes seguir al evacuar?',answers:['Las señales y al personal','Los rumores','El ascensor'],correct:0}};
 export function openCampusAction(panel,session,a){
  const stock=()=> 'Créditos virtuales: '+session.credits+' · Mochila: '+(session.items.join(', ')||'vacía')+(session.brochure?' · Folleto ETI':'');
+ if(a.kind==='reception'){panel.open('Orientación SENATI','Solicita un carnet virtual de la simulación o abre el teléfono (H) para consultar el tour y las especialidades.',[{key:'1',label:'Activar carnet virtual'}],()=>{session.card=true;interactionSound('reward');panel.open('Carnet activado','Consulta tu carnet con la tecla 1. No es una credencial oficial.');});return true;}
+ if(a.kind==='safety'){panel.open('Seguridad del campus','Reconoce la señalización y sigue al personal. Abre Tablet ETI (3) y selecciona Simulacro de seguridad para practicar el protocolo.');return true;}
  if(a.kind==='vending'){const products=VIRTUAL_PRODUCTS[a.machine];if(!products)return false;interactionSound('tap');panel.open(a.title,stock()+' · No se usa dinero real.',products.map((p,i)=>({key:String(i+1),label:p.name+' · '+p.price+' créditos',value:i,disabled:session.credits<p.price})),i=>{
-  const p=products[i];if(purchaseVirtual(session,p)){interactionSound('buy');a.use?.();panel.open('¡Producto entregado!',p.name+' se añadió a tu mochila. '+stock(),[{key:'1',label:'Usar producto',value:1}],()=>{const n=session.items.indexOf(p.name);if(n>=0)session.items.splice(n,1);interactionSound('tap');panel.open('Producto utilizado',stock());});}else{interactionSound('error');panel.open('Créditos insuficientes',stock());}
+  const p=products[i];if(purchaseVirtual(session,p)){interactionSound('buy');a.use?.();panel.open('¡Producto entregado!',p.name+' se añadió a tu mochila. '+stock(),[{key:'1',label:'Usar producto',value:1}],()=>{const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);}interactionSound('tap');panel.open('Producto utilizado',stock());});}else{interactionSound('error');panel.open('Créditos insuficientes',stock());}
  });return true;}
  if(a.kind==='brochure'){const held=toggleBrochure(session);a.use?.(held);interactionSound('paper');panel.open(held?'Folleto recogido':'Folleto devuelto',stock());return true;}
  if(a.kind==='activity'){const task=TASKS[a.activity];if(!task)return false;panel.open(a.title,task.q,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
