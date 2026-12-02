@@ -12,7 +12,8 @@ git clone -b main https://github.com/StephanyC-goz/Tarea-67.git Tarea-67
 ```
 
 Inicia Apache y MySQL. Abre:
-- http://localhost/Tarea-67/ — fachada exterior.
+- http://localhost/Tarea-67/ — acceso principal a SENATI WORLD (inicio de sesión).
+- http://localhost/Tarea-67/fachada-1/FACHADA_EXTERIOR.html — visor exterior independiente.
 - http://localhost/Tarea-67/fachada-1/login.php — inicio de sesión.
 - http://localhost/Tarea-67/fachada-1/recorrer.php?guest=1 — recorrido individual.
 - http://localhost/Tarea-67/fachada-1/multiplayer-valery.php — multijugador.
