@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {advanceJump,damp} from './movement-core.js';
+import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -46,7 +46,8 @@ viewport.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 const walkControls = new PointerLockControls(camera, renderer.domElement);
 const walkClock = new THREE.Clock();
-const walkKeys = { forward:false, backward:false, left:false, right:false, sprint:false };
+const editorKeys=movementKeys();
+const walkKeys={get forward(){return editorKeys.has('w')||editorKeys.has('arrowup');},get backward(){return editorKeys.has('s')||editorKeys.has('arrowdown');},get left(){return editorKeys.has('a')||editorKeys.has('arrowleft');},get right(){return editorKeys.has('d')||editorKeys.has('arrowright');},get sprint(){return editorKeys.has('shift');}};
 const walkSmooth=new THREE.Vector2();
 let walkDoorOpen=true,walkStairRoute=null;
 walkControls.pointerSpeed=.85;
@@ -112,10 +113,10 @@ function walkRender(dt,speed){
   walkAvatar.visible=false;
   if(walkThird){
     const aim=walkViewCamera.position.clone();aim.y-=.30;
-    const target=aim.clone().addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion),walkDistance);target.y+=.35;
+    const target=aim.clone().addScaledVector(new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion),walkDistance);
     const safe=aim.clone(),steps=Math.max(1,Math.ceil(aim.distanceTo(target)/.08));
     for(let i=1;i<=steps;i++){const p=aim.clone().lerp(target,i/steps);if(!walkCameraPointClear(safe,p,base))break;safe.copy(p);}
-    walkViewCamera.position.copy(safe);if(safe.distanceTo(aim)>.12)walkViewCamera.lookAt(aim);
+    walkViewCamera.position.copy(safe); // Mantener el mismo rumbo de cámara y movimiento.
     walkAvatar.visible=safe.distanceTo(aim)>.55;
   }
   const status=$('walk-motion-state');
@@ -1509,7 +1510,7 @@ let savedOrbitView=null;
 let walkVisibilitySnapshot=null;
 function enterWalkMode(){
   if(walkMode&&walkControls.isLocked){walkControls.unlock();return;}
-  savedOrbitView={position:camera.position.clone(),target:controls.target.clone()};
+  savedOrbitView={position:camera.position.clone(),target:controls.target.clone(),order:camera.rotation.order};camera.rotation.reorder('YXZ');editorKeys.clear();
   walkMode=true;controls.enabled=false;walkFloorIndex=0;walkOnStairs=false;walkStairRoute=null;walkSmooth.set(0,0);walkDoorOpen=true;walkResetPhysics();walkThird=false;
   pyramidBuilding?.setDoorOpen?.(true);
   walkVisibilitySnapshot=placed.map(o=>o.visible);
@@ -1547,30 +1548,28 @@ walkControls.addEventListener('unlock',()=>{
   pyramidBuilding?.setMode(appearance.pyramidView||'exterior',roofVisible);
   $('walk-hud').classList.add('hidden');$('walk-crosshair').classList.add('hidden');
   $('viewport-help').classList.remove('hidden');$('viewport-status').textContent='Modo construcción';
-  if(savedOrbitView){camera.position.copy(savedOrbitView.position);controls.target.copy(savedOrbitView.target);controls.update();savedOrbitView=null;}
+  if(savedOrbitView){camera.position.copy(savedOrbitView.position);camera.rotation.reorder(savedOrbitView.order);controls.target.copy(savedOrbitView.target);controls.update();savedOrbitView=null;}
   if(walkVisibilitySnapshot){placed.forEach((o,i)=>o.visible=walkVisibilitySnapshot[i]??true);walkVisibilitySnapshot=null;}
-  Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);walkSmooth.set(0,0);walkStairRoute=null;walkResetPhysics();
+  editorKeys.clear();walkSmooth.set(0,0);walkStairRoute=null;walkResetPhysics();
 });
 $('walk-exit-button')?.addEventListener('click',()=>walkControls.unlock());
 $('tool-walk').addEventListener('click',enterWalkMode);
 document.addEventListener('keydown',e=>{
- if(!walkMode||!walkControls.isLocked)return;
- const k=e.key.toLowerCase();
+ if(!walkMode||!walkControls.isLocked||isTyping(e))return;
+ const k=gameKey(e);
  if([' ','v','c','control'].includes(k)){e.preventDefault();if(!e.repeat){if(k==='v'){walkThird=!walkThird;walkRefreshHUD();}else if(k===' '&&walkGrounded()&&!walkOnStairs&&!walkStairRoute&&walkJumpLimit()>.15){walkCrouch=false;walkVy=4.4;}else if((k==='c'||k==='control')&&walkGrounded()){walkCrouch=!walkCrouch;}}return;}
- if(k==='w'||k==='arrowup'){walkKeys.forward=true;e.preventDefault();}
- if(k==='s'||k==='arrowdown'){walkKeys.backward=true;e.preventDefault();}
- if(k==='a'||k==='arrowleft'){walkKeys.left=true;e.preventDefault();}
- if(k==='d'||k==='arrowright'){walkKeys.right=true;e.preventDefault();}
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){e.preventDefault();if(!e.repeat)editorKeys.add(e);}
  if(k==='e' && !e.repeat && walkGrounded() && appearance.buildingPlan==='senati-pyramid'){
    e.preventDefault();
-   const entry=pyramidBuilding?.entry,el=pyramidBuilding?.elevator;
+   const entry=pyramidBuilding?.entry,el=pyramidBuilding?.elevatorsByFloor(walkFloorIndex).find(l=>Math.hypot(camera.position.x-l.x,camera.position.z-l.accessZ)<2.65);
    if(entry&&Math.hypot(camera.position.x-entry.x,camera.position.z-entry.z)<2.7&&walkFloorIndex===0){
      pyramidBuilding.setDoorOpen?.(true);
      $('viewport-status').textContent='La puerta principal se mantiene abierta.';
    }else if(el&&Math.hypot(camera.position.x-el.x,camera.position.z-el.accessZ)<2.65){
      walkFloorIndex=(walkFloorIndex+1)%getFloors().length;
      walkStairRoute=null;walkResetPhysics();
-     camera.position.set(el.x,floorElevation(walkFloorIndex)+1.65,el.accessZ);
+     const arrival=pyramidBuilding.elevatorsByFloor(walkFloorIndex).find(l=>l.id===el.id)||pyramidBuilding.elevatorsByFloor(walkFloorIndex)[0];
+     camera.position.set(arrival.x,floorElevation(walkFloorIndex)+1.65,arrival.accessZ);walkSmooth.set(0,0);
      $('viewport-status').textContent=`Ascensor didáctico · piso ${walkFloorIndex+1}`;
    }else{
      const door=pyramidBuilding?.classroomDoors?.filter(d=>d.floor===walkFloorIndex)
@@ -1583,13 +1582,7 @@ document.addEventListener('keydown',e=>{
    }
  }
 });
-document.addEventListener('keyup',e=>{
- const k=e.key.toLowerCase();
- if(k==='w'||k==='arrowup')walkKeys.forward=false;
- if(k==='s'||k==='arrowdown')walkKeys.backward=false;
- if(k==='a'||k==='arrowleft')walkKeys.left=false;
- if(k==='d'||k==='arrowright')walkKeys.right=false;
-});
+document.addEventListener('keyup',e=>editorKeys.delete(e));
 document.addEventListener('keydown',e=>{
  if(walkMode||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
  if(e.key==='Delete'||e.key==='Backspace'){deleteSelected();}
@@ -1769,7 +1762,7 @@ function resize(){
 }
 document.addEventListener('keydown',e=>{
   if(!walkMode||!walkControls.isLocked)return;
-  if(e.key==='Shift')walkKeys.sprint=true;
+  if(isTyping(e)||e.repeat)return;
   if(appearance.buildingPlan==='senati-pyramid' && (e.key==='PageUp'||e.key==='PageDown')){
     e.preventDefault();
     const dir=e.key==='PageUp'?1:-1;
@@ -1779,8 +1772,8 @@ document.addEventListener('keydown',e=>{
     $('viewport-status').textContent=`Planta ${walkFloorIndex+1} · interior esquemático`;
   }
 });
-document.addEventListener('keyup',e=>{if(e.key==='Shift')walkKeys.sprint=false;});
-window.addEventListener('blur',()=>{Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);walkSmooth.set(0,0);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){editorKeys.clear();walkSmooth.set(0,0);walkResetPhysics();}});
+window.addEventListener('blur',()=>{editorKeys.clear();walkSmooth.set(0,0);});
 renderer.domElement.addEventListener('wheel',e=>{if(walkMode&&walkThird){e.preventDefault();walkDistance=THREE.MathUtils.clamp(walkDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});
 const viewportObserver=new ResizeObserver(()=>requestAnimationFrame(resize));
 viewportObserver.observe(viewport);
@@ -1790,18 +1783,16 @@ renderer.setAnimationLoop(()=>{
  const dt=Math.min(walkClock.getDelta(),.05);
  if(walkMode&&walkControls.isLocked){
    const frameStart=camera.position.clone();
-   const forward=Number(walkKeys.forward)-Number(walkKeys.backward);
-   const lateral=Number(walkKeys.right)-Number(walkKeys.left);
-   const len=Math.max(1,Math.hypot(forward,lateral));
-   const speed=walkCrouch?2.8:walkKeys.sprint?10.0:6.3;
-   const alpha=1-Math.exp(-11*dt);
-   walkSmooth.x=THREE.MathUtils.lerp(walkSmooth.x,lateral*speed/len,alpha);
-   walkSmooth.y=THREE.MathUtils.lerp(walkSmooth.y,forward*speed/len,alpha);
-   const steps=Math.max(1,Math.ceil(walkSmooth.length()*dt/.08));
-   for(let step=0;step<steps;step++){
+   const speed=walkCrouch?2.2:walkKeys.sprint?8.0:5.2;
+   const target=movementVector(editorKeys,camera.rotation.y,speed);
+   walkSmooth.x=damp(walkSmooth.x,target.x,target.x===0?30:18,dt);
+   walkSmooth.y=damp(walkSmooth.y,target.z,target.z===0?30:18,dt);
+   if(Math.abs(walkSmooth.x)<.015)walkSmooth.x=0;if(Math.abs(walkSmooth.y)<.015)walkSmooth.y=0;
+   // Calcular cajas una sola vez por fotograma, no por cada subpaso.
+   const boundsByObject=new Map(placed.filter(o=>!['door','window','whiteboard','fluorescent','fan','projector','safety-exit','safety-rules','safety-first-aid','safety-electrical','safety-safe-zone','safety-evacuation'].includes(o.userData.catalogKey)).map(o=>[o,new THREE.Box3().setFromObject(o)]));
+   function stepMove(dx,dz){
    const previousWalkPosition=camera.position.clone(),previousOnStairs=walkOnStairs,previousFloor=walkFloorIndex,previousRoute=walkStairRoute;
-   walkControls.moveForward(walkSmooth.y*dt/steps);
-   walkControls.moveRight(walkSmooth.x*dt/steps);
+   camera.position.x+=dx;camera.position.z+=dz;
    const outdoor=appearance.buildingPlan==='senati-pyramid';
    if(outdoor){
      const fp=pyramidBuilding.footprint,campus=pyramidBuilding.campus;
@@ -1811,15 +1802,15 @@ renderer.setAnimationLoop(()=>{
      const wall=inside
        ?!canOccupyPyramidInterior(camera.position.x,camera.position.z,{walkBounds:pyramidBuilding.walkBounds,entry:pyramidBuilding.entry,doorOpen:walkDoorOpen,floor:walkFloorIndex,radius:.24})
        :!campus.canWalk(previousWalkPosition,camera.position,.20);
-     if(crossing||wall){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;walkSmooth.multiplyScalar(.35);}
+     if(crossing||wall){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
      if(stair){
        let blockedByWall=(pyramidBuilding.floorWallBoxes?.[walkFloorIndex]||[]).some(w=>
          camera.position.x>w.x0-.20&&camera.position.x<w.x1+.20&&
          camera.position.z>w.z0-.20&&camera.position.z<w.z1+.20);
        const closedDoor=pyramidBuilding.classroomDoors?.some(d=>d.floor===walkFloorIndex&&!d.open&&
          Math.abs(camera.position.z-d.z)<.22&&Math.abs(camera.position.x-d.x)<d.halfWidth+.20);
-       if(blockedByWall||closedDoor){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;walkSmooth.multiplyScalar(.28);}
-       for(const st of pyramidBuilding.staircases||[stair]){
+       if(blockedByWall||closedDoor){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
+       for(const st of pyramidBuilding.stairsByFloor(walkFloorIndex)){
          const wasIn=previousWalkPosition.x>st.xMin+.2&&previousWalkPosition.x<st.xMax-.2&&previousWalkPosition.z<st.zBottom&&previousWalkPosition.z>st.zTop;
          const isIn=camera.position.x>st.xMin+.2&&camera.position.x<st.xMax-.2&&camera.position.z<st.zBottom&&camera.position.z>st.zTop;
          if(isIn&&!wasIn&&camera.position.z<st.zBottom-.3&&camera.position.z>st.zTop+.3){camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
@@ -1859,14 +1850,13 @@ renderer.setAnimationLoop(()=>{
      }
    }
    if(appearance.buildingPlan==='senati-pyramid'){
-     const stairs=pyramidBuilding?.staircases||[];
+     const stairs=pyramidBuilding?.stairsByFloor(walkFloorIndex)||[];
      const isInside=st=>camera.position.x>st.xMin+.2&&camera.position.x<st.xMax-.2&&
        camera.position.z<st.zBottom&&camera.position.z>st.zTop;
      const activeStair=stairs.find(isInside);
      if(activeStair&&!walkStairRoute){
-       const enteredTop=previousWalkPosition.z<=activeStair.zTop+.25;
-       const base=enteredTop?walkFloorIndex-1:walkFloorIndex;
-       if(base>=0&&base<getFloors().length-1)walkStairRoute={base,st:activeStair};
+       const base=stairBase(activeStair,pyramidBuilding.ground.stairs,walkFloorIndex,previousWalkPosition.z,getFloors().length);
+       if(base!==null)walkStairRoute={base,st:activeStair};
        else{camera.position.x=previousWalkPosition.x;camera.position.z=previousWalkPosition.z;}
      }
      if(walkStairRoute){
@@ -1891,14 +1881,18 @@ renderer.setAnimationLoop(()=>{
    let blocked=false;
    for(const obj of placed){
      if(!obj.visible||['door','window','whiteboard','fluorescent','fan','projector','safety-exit','safety-rules','safety-first-aid','safety-electrical','safety-safe-zone','safety-evacuation'].includes(obj.userData.catalogKey))continue;
-     const bounds=new THREE.Box3().setFromObject(obj);
+     const bounds=boundsByObject.get(obj);if(!bounds)continue;
      const feetY=camera.position.y-1.65,headY=camera.position.y;
      if(camera.position.x>bounds.min.x-.22&&camera.position.x<bounds.max.x+.22&&
         camera.position.z>bounds.min.z-.22&&camera.position.z<bounds.max.z+.22&&
         bounds.max.y>feetY+.08&&bounds.min.y<headY){blocked=true;break;}
    }
-   if(blocked){camera.position.copy(previousWalkPosition);walkSmooth.multiplyScalar(.25);walkOnStairs=previousOnStairs;walkFloorIndex=previousFloor;walkStairRoute=previousRoute;}
+   if(blocked){camera.position.copy(previousWalkPosition);walkOnStairs=previousOnStairs;walkFloorIndex=previousFloor;walkStairRoute=previousRoute;placed.forEach(o=>o.visible=nearestFloorIndex(o.position.y)===walkFloorIndex);return false;}
+   return Math.abs(camera.position.x-previousWalkPosition.x-dx)<.001&&Math.abs(camera.position.z-previousWalkPosition.z-dz)<.001;
    }
+   const hit=sweepAxes(walkSmooth.x*dt,walkSmooth.y*dt,x=>stepMove(x,0),z=>stepMove(0,z));
+   if(hit.blockedX)walkSmooth.x=0;if(hit.blockedZ)walkSmooth.y=0;
+   stepMove(0,0);
    walkRender(dt,Math.hypot(camera.position.x-frameStart.x,camera.position.z-frameStart.z)/Math.max(dt,.0001));
  }
  placed.forEach(o=>{if(o.userData.fanRotor)o.userData.fanRotor.rotation.y+=dt*1.15;});

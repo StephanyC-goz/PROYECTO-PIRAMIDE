@@ -12,3 +12,7 @@ La rama prueba de GitHub parte del ZIP V4 original; no contiene las actualizacio
 ## Recorrido integrado del editor
 
 La opción Recorrer del editor usa también salto con gravedad, agachado, cambio de cámara V, avatar animado, zoom con rueda y subpasos de colisión. El avatar temporal no forma parte del escenario guardado. Esc restaura la vista de construcción. Validar visualmente el recorrido y los otros dos modos después de compilar.
+
+## Corrección de controles
+
+Se usa una entrada física compartida, movimiento relativo a la cámara, aceleración en coordenadas mundiales, colisión independiente por eje en editor, selección de escaleras/ascensores por planta y limpieza de teclas al perder foco. Pruebas de regresión en scripts/verificar-movimiento.mjs. La comprobación interactiva WebGL sigue siendo necesaria.
