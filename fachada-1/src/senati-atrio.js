@@ -347,6 +347,78 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     for(const z of [A.z0,A.z1])solidAt(f,back0,deep,z-.14,z+.14);
     solidAt(f,back0,A.x0,A.z0,A.z1);solidAt(f,A.x1,deep,A.z0,A.z1);
   }
+  // BEGIN HALL PHOTO UPDATE — only this atrium, no changes to the surrounding geometry.
+  // The original entry, stairways, offices, seats and rear plaza remain untouched.
+  const hallMaterials=new Map();
+  const hallBrown=concrete('#645247',[4,8]),hallBeam=concrete('#62564c',[8,2]),hallGrey=concrete('#78878a',[2,9]);
+  hallBrown.roughness=.91;hallBeam.roughness=.88;hallGrey.roughness=.86;
+  const hallBlue=mat('#18488f',.62),hallWhite=mat('#d8d9d4',.77);
+  const hallGlass=new THREE.MeshPhysicalMaterial({color:'#b8c7c8',roughness:.19,metalness:.05,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,clearcoat:.4});
+  const polished=canvasMaterial(512,512,(g,w,h)=>{
+   g.fillStyle='#c2bcb0';g.fillRect(0,0,w,h);
+   let seed=923;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<220;i++){const x=random()*w,y=random()*h;g.strokeStyle=i%3?'#807a6f20':'#f5efe33b';g.lineWidth=.5+random()*2;g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*10-5,y+40+random()*120);g.stroke();}
+   noise(g,w,h,3500,['#b1a99d35','#eae5da32','#71695b18'],2);
+   g.strokeStyle='#8e887e';g.lineWidth=1.4;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
+  },{lit:false,repeat:[(A.x1-A.x0)/1.2,(A.z1-A.z0)/1.2]});
+  polished.roughness=.29;polished.metalness=.03;polished.envMapIntensity=.85;
+  polished.userData.senatiAuthored=true;
+  const floorPhoto=new THREE.Mesh(new THREE.PlaneGeometry(X(A.x1-A.x0),Z(A.z1-A.z0)),polished);
+  floorPhoto.name='Atrio · porcelanato pulido de referencia';floorPhoto.rotation.x=-Math.PI/2;floorPhoto.position.set(X((A.x0+A.x1)/2),.089,0);floorPhoto.receiveShadow=true;root.add(floorPhoto);
+  // Apply the photographed warm concrete and blue-grey shaft only to the existing high hall.
+  for(const o of root.children){
+   if(!o.isMesh||o===floorPhoto)continue;
+   const p=o.position,g=o.geometry.parameters||{},x=p.x/X(1),z=p.z/Z(1);
+   if(x<A.x0-.4||x>A.x1+.4||Math.abs(z)>SIDE+.25)continue;
+   if(o.material===brown&&p.y>3.15)o.material=hallBrown;
+   else if(o.material===beamTone&&p.y>7.5)o.material=hallBeam;
+   else if(o.material===grey&&p.y>3)o.material=hallGrey;
+   else if(o.material===blue&&p.y>3.8)o.material=hallBlue;
+   else if(o.material===white&&p.y>3.8)o.material=hallWhite;
+   else if(o.material===glass&&p.y>3.1)o.material=hallGlass;
+   if(o.material===hallBrown||o.material===hallBeam||o.material===hallGrey)o.receiveShadow=true;
+  }
+  // Warm daylight on the shaft and localized luminaires, no global light changes.
+  for(const [x,y,z,intensity,range] of [[A.x0+2,H-2,2.6,18,15],[A.x0+2,3.1,0,8,7],[A.x0+3,3.1,-3.8,6,6]]){
+   const l=new THREE.PointLight(0xffedda,intensity,range,2);l.position.set(X(x),y,Z(z));l.castShadow=false;root.add(l);
+  }
+  // Darker skylight frame and warm translucent panes match the photographic ceiling.
+  for(const o of root.children){if(o.isMesh&&o.material===sky){o.material=new THREE.MeshBasicMaterial({color:0xf4e9d8,side:THREE.DoubleSide,toneMapped:false});}}
+  const actions=[];
+  function register(mesh,kind,title,body,extra={}){
+   mesh.userData.hallAction={kind,title,body,...extra};actions.push(mesh);return mesh;
+  }
+  function machineTexture(isDrink){
+   return canvasMaterial(512,1024,(g,w,h)=>{
+    g.fillStyle=isDrink?'#ae2026':'#15191d';g.fillRect(0,0,w,h);g.fillStyle='#edf2f5';g.fillRect(24,24,464,118);
+    g.fillStyle=isDrink?'#b21f26':'#1a2838';g.textAlign='center';g.font='900 52px Arial';g.fillText(isDrink?'BEBIDAS':'SNACKS',256,100);
+    g.fillStyle='#111c25';g.fillRect(32,158,350,620);
+    const colors=['#da3838','#3e92cf','#f2bb45','#6aae55','#e4e2d1','#a65aaa'];
+    for(let row=0;row<4;row++){for(let col=0;col<3;col++){const x=46+col*110,y=180+row*148;g.fillStyle=colors[(row*3+col)%6];g.fillRect(x,y,76,98);g.fillStyle='#ffffffbd';g.fillRect(x+10,y+32,56,24);g.fillStyle='#111a22';g.font='bold 18px Arial';g.fillText(String(row*3+col+1),x+38,y+88);}g.fillStyle='#89949a';g.fillRect(37,292+row*148,337,6);}
+    g.fillStyle='#8496a22b';g.fillRect(32,158,350,620);g.fillStyle='#242c32';g.fillRect(395,198,91,230);g.fillStyle='#63d7a6';g.fillRect(407,215,67,48);
+    g.fillStyle='#f0f3f4';for(let i=0;i<9;i++)g.fillRect(408+i%3*23,290+Math.floor(i/3)*24,16,16);
+    g.fillStyle='#090e12';g.fillRect(88,831,335,115);g.fillStyle='#8a9499';g.fillRect(96,831,318,13);g.fillStyle='#eef2f3';g.font='bold 26px Arial';g.fillText('RECOGE AQUÍ',256,991);
+   });
+  }
+  for(const o of root.children.slice()){
+   if(!o.isMesh)continue;
+   if(o.name==='Máquina Coca-Cola'||o.name==='Máquina de snacks'){
+    const drink=o.name==='Máquina Coca-Cola';o.material=machineTexture(drink);
+    const token=new THREE.Mesh(drink?new THREE.CylinderGeometry(.055,.055,.18,10):new THREE.BoxGeometry(.12,.16,.045),mat(drink?'#247bbc':'#e3ad34',.53));token.visible=false;token.position.copy(o.position);token.position.x-=.12;token.position.y=.40;root.add(token);
+    let generation=0;
+    register(o,'vending',drink?'Comprar bebida':'Comprar snack','Elige un producto con créditos virtuales.',{machine:drink?'drink':'snack',use:()=>{const seq=++generation;token.visible=true;const start=performance.now();function frame(now){if(seq!==generation)return;const f=Math.min(1,(now-start)/420);token.position.y=.68-.35*f;token.rotation.z=f*.85;if(f<1)requestAnimationFrame(frame);else setTimeout(()=>{if(seq===generation)token.visible=false;},1200);}requestAnimationFrame(frame);}});
+   }else if(o.name==='Roll-up ETI SENATI')register(o,'brochure','Tomar folleto ETI','Recoge o devuelve un folleto de orientación académica.');
+   else if(o.name==='Roll-up Dale play 1'||o.name==='Roll-up Dale play 2')register(o,'activity','Reto tecnológico','Completa una pregunta sobre redes o programación.',{activity:o.name.endsWith('1')?'network':'code'});
+  }
+  // A compact pair of promotional standees, in the existing display area only.
+  const promoMat=canvasMaterial(256,512,(g,w,h)=>{
+   g.clearRect(0,0,w,h);g.fillStyle='#285c39';g.fillRect(83,40,90,78);g.fillStyle='#548e49';g.fillRect(44,115,168,168);g.fillRect(18,131,42,167);g.fillRect(196,131,42,167);g.fillStyle='#273b3c';g.fillRect(73,280,46,165);g.fillRect(137,280,46,165);g.fillStyle='#b12329';g.fillRect(26,460,204,38);
+  });promoMat.transparent=true;promoMat.alphaTest=.4;promoMat.depthWrite=true;
+  for(const z of [.85,1.46]){const prop=panel('+x',-6.10,1.03,z,.58,2.06,promoMat,'Figura promocional del atrio');register(prop,'activity','Reto de orientación','Pon a prueba lo que sabes del campus.',{activity:'orientation'});}
+  const leaflet=panel('+x',-6.41,1.35,6.6,.31,.40,etiStandMaterial(.31,.40,false),'Folleto ETI manipulable');
+  register(leaflet,'brochure','Recoger folleto del exhibidor','Puedes recogerlo y devolverlo.',{use:held=>{leaflet.visible=!held;}});
+  root.userData.hallActions=actions;
+  // END HALL PHOTO UPDATE
   return root;
 }
 
