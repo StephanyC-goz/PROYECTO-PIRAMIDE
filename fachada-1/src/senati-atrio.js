@@ -722,6 +722,75 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   // la cámara ni los controles de juego.
   root.userData.exitReferenceCamera={position:[X(2.7),1.62,Z(0)],target:[X(A.x0),1.85,Z(-2.35)],fov:65};
   // END ATRIO R38
+  // BEGIN ATRIO R39 — continuidad arquitectónica de la conexión R38.
+  root.userData.atriumRevision='ATRIO-R39';
+  // Se conservan el vano, el recorrido, los tabiques y todas las colisiones.
+  // Revestimiento cálido, zócalo azul y techo blanco en el giro hacia el pasillo.
+  const passageCream=authored(mat('#dedbd3',.88)),passageBlue=authored(mat('#17458f',.72)),passageSkirt=authored(mat('#51585b',.83));
+  const passageCeiling=authored(mat('#e2e3df',.85));
+  const passageConcrete=authored(concrete('#898178',[3,3]));
+  passageConcrete.bumpMap=passageConcrete.map;passageConcrete.bumpScale=.009;
+  const finishes=[
+    ['R38 · pared lateral del paso',passageCream],
+    ['R38 · tabique zigzag sur conservado',passageCream],
+    ['R38 · tabique zigzag norte conservado',passageCream],
+    ['R38 · dintel unión zigzag',passageCream],
+    ['R38 · techo pasadizo',passageCeiling],
+    ['R38 · cierre de vano anterior',passageConcrete]
+  ];
+  for(const [name,material] of finishes)for(const o of root.children)if(o.name===name)o.material=material;
+  // Dado y zócalo pegados a caras existentes: no invaden la anchura útil.
+  function bandZ(label,xa,xb,z,side){
+    const inner=z+side*.012,za=Math.min(z,inner),zb=Math.max(z,inner);
+    named('R39 · zócalo '+label,xa,xb,.09,.17,za,zb,passageSkirt);
+    named('R39 · franja azul '+label,xa,xb,.17,.94,za,zb,passageBlue);
+    named('R39 · remate '+label,xa,xb,.94,.975,za,zb,metalR);
+  }
+  function bandX(label,x,za,zb,side){
+    const inner=x+side*.012,xa=Math.min(x,inner),xb=Math.max(x,inner);
+    named('R39 · zócalo '+label,xa,xb,.09,.17,za,zb,passageSkirt);
+    named('R39 · franja azul '+label,xa,xb,.17,.94,za,zb,passageBlue);
+    named('R39 · remate '+label,xa,xb,.94,.975,za,zb,metalR);
+  }
+  for(const [z,side] of [[passage.z0,1],[passage.z1,-1]])bandZ('pasadizo',edge+T,back0,z,side);
+  bandX('giro oeste',ZZ.A.x0,passage.z0,-2.45,1);
+  bandX('giro este bajo',edge,passage.z1,-2.45,-1);
+  bandX('giro este alto',edge,ZZ.B.z0-T,passage.z0,-1);
+  bandX('fondo corredor original',back0,-2.45,.95,-1);
+  // Igualar el acabado del paño corto que desemboca en el giro.
+  const approach=root.children.find(o=>o.isMesh&&close(o.position.x,X((ZZ.A.x1-7.65)/2))&&close(o.position.z,Z(-2.51))&&close(o.position.y,ceilingY/2)&&close(o.geometry.parameters?.width,X(-7.65-ZZ.A.x1))&&close(o.geometry.parameters?.depth,Z(.12))&&close(o.geometry.parameters?.height,ceilingY));
+  if(approach){approach.material=passageCream;approach.name='R39 · paño integrado del corredor original';}
+  bandZ('aproximación',ZZ.A.x1,-7.65,-2.45,1);
+  // Suelo veteado continuo: reutiliza la misma textura y escala del atrio.
+  function continuationFloor(label,xa,xb,za,zb){
+    const m=polished.clone();m.map=polished.map.clone();m.map.needsUpdate=true;
+    const rx=polished.map.repeat.x/(A.x1-A.x0),rz=polished.map.repeat.y/(A.z1-A.z0);
+    m.map.repeat.set((xb-xa)*rx,(zb-za)*rz);
+    m.map.offset.set((xa-A.x0)*rx,(A.z1-zb)*rz);m.bumpMap=m.map;m.userData.senatiAuthored=true;
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(X(xb-xa),Z(zb-za)),m);
+    mesh.name='R39 · pavimento '+label;mesh.rotation.x=-Math.PI/2;mesh.position.set(X((xa+xb)/2),.093,Z((za+zb)/2));mesh.receiveShadow=true;root.add(mesh);
+  }
+  continuationFloor('paso',edge,A.x0,passage.z0,passage.z1);
+  continuationFloor('giro',ZZ.A.x0,edge,passage.z0,-2.45);
+  // Pequeño tramo fuera de la huella del porcelanato original (Z < A.z0).
+  continuationFloor('umbral derecho',A.x0,A.x0+.30,passage.z0,A.z0);
+  // Iluminación lineal empotrada en el techo; sin añadir focos dinámicos.
+  for(const z of [-4.73,-3.57]){
+    named('R39 · perfil luminaria',edge+T+.045,back0-.035,passage.height+.065,passage.height+.12,z-.075,z+.075,metalR);
+    named('R39 · difusor LED',edge+T+.07,back0-.06,passage.height+.047,passage.height+.067,z-.048,z+.048,lightR);
+  }
+  // Remates superiores continuos de entrada y giro, con el mismo azul del atrio.
+  named('R39 · franja azul dintel atrio',A.x0+.142,A.x0+.16,passage.height+.03,passage.height+.22,passage.z0-.10,passage.z1+.10,passageBlue);
+  named('R39 · franja azul dintel corredor',edge-.015,edge,passage.height+.03,passage.height+.22,passage.z0-.10,passage.z1+.10,passageBlue);
+  // La placa CAMILLA estaba en el hueco abierto por R38: trasladarla al
+  // paño contiguo real, manteniendo el sentido y la función de señalización.
+  const stretcher=root.getObjectByName('Señal de camilla');
+  if(stretcher)stretcher.position.z=Z(-2.775);
+  panel('-x',edge-.022,passage.height+.39,(passage.z0+passage.z1)/2,1.60,.30,textMaterial(1.60,.30,['ATRIO PRINCIPAL'],{bg:'#17458f',size:.57}),'R39 · señal retorno atrio');
+  // La señal queda en el lado del antiguo corredor, sobre el tramo A.
+  panel('+z',-9.25,3.29,-2.475,1.60,.32,textMaterial(1.60,.32,['ATRIO PRINCIPAL'],{bg:'#17458f',size:.58}),'R39 · señal conexión desde corredor');
+  root.userData.passageReferenceCamera={position:[X(-11.8),1.65,Z(-.75)],target:[X(-8.6),1.73,Z(-3.45)],fov:67};
+  // END ATRIO R39
   // END HALL PHOTO UPDATE
   return root;
 }

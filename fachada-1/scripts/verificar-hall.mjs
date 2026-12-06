@@ -4,7 +4,7 @@ import {buildPiramideSENATI} from '../src/piramide-senati.js';
 import {buildingInteractions,createCampusSession,purchaseVirtual,toggleBrochure,VIRTUAL_PRODUCTS,openCampusAction,createViewTransition} from '../src/interaction-core.js';
 const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
 const model=buildPiramideSENATI(new THREE.Group(),{width:56,depth:38,levelHeight:3.8});
-const hall=model.interior.getObjectByName('Hall central SENATI · primer piso según fotos');assert.equal(hall.userData.visualRevision,'ATRIO-R3');assert.equal(hall.userData.atriumRevision,'ATRIO-R38');
+const hall=model.interior.getObjectByName('Hall central SENATI · primer piso según fotos');assert.equal(hall.userData.visualRevision,'ATRIO-R3');assert.equal(hall.userData.atriumRevision,'ATRIO-R39');
 model.root.updateMatrixWorld(true);
 const shaft=hall.getObjectByName('Atrio R36 · volumen gris central existente');assert(shaft);const sb=new THREE.Box3().setFromObject(shaft);assert(Math.abs(sb.min.y)<.001);assert(Math.abs(sb.max.y-(model.levelHeight*model.levels-.7))<.001||sb.max.y>20);
 assert.equal(hall.children.filter(o=>o.name.startsWith('Rejilla R36 · caja')).length,2);
@@ -21,6 +21,14 @@ const free=(x,z,r=.20)=>!collision.some(b=>x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z
 for(let x=-3.8;x>=-9.25;x-=.025)assert(free(x,-4.15),'Salida nueva transitable x='+x);
 for(let z=-4.15;z<=-.75;z+=.025)assert(free(-9.25,z),'Conexión con corredor original z='+z);
 assert(hall.getObjectByName('R38 · dintel visible salida'));
+assert.equal(hall.children.filter(o=>o.name.startsWith('R39 · franja azul pasadizo')).length,2);
+assert.equal(hall.children.filter(o=>o.name.startsWith('R39 · pavimento')).length,3);
+assert.equal(hall.children.filter(o=>o.name==='R39 · difusor LED').length,2);
+assert(hall.getObjectByName('R39 · señal retorno atrio'));
+assert(Math.abs(hall.getObjectByName('Señal de camilla').position.z+2.775)<.001,'Señal fuera del vano');
+for(const mesh of hall.children.filter(o=>o.name.startsWith('R39 · pavimento')))assert.equal(mesh.position.y,.093);
+assert(hall.userData.passageReferenceCamera);
+
 const sign=hall.getObjectByName('Letrero SALIDA atrio R38');assert(sign);assert(Math.abs(sign.position.z+4.15)<1e-6);
 const ray=new THREE.Raycaster(new THREE.Vector3(-6.8,1.5,-4.15),new THREE.Vector3(-1,0,0),0,2.15);
 assert(!ray.intersectObjects(hall.children.filter(o=>o.isMesh&&o.visible&&!o.material.transparent),false).length,'Abertura visual libre de paredes');
