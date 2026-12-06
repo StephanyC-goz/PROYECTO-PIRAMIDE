@@ -705,6 +705,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }
     vitrinaGroup.rotation.y=Math.PI;
     vitrinaGroup.userData.orientationRevision='R32-180';
+    // Excluir este conjunto de la fusión exterior: mantener sus piezas y pivote.
+    vitrinaGroup.userData.photoReference='CAFETERIA-R13';
     // El punto de interacción queda delante del nuevo frente curvo, accesible
     // desde el corredor derecho. No se gira ningún otro mueble.
     planAction('Consultar vitrina refrigerada R25',615,92,{kind:'vending',machine:'cafe',title:'Vitrina · menú virtual',range:1.0,priority:-2});
