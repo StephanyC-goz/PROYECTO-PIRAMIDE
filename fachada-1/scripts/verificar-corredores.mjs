@@ -9,6 +9,7 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  const sx=width/56,sz=depth/38,site=buildCampusExterior(new THREE.Group(),{width,depth}),root=site.root;
  const zone=root.getObjectByName('Patio de circulación y corredores R20');assert.equal(zone.userData.visualRevision,'CIRCULATION-R20');root.updateMatrixWorld(true);
  const pos=(x,z)=>({x:x*sx,z:z*sz}),ray=new THREE.Raycaster();
+ assert(!root.getObjectByName('Árbol denso junto a Administración R20'));assert(root.getObjectByName('Árbol florido de circulación R20'));assert.equal(zone.children.filter(o=>o.name==='Jardinera inferior de concreto').length,1);assert(site.canWalk(pos(-48.15,28.75),pos(-48.15,29.15),.18),'Sin colisión residual de árbol ni jardinera');
  for(const [n,x] of [['Escalinata amarilla del inicio',-34.4],['Escalera central del patio R20',-40.9],['Escalera junto a Administración R20',-46.3]]){
    const g=root.getObjectByName(n);assert(g,n);const treads=g.children.filter(o=>o.name.startsWith('Peldaño R20 '));assert.equal(treads.length,8);
    for(let i=0;i<8;i++){const z=23+(i+.5)*3.6/8,p=pos(x,z);ray.set(new THREE.Vector3(p.x,3,p.z),new THREE.Vector3(0,-1,0));const h=ray.intersectObjects(treads,false)[0];assert(h);assert(Math.abs(h.point.y-site.heightAt(p.x,p.z))<.015,n+' altura visible');}

@@ -5,7 +5,7 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface:baseSurface,m
  const c=SPORTS_LAYOUT,Y=c.ground,zone=group('Vía principal y campo deportivo R22');zone.userData.photoReference='CAFETERIA-R13';zone.userData.visualRevision='SPORTS-R22';
  // All local positions share the same surveyed-axis offset; lengths remain unshifted.
  const A=x=>X(c.anchorX-x),P=z=>Z(c.anchorZ-z),surface=(n,x,z,w,d,y,k)=>baseSurface(n,c.anchorX-x,c.anchorZ-z,w,d,y,k);
- zone.userData.layoutRevision='SPORTS-STAIRS-R22.4';
+ zone.userData.layoutRevision='SPORTS-STAIRS-R22.5';
  const blue=mat('#174a98',.94),beige=mat('#938a7d',.96),white=mat('#d9dad3',.94),dark=mat('#303b3d',.88,.22),yellow=mat('#dba440',.9),gray=mat('#a5a7a0',.96),grass=mat('#568448',.96),grass2=mat('#4b773e',.96),bark=mat('#796348',.97),leaf=mat('#375f38',.96),flower=mat('#bd4b30',.92),steel=mat('#858e91',.5,.5);
  for(const m of [beige,blue,gray,white])m.userData.senatiSurface='concrete';dark.userData.senatiSurface='metal';bark.userData.senatiSurface='bark';
  const dummy=new THREE.Object3D();
@@ -17,7 +17,7 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface:baseSurface,m
  surface('Prolongación vía principal R22',89.5,c.roadZ,53,7.4,Y,'road');
  surface('Enlace desde escaleras azules R22.4',61.65,c.roadZ,2.7,1.65,Y,'road');
  surface('Vereda campo R22',89.5,-30,53,2.2,Y+.12,'concrete');surface('Vereda académica R22',93.5,-20.1,45,2,Y+.12,'concrete');
- surface('Jardín izquierdo R22',66.8,-34.3,6.7,6.3,Y+.12,'grass');surface('Jardines académicos R22',93.5,-17.9,45,2.4,Y+.12,'grass');
+ surface('Explanada de concreto junto al campo R22.5',66.8,-34.3,6.7,6.3,Y+.12,'concrete');surface('Jardines académicos R22',93.5,-17.9,45,2.4,Y+.12,'grass');
  const curbs=[];for(let x=63;x<116;x+=2.5)for(const z of [-28.9,-21.5])if(z===-28.9||x>=71)curbs.push([x+Math.min(2.5,116-x)/2,Y+.06,z,X(Math.min(2.5,116-x)),.12,Z(.14)]);batch('Bordillos amarillos R22',curbs,yellow);
  for(let i=0;i<8;i++)part('Paso peatonal pintado R22',2.2,.008,.45,79,Y+.025,-28.1+i*.83,white);
  for(let i=0;i<5;i++){part('Reparación discreta pavimento',.85,.009,.61,68+i*9,Y+.024,-25.9+i%2*.65,gray);part('Registro de drenaje R22',.53,.012,.38,69+i*9,Y+.145,-29.75,dark);}
@@ -77,8 +77,9 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface:baseSurface,m
  for(let j=0;j<9;j++){const a=j*2.399963,dx=Math.cos(a)*spread,dz=Math.sin(a)*spread*.75;beam(g,[.2,h*.43,0],[dx*.77,h*.77,dz*.77],.06,bark);for(let k=0;k<3;k++)beam(g,[dx*.65,h*.71,dz*.65],[dx*(.9+k*.08)+.17,h*.83+k*.10,dz*(.9+k*.08)],.018,bark);}
  if(floral){const blooms=new THREE.InstancedMesh(leafGeo,flower,55);for(let i=0;i<55;i++){const a=i*2.399963,r=spread*.92*Math.sqrt((i+.5)/55);dummy.position.set(Math.cos(a)*r,h*.86+Math.sin(i)*.21,Math.sin(a)*r*.72);dummy.scale.set(.13,.09,.15);dummy.updateMatrix();blooms.setMatrixAt(i,dummy.matrix);}blooms.instanceMatrix.needsUpdate=true;blooms.computeBoundingSphere();crown.add(blooms);for(let i=0;i<11;i++){const a=i*2.4;beam(g,[Math.cos(a)*spread*.7,h*.78,Math.sin(a)*spread*.53],[Math.cos(a)*spread*.73,h*.78-.46,Math.sin(a)*spread*.55],.027,bark);}}
  collisions.push({x0:A(x)-.22,x1:A(x)+.22,z0:P(z)-.22,z1:P(z)+.22});}
- tree(66.3,-33.9,5.5,3.2,true);for(const [i,x] of [73,82,91,100,105].entries())tree(x,-17.9,3.7+i%3*.45,1.2+i%2*.3,i%2===0);
- for(const z of [-31.35,-37.25]){for(let x=64;x<=69.1;x+=1.3)part('Poste blanco jardín',.045,.55,.045,x,Y+.395,z,white);line([64,Y+.43,z],[69.1,Y+.43,z],.012,white);}
+ // R22.5: árbol florido y césped del acceso retirados; se conserva el jardín académico.
+ for(const [i,x] of [73,82,91,100,105].entries())tree(x,-17.9,3.7+i%3*.45,1.2+i%2*.3,i%2===0);
+ // R22.5: sin postes ni cuerdas en la nueva explanada peatonal.
  // Campus life: independent pedestrian rigs, along sidewalks, never in road or doorway collision paths.
  const pedestrians=[],bodyGeo=new THREE.BoxGeometry(1,1,1),headGeo=new THREE.SphereGeometry(.15,10,8),skin=mat('#b58c6d',.91),uniform=mat('#245394',.91);
  for(let i=0;i<5;i++){const g=group('Estudiante en circulación R22 '+(i+1),A(72+i*7),Y+.12,P(i%2?-20.1:-30.0));g.userData.photoReference='CAFETERIA-R13';box(g,.34,.51,.22,0,1.08,0,i%3===0?white:uniform);box(g,.28,.37,.13,0,1.07,-.16,dark);const head=new THREE.Mesh(headGeo,skin);head.position.y=1.48;g.add(head);const legs=[];for(const s of [-1,1]){const l=new THREE.Group();l.userData.photoReference='CAFETERIA-R13';l.position.set(s*.10,.80,0);g.add(l);box(l,.16,.70,.17,0,-.35,0,dark);box(l,.17,.10,.23,0,-.75,.04,dark);legs.push(l);box(g,.12,.42,.13,s*.24,1.02,0,skin);}

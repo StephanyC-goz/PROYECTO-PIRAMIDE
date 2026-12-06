@@ -8,3 +8,6 @@ El nuevo sector se conecta a la vía sur de R21, no al pasaje norte. Traslación
 
 ## R22.4 · Ubicación indicada por captura del usuario
 Reubica el mismo sector a continuación del corredor inferior R20, junto al pie de la escalera de Administración Industrial, hacia -X. Transformación de coordenadas base (x,z) → (14-x,2.5-z); vía en Z=27.7, llegada X=-48.3, campo centro X=-72 Z=41.5. Cerramiento, portón, balón, NPC y talleres comparten transformación; sin segundo campo ni ampliación al este. Se mantiene la geometría anterior del corredor, escaleras y pirámide. El acceso directo lleva a la explanada, no al antiguo estacionamiento. Coordenadas provisionales inferidas de la captura, no medidas reales.
+
+## R22.5 · Limpieza puntual del acceso
+Se retiran exclusivamente el árbol denso R20 en (-48.15,29.15), su jardinera, y el árbol florido del acceso deportivo en coordenadas locales (66.3,-33.9). El jardín izquierdo de 6.7 × 6.3 m pasa a concreto a la misma cota de la vereda; se retiran postes y cuerdas asociados. No se crean colisiones de los objetos retirados. Se conservan el otro árbol R20, jardín académico, campo y césped deportivo, escaleras y demás geometría. Pruebas de ausencia y paso libre en tres escalas.

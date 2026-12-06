@@ -318,9 +318,9 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       const leaves=new THREE.InstancedMesh(leafGeo,green,78);leaves.name='Follaje irregular R20';for(let j=0;j<78;j++){const a=j*2.399963,r=spread*Math.sqrt((j+.5)/78);dummy.position.set(Math.cos(a)*r,h*.16+Math.sin(j*1.9)*.38,Math.sin(a)*r*.77);const q=.27+(j%5)*.065;dummy.scale.set(q*1.6,q*.72,q*1.25);dummy.rotation.set(j*.22,a,0);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix);}leaves.instanceMatrix.needsUpdate=true;leaves.computeBoundingSphere();leaves.castShadow=true;crown.add(leaves);
       if(flowered){const flowers=new THREE.InstancedMesh(leafGeo,flower,33);for(let j=0;j<33;j++){const a=j*2.399963,r=spread*.9*Math.sqrt((j+.5)/33);dummy.position.set(Math.cos(a)*r,h*.16+.42+Math.sin(j)*.19,Math.sin(a)*r*.70);dummy.scale.set(.18,.13,.20);dummy.updateMatrix();flowers.setMatrixAt(j,dummy.matrix);}flowers.instanceMatrix.needsUpdate=true;flowers.computeBoundingSphere();crown.add(flowers);}
       collisions.push({x0:X(x)-.24,x1:X(x)+.24,z0:Z(z)-.24,z1:Z(z)+.24});return g;}
-    for(const [x,z,w,d] of [[-37.8,30.95,1.05,.85],[-48.15,29.15,1.15,1.5]]){piece('Jardinera inferior de concreto',w,.22,d,x,floor+.11,z,cream,true);piece('Tierra jardinera inferior',w-.14,.025,d-.14,x,floor+.23,z,soil);}
+    for(const [x,z,w,d] of [[-37.8,30.95,1.05,.85]]){piece('Jardinera inferior de concreto',w,.22,d,x,floor+.11,z,cream,true);piece('Tierra jardinera inferior',w-.14,.025,d-.14,x,floor+.23,z,soil);}
     treeR20('Árbol florido de circulación R20',-37.8,30.95,4.1,2.2,true);
-    treeR20('Árbol denso junto a Administración R20',-48.15,29.15,5.9,1.65,false);
+    // R22.5: retiro solicitado del árbol y jardinera al extremo del corredor; suelo existente libre.
     // Technical repair patches and lids at the upper landing, flush on the existing slab.
     for(const [x,z,w,d] of [[-43.3,21.9,1.35,.8],[-44.7,22.4,.85,.85],[-42.0,20.7,1.1,.65]])piece('Reparación de pavimento patio superior',w,.012,d,x,.017,z,concrete);
     piece('Marco de registro técnico R20',.74,.012,.56,-43.3,.024,21.9,dark);piece('Tapa de registro técnico R20',.66,.012,.48,-43.3,.032,21.9,cream);
