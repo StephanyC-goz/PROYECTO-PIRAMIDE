@@ -3,7 +3,7 @@ import {mountShopPreview} from './shop-preview-r47.js';
 const node=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 // Shared wallet is opt-in. No local balance is sent, no local ownership is imported.
-export function openAccountEconomy({page,back,THREE,apply,local}){
+export function openAccountEconomy({page,back,THREE,apply,local,play}){
  let wallet=null,csrf='',pending=null,category='Accesorios',current=null,tab='store',disposed=false,previewCleanup=null;
  page('Cartera de cuenta · R47','SenaPoints de cuenta (MySQL), separados de tus SenaPoints locales y del Arcade. No hay transferencias automáticas. Sólo las cuentas autenticadas pueden activarla.',[],()=>{},false,host=>{
   host.classList.add('sw-r47-account');const status=node('p','Consultando cuenta…');status.setAttribute('role','status');const body=node('div');body.className='sw-r47-account';host.append(status,body);
@@ -21,7 +21,7 @@ export function openAccountEconomy({page,back,THREE,apply,local}){
     if(tab==='store'){const select=node('select');select.setAttribute('aria-label','Categoría de cuenta');for(const c of SHOP_CATEGORIES){const o=node('option',c);o.value=c;o.selected=c===category;select.append(o);}select.onchange=()=>{category=select.value;current=null;render();};body.append(select);}
     const ids=Object.keys(SHOP).filter(id=>tab==='owned'?wallet.owned.includes(id):SHOP[id].category===category);const grid=node('div');grid.className='sw-shop-grid';for(const id of ids){const item=SHOP[id],b=button('',()=>{current=id;render();});b.className='sw-shop-tile';const art=node('div');art.innerHTML=shopPreview(id);b.append(art,node('strong',item.name),node('small',wallet.owned.includes(id)?'Adquirido':item.price+' SP'));grid.append(b);}body.append(grid);if(!ids.length)body.append(node('p','No tienes artículos en esta sección.'));
     if(typeof current==='string'&&SHOP[current]){const id=current,item=SHOP[id],owned=wallet.owned.includes(id),equipped=wallet.equipped[item.slot]===id,required=id==='scholar'?'academy_complete':id==='pack_edu'?'sql':null;body.append(node('strong',item.name),node('p',item.description),node('small',equipped?'Equipado':owned?'Adquirido':required&&!wallet.earned.includes(required)?'Bloqueado: completa el requisito de cuenta':wallet.balance<item.price?'Saldo insuficiente':'Disponible'));const preview=node('div');body.append(preview);previewCleanup=mountShopPreview(THREE,preview,id);
-     if(owned){appendButton(equipped?'Retirar artículo':'Equipar artículo',()=>execute(equipped?'unequip':'equip',equipped?item.slot:id));}else appendButton(item.price?'Confirmar compra · '+item.price+' SP':'Reclamar recompensa',()=>execute('buy',id),wallet.balance<item.price||!!required&&!wallet.earned.includes(required));}
+     if(owned){appendButton(equipped?'Retirar artículo':'Equipar artículo',()=>execute(equipped?'unequip':'equip',equipped?item.slot:id));if(equipped&&item.slot==='gesture')appendButton('Ejecutar gesto',()=>play?.(item.action));}else appendButton(item.price?'Confirmar compra · '+item.price+' SP':'Reclamar recompensa',()=>execute('buy',id),wallet.balance<item.price||!!required&&!wallet.earned.includes(required));}
     appendButton('Aplicar equipo de cuenta al avatar',()=>apply(wallet.equipped));appendButton('Restaurar equipo local',local);
    }
    appendButton('Volver a tienda local',back);
