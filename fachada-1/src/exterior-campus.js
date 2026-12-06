@@ -401,7 +401,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // Cotas aproximadas derivadas de la foto, no de un levantamiento métrico.
   {
     const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));
-    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R18';cafe.userData.interiorRevision='CAFE-INTERIOR-R28';
+    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R18';cafe.userData.interiorRevision='CAFE-INTERIOR-R29';
     const blue=mat('#123b79',.96),blueDark=mat('#103366',.92),plaster=mat('#898276',.96),soffit=mat('#b7b7ac',.87);
     const frame=mat('#242b30',.43,.52),chrome=mat('#bfc4c5',.30,.72),amber=mat('#ce8d36',.57),cap=mat('#843f36',.8),pebble=mat('#a39c90',.96);
     const timber=mat('#bda078',.82);timber.name='Madera cafetería';timber.userData.senatiSurface='wood';
@@ -556,55 +556,63 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const ceramic=new THREE.CanvasTexture(tc);ceramic.colorSpace=THREE.SRGBColorSpace;ceramic.wrapS=ceramic.wrapT=THREE.RepeatWrapping;ceramic.repeat.set(X(cfg.width)/.60,Z(cfg.depth)/.60);
     const tiles=new THREE.MeshPhysicalMaterial({map:ceramic,roughness:.13,metalness:.02,clearcoat:.85,clearcoatRoughness:.10,envMapIntensity:1.0,bumpMap:ceramic,bumpScale:.001});tiles.userData.senatiAuthored=true;
     const tile=new THREE.Mesh(new THREE.PlaneGeometry(X(cfg.width),Z(cfg.depth)),tiles);tile.name='Cerámica pulida interior R24';tile.rotation.x=-Math.PI/2;tile.position.set(X(-2.575),.035,Z(-.95));tile.receiveShadow=true;cafe.add(tile);
-    // Barra en L: frente horizontal de la planta y retorno profundo en el extremo izquierdo.
-    // Huella de encimera original, pero basamento retraído y claro, como foto.
-    rect('Mostrador de atención',160,326,500,350,1.00,.50,baseMat,true);
-    rect('Tramo superior de barra en L',34,298,250,325,1.00,.50,baseMat,true);
-    rect('Encimera negra principal',160,322,507,376,.075,1.0375,polished);
-    rect('Encimera negra tramo superior',34,294,255,322,.075,1.0375,polished);
-    rect('Retorno angular de barra',34,325,144,470,1.00,.50,baseMat,true);
-    rect('Encimera negra retorno',34,322,160,494,.075,1.0375,polished);
-    rect('Faldón negro bajo encimera',160,366,507,376,.105,.9475,counterTrim);
-    rect('Faldón negro retorno',34,484,160,494,.105,.9475,counterTrim);
-    rect('Zócalo negro barra',160,326,500,350,.085,.0425,tube);
-    for(const u of [244,330,416])rect('Junta panel mostrador',u,350,u+1,351,.85,.49,caseDark);
-    // El ala de encimera no permite atravesar el mostrador con el avatar.
-    collisions.push({x0:X(-52+px(160)),x1:X(-52+px(507)),z0:Z(3+pz(376)),z1:Z(3+pz(322))});
-    collisions.push({x0:X(-52+px(34)),x1:X(-52+px(160)),z0:Z(3+pz(494)),z1:Z(3+pz(322))});
+    // R29 · encimera continua en L con brazo principal ligeramente oblicuo.
+    // No se gira toda la cafetería: se reconstruye la huella y se alinean los asientos.
+    function prism(name,points,h,y,material){
+      const sh=new THREE.Shape();points.forEach(([u,v],i)=>i?sh.lineTo(X(px(u)),-Z(pz(v))):sh.moveTo(X(px(u)),-Z(pz(v))));sh.closePath();
+      const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});
+      const o=new THREE.Mesh(geo,material);o.name=name;o.rotation.x=-Math.PI/2;o.position.y=y;o.castShadow=o.receiveShadow=true;cafe.add(o);return o;
+    }
+    const barBack=u=>330-(u-150)*30/380;
+    const barFront=u=>386-(u-150)*32/380;
+    const topShape=[[34,330],[150,330],[530,300],[530,354],[160,barFront(160)],[160,484],[34,484]];
+    prism('Encimera negra principal',topShape,.075,1.0,polished);
+    prism('Mostrador de atención',[[150,337],[523,307],[523,332],[150,365]],1.0,0,baseMat);
+    rect('Retorno angular de barra',34,337,144,464,1.0,.50,baseMat,true);
+    prism('Faldón negro bajo encimera',[[160,barFront(160)-7],[530,347],[530,354],[160,barFront(160)]],.095,.905,counterTrim);
+    rect('Faldón negro retorno',34,476,160,484,.095,.9525,counterTrim);
+    prism('Zócalo negro barra',[[150,337],[523,307],[523,332],[150,365]],.085,.005,tube);
+    // Colisión conservadora por tramos del brazo inclinado; no una caja gigante.
+    for(let u=150;u<530;u+=19){const hi=Math.min(u+19,530);
+      collisions.push({x0:X(-52+px(u)),x1:X(-52+px(hi)),z0:Z(3+pz(barFront(u))),z1:Z(3+pz(barBack(hi)))});
+    }
+    collisions.push({x0:X(-52+px(34)),x1:X(-52+px(160)),z0:Z(3+pz(484)),z1:Z(3+pz(330))});
+    cfg.barOutline=topShape;cfg.barSlope=(barFront(530)-barFront(150))*pd(1)/pw(380);
     // Columna/aleta al fondo: no invade la zona central de clientes.
-    rect('Columna estructural interior R24',505,204,555,255,2.94,1.47,columnUpper,true);
-    rect('Revestimiento claro columna',504,203,556,256,1.12,.56,columnLower);
-    const extinguisher=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.39,14),scarlet);extinguisher.name='Extintor interior';extinguisher.position.set(X(px(536)),.78,Z(pz(262)));cafe.add(extinguisher);
-    part('Cabezal extintor',.10,.065,.11,px(536),1.00,pz(289),tube);
-    board(cafe,'EXTINTOR',.40,.20,X(px(536)),1.45,Z(pz(258)),'#a53235',Math.PI).name='Señal extintor interior';
+    rect('Columna estructural interior R24',505,150,555,201,2.94,1.47,columnUpper,true);
+    rect('Revestimiento claro columna',504,149,556,202,1.12,.56,columnLower);
+    const extinguisher=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.39,14),scarlet);extinguisher.name='Extintor interior';extinguisher.position.set(X(px(536)),.78,Z(pz(209)));cafe.add(extinguisher);
+    part('Cabezal extintor',.10,.065,.11,px(536),1.00,pz(209),tube);
+    board(cafe,'EXTINTOR',.40,.20,X(px(536)),1.45,Z(pz(203)),'#a53235',Math.PI).name='Señal extintor interior';
     board(cafe,'SALIDA',Z(.58),.22,X(2.29),2.73,Z(-1.9-doorCenter),'#376b4a',-Math.PI/2).name='Señal SALIDA interior R25';
     for(const u of [140,350,570,750])for(const v of [125,330,550]){part('Luminaria rectangular de techo',.55,.08,.36,px(u),2.89,pz(v),inox);for(const dz of [-.10,.10])part('Difusor blanco de techo',.44,.035,.12,px(u),2.832,pz(v)+dz,whiteLight);}
     for(const [u,v,intensity] of [[220,210,2.0],[650,450,2.8]]){const o=new THREE.PointLight('#fff4e3',intensity,6.5,2);o.position.set(X(px(u)),2.72,Z(pz(v)));o.name='Luz interior cafetería R28';cafe.add(o);}
     const windowLight=new THREE.PointLight('#f5f2df',15,9,2);windowLight.position.set(X(.85),2.2,Z(2.65));windowLight.name='Luz natural desde terraza R28';cafe.add(windowLight);
 
-    planAction('Atención cafetería',530,380,{kind:'vending',machine:'cafe',title:'Menú de cafetería',range:1.25,priority:-3});
+    planAction('Atención cafetería',537,389,{kind:'vending',machine:'cafe',title:'Menú de cafetería',range:1.25,priority:-3});
     const seatParts=[],legParts=[],woodParts=[],dummySeat=new THREE.Object3D();
-    const stoolCenters=[[190,403],[257,403],[324,403],[390,403],[455,403],[90,520]];
+    const stoolCenters=[190,257,324,391,458].map(u=>[u,barFront(u)+29]);stoolCenters.push([90,511]);
     cfg.stools=stoolCenters.map(([u,v])=>({x:px(u),z:pz(v)}));
     for(const [i,[u,v]] of stoolCenters.entries()){
-      const x=px(u),z=pz(v);
+      const x=px(u),z=pz(v),angle=i===5?0:Math.atan(cfg.barSlope);const legStart=legParts.length,seatStart=seatParts.length,woodStart=woodParts.length;
       for(const dx of [-.18,.18])for(const dz of [-.18,.18])legParts.push([x+dx,.36,z+dz,.025,.72,.025]);
       for(const dz of [-.19,.19])legParts.push([x,.29,z+dz,.40,.028,.028]);for(const dx of [-.19,.19])legParts.push([x+dx,.29,z,.028,.028,.40]);
       for(const dx of [-.18,.18])legParts.push([x+dx,.91,z-.22,.032,.40,.032]);
       seatParts.push([x,.75,z,.45,.065,.45]);
       // Un respaldo de madera sólido con tres perforaciones reales, no una escalera de listones.
       woodParts.push([x,1.005,z-.22,1,1,1]);
-      action('Taburete alto R25 '+(i+1),x,0,z,{kind:'bench',title:'Sentarse · taburete de cafetería',seatTop:.7825,yaw:Math.PI,range:.92,priority:0});
+      for(const row of [...legParts.slice(legStart),...seatParts.slice(seatStart),...woodParts.slice(woodStart)]){const dx=row[0]-x,dz=row[2]-z;row[0]=x+Math.cos(angle)*dx+Math.sin(angle)*dz;row[2]=z-Math.sin(angle)*dx+Math.cos(angle)*dz;row[6]=angle;}
+      action('Taburete alto R29 '+(i+1),x,0,z,{kind:'bench',title:'Sentarse · taburete de cafetería',seatTop:.7825,yaw:Math.PI+angle,range:.92,priority:0});
       collisions.push({x0:X(-52+x-.24),x1:X(-52+x+.24),z0:Z(3+z-.25),z1:Z(3+z+.24)});
     }
-    function instances(name,geo,m,rows){const o=new THREE.InstancedMesh(geo,m,rows.length);o.name=name;for(let k=0;k<rows.length;k++){const [x,y,z,w,h,d]=rows[k];dummySeat.position.set(X(x),y,Z(z));dummySeat.scale.set(X(w),h,Z(d));dummySeat.rotation.set(0,0,0);dummySeat.updateMatrix();o.setMatrixAt(k,dummySeat.matrix);}o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.castShadow=o.receiveShadow=true;cafe.add(o);return o;}
+    function instances(name,geo,m,rows){const o=new THREE.InstancedMesh(geo,m,rows.length);o.name=name;for(let k=0;k<rows.length;k++){const [x,y,z,w,h,d,angle=0]=rows[k];dummySeat.position.set(X(x),y,Z(z));dummySeat.scale.set(X(w),h,Z(d));dummySeat.rotation.set(0,angle,0);dummySeat.updateMatrix();o.setMatrixAt(k,dummySeat.matrix);}o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.castShadow=o.receiveShadow=true;cafe.add(o);return o;}
     instances('Taburetes R24 · tubos y reposapiés',boxGeo,tube,legParts);instances('Taburetes R24 · asientos',new THREE.CylinderGeometry(.5,.5,1,20),seatWood,seatParts);const backShape=new THREE.Shape();backShape.moveTo(-.195,-.115);backShape.lineTo(.195,-.115);backShape.quadraticCurveTo(.205,-.115,.205,-.095);backShape.lineTo(.205,.12);backShape.quadraticCurveTo(.205,.135,.185,.135);backShape.lineTo(-.185,.135);backShape.quadraticCurveTo(-.205,.135,-.205,.115);backShape.lineTo(-.205,-.095);backShape.quadraticCurveTo(-.205,-.115,-.195,-.115);
     for(const yy of [-.045,.015,.075]){const hole=new THREE.Path();hole.moveTo(.045,yy-.012);hole.lineTo(.153,yy-.012);hole.lineTo(.153,yy+.012);hole.lineTo(.045,yy+.012);hole.closePath();backShape.holes.push(hole);}
     const backGeo=new THREE.ExtrudeGeometry(backShape,{depth:.026,bevelEnabled:true,bevelSize:.008,bevelThickness:.006,bevelSegments:1,steps:1});backGeo.translate(0,0,-.013);
     instances('Taburetes R24 · respaldos ranurados',backGeo,seatWood,woodParts);
     // Equipos contra la pared superior, con huellas físicas proporcionadas y frentes hacia -Z.
     const productRows=[[],[],[],[]],productMats=[mat('#a74a35',.73),mat('#c2ba87',.75),mat('#75945d',.74),mat('#a8c4d1',.58)];
-    for(const [k,[u0,u1]] of [[70,183],[233,330],[385,457]].entries()){
+    for(const [k,[u0,u1]] of [[88,187],[204,298],[318,407]].entries()){
       const u=(u0+u1)/2,x=px(u),w=pw(u1-u0),z=pz(91),front=pz(83);
       // Casco hueco: los estantes y productos permanecen visibles detrás del cristal.
       const back=pz(13),d=back-front;
@@ -616,6 +624,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       part('Puerta acristalada refrigerador',w-.14,1.64,.025,x,1.04,front-.025,displayGlass);
       for(const dx of [-w/2+.045,w/2-.045])part('Marco vertical refrigerador',.055,1.74,.055,x+dx,1.04,front-.04,tube);
       part('Franja superior refrigerador',w-.08,.24,.06,x,1.88,front-.04,k===0?scarlet:tube);
+      const coolerSign=board(cafe,k===0?'BEBIDAS':k===1?'REFRIGERADOS':'PRODUCTOS',w-.16,.14,X(x),1.88,Z(front-.081),k===0?'#a53235':'#303635',Math.PI);coolerSign.name='Rótulo refrigerador R29 '+k;coolerSign.material.userData.senatiAuthored=true;
       for(let row=0;row<4;row++){const y=.36+row*.38;part('Estante refrigerador',w-.17,.035,d-.15,x,y,(back+front)/2,inox);for(let col=0;col<6;col++){if(k!==0&&(col+row)%3===0)continue;const xx=x+(col-2.5)*(w-.28)/6;productRows[(row+col+k)%4].push([xx,y+.115,front+.18,.082,.19,.082]);part('Tapa bebida R28',.045,.035,.045,xx,y+.225,front+.18,tube);}}
       part('Tira LED refrigerador',w-.15,.025,.035,x,1.77,front-.06,whiteLight);
     }
@@ -631,28 +640,28 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }
     // Vitrina curva independiente en el sector superior derecho. Cristal curvo
     // construido en el plano YZ, no una caja girada que invada la mampara.
-    const caseX=px(655),caseZ=pz(148),caseW=pw(150),caseD=pd(74);
-    rect('Vitrina refrigerada principal · base',580,111,730,185,.44,.22,inox,true);
+    const caseX=px(635),caseZ=pz(235),caseW=pw(150),caseD=pd(74);
+    rect('Vitrina refrigerada principal · base',560,198,710,272,.44,.22,inox,true);
     part('Zócalo vitrina principal',caseW-.05,.10,caseD-.06,caseX,.055,caseZ,tube);
     for(const y of [.12,.22,.32,.42])part('Moldura horizontal inox vitrina R28',caseW+.02,.022,.045,caseX,y,caseZ-caseD/2-.015,chrome);
     for(const y of [.14,.25,.36])for(const side of [-1,1])part('Moldura lateral inox vitrina R28',.035,.022,caseD,caseX+side*caseW/2,y,caseZ,chrome);
     const curvePts=[[-.50,.46],[-.50,.86],[-.45,1.00],[-.36,1.12],[-.20,1.21],[.02,1.25],[.50,1.25]];
     const vv=[],ii=[];for(let k=0;k<curvePts.length;k++){const [f,y]=curvePts[k],zz=caseZ+f*caseD;vv.push(X(caseX-caseW/2),y,Z(zz),X(caseX+caseW/2),y,Z(zz));if(k){const n=k*2;ii.push(n-2,n-1,n,n-1,n+1,n);}}
-    const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(vv,3));cg.setIndex(ii);cg.computeVertexNormals();const curved=new THREE.Mesh(cg,displayGlass);curved.name='Cristal curvo real vitrina R24';cafe.add(curved);
+    const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(vv,3));cg.setIndex(ii);cg.computeVertexNormals();const caseGlass=displayGlass.clone();caseGlass.color.set('#b7cbd1');caseGlass.opacity=.30;caseGlass.roughness=.14;caseGlass.userData.senatiAuthored=true;const curved=new THREE.Mesh(cg,caseGlass);curved.name='Cristal curvo real vitrina R24';cafe.add(curved);
     for(const x of [caseX-caseW/2,caseX+caseW/2]){
       const sh=new THREE.Shape();for(const [k,[f,y]] of curvePts.entries())k?sh.lineTo(-Z(f*caseD),y-.46):sh.moveTo(-Z(f*caseD),y-.46);sh.lineTo(-Z(caseD/2),0);sh.closePath();
-      const side=new THREE.Mesh(new THREE.ShapeGeometry(sh),displayGlass);side.rotation.y=Math.PI/2;side.position.set(X(x),.46,Z(caseZ));side.name='Lateral transparente vitrina';cafe.add(side);
+      const side=new THREE.Mesh(new THREE.ShapeGeometry(sh),caseGlass);side.rotation.y=Math.PI/2;side.position.set(X(x),.46,Z(caseZ));side.name='Lateral transparente vitrina';cafe.add(side);
       for(let k=1;k<curvePts.length;k++){const [a,b]=[curvePts[k-1],curvePts[k]];beam(cafe,[X(x),a[1],Z(caseZ+a[0]*caseD)],[X(x),b[1],Z(caseZ+b[0]*caseD)],.018,tube);}
     }
     part('Fondo vitrina principal',caseW,.74,.055,caseX,.81,caseZ+caseD/2,displayGlass);
     for(const side of [-1,1])part('Perfil metálico trasero vitrina R28',.035,.78,.035,caseX+side*(caseW/2-.025),.82,caseZ+caseD/2,caseDark);
     for(const y of [.57,.87]){part('Estante vitrina curva',caseW-.12,.018,caseD-.18,caseX,y,caseZ,displayGlass);part('Canto metálico estante vitrina R28',caseW-.10,.026,.035,caseX,y,caseZ-caseD/2+.09,inox);for(let k=0;k<4;k++){const x=caseX+(k-1.5)*.31;part('Bandeja exposición vitrina R28',.23,.025,.20,x,y+.025,caseZ-.08,inox);if(k%2===0)part('Alimento exhibido R28',.17,.075,.14,x,y+.075,caseZ-.08,productMats[k%4]);}}
     part('Iluminación interna vitrina',caseW-.15,.035,.045,caseX,1.19,caseZ+.15,whiteLight);
-    planAction('Consultar vitrina refrigerada R25',655,218,{kind:'vending',machine:'cafe',title:'Vitrina · menú virtual',range:1.0,priority:-2});
+    planAction('Consultar vitrina refrigerada R25',635,305,{kind:'vending',machine:'cafe',title:'Vitrina · menú virtual',range:1.0,priority:-2});
     for(let k=0;k<4;k++)instances('Productos instanciados R25 '+k,new THREE.CylinderGeometry(.5,.5,1,10),productMats[k],productRows[k]);
-    for(const u of [265,330]){const cup=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.095,14),ceil);cup.name='Taza sobre barra';cup.position.set(X(px(u)),1.118,Z(pz(350)));cafe.add(cup);part('Plato sobre barra',.16,.018,.16,px(u),1.09,pz(350),ceil);}
-    part('Caja de atención',.30,.13,.31,px(465),1.145,pz(350),tube);part('Pantalla caja',.25,.24,.06,px(465),1.30,pz(341),inox);
-    for(const u of [127,282,421])board(cafe,'MENÚ VIRTUAL',.78,.28,X(px(u)),2.48,Z(2.96),'#393937',Math.PI).name='Menú sobre refrigeradores R25';
+    for(const u of [265,330]){const v=(barBack(u)+barFront(u))/2;const cup=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.095,14),ceil);cup.name='Taza sobre barra';cup.position.set(X(px(u)),1.13,Z(pz(v)));cafe.add(cup);part('Plato sobre barra',.16,.018,.16,px(u),1.085,pz(v),ceil);}
+    const tillV=(barBack(480)+barFront(480))/2;part('Caja de atención',.30,.13,.31,px(480),1.14,pz(tillV),tube);part('Pantalla caja',.25,.24,.06,px(480),1.30,pz(tillV-9),inox);
+    for(const u of [137,251,362])board(cafe,'MENÚ VIRTUAL',.78,.28,X(px(u)),2.48,Z(2.96),'#393937',Math.PI).name='Menú sobre refrigeradores R25';
     // Invertir Z de los objetos interiores alrededor del centro de planta.
     // La fachada y terraza no son parte del grupo, ni se altera la pirámide.
     const interiorObjects=cafe.children.slice(interiorFirst);
@@ -940,7 +949,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     function npc(n,x,z,yaw){const g=new THREE.Group();g.name=n;g.position.set(X(x),0,Z(z));g.rotation.y=yaw;zone.add(g);
       const torso=box(g,.39,.52,.24,0,1.12,0,shirt);const head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),skin);head.position.y=1.52;g.add(head);const cap=new THREE.Mesh(new THREE.SphereGeometry(.172,12,8,0,Math.PI*2,0,Math.PI*.52),hair);cap.position.y=1.55;g.add(cap);const limbs=[];
       for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.25,1.34,0);g.add(arm);box(arm,.12,.43,.13,0,-.21,0,skin);const leg=new THREE.Group();leg.position.set(side*.105,.86,0);g.add(leg);box(leg,.17,.72,.19,0,-.36,0,pants);box(leg,.18,.11,.25,0,-.75,.03,frame);limbs.push(arm,leg);}g.traverse(o=>{if(o.isGroup)o.userData.photoReference='CAFETERIA-R13';});return {g,limbs};}
-    const cashier=npc('NPC atención de cafetería',-55.75,1.48,Math.PI),student=npc('NPC estudiante del patio',-45.3,.1,0);
+    const cashier=npc('NPC atención de cafetería',-55.75,1.38,Math.PI),student=npc('NPC estudiante del patio',-45.3,.1,0);
     root.userData.tickCafeR16=(time,player)=>{root.getObjectByName('Cafetería y caseta técnica')?.userData.updateDoors?.(time,player);const t=time*.001;for(let i=0;i<moving.length;i++){moving[i].rotation.z=.022*Math.sin(t*1.15+i);moving[i].rotation.x=.013*Math.cos(t*.92+i);}cashier.limbs[0].rotation.x=-.2-.18*Math.sin(t*2);cashier.limbs[2].rotation.x=-.22-.14*Math.cos(t*2.2);const phase=t*.42;student.g.position.z=Z(.4+1.65*Math.sin(phase));student.g.rotation.y=Math.cos(phase)>0?0:Math.PI;const swing=.45*Math.sin(t*7);student.limbs[0].rotation.x=swing;student.limbs[1].rotation.x=-swing;student.limbs[2].rotation.x=-swing;student.limbs[3].rotation.x=swing;};
   }
   // END CAFETERIA PHOTO UPDATE
