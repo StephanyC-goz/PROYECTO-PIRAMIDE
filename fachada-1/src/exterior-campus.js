@@ -724,6 +724,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const eti=group('Escuela de Tecnologías de la Información',X(-46.3),0,Z(-23.5));eti.userData.photoReference='CAFETERIA-R13';eti.userData.visualRevision='ETI-R19';
     function ep(n,w,h,d,x,y,z,m,solid=false){const o=box(eti,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=n;return o;}
     surface('Planta baja ETI y acceso',-46.3,-23.5,5.7,9.5,0,'road');
+    surface('Galería peatonal y estacionamiento ETI',-43.25,-23.85,2.5,8.6,0,'road');
     ep('Muro frontal ETI soporte del banner',5.65,6.18,.25,0,3.09,4.62,blue,true);
     ep('Muro posterior ETI',5.65,6.18,.24,0,3.09,-4.62,white,true);
     ep('Muro izquierdo ETI',.25,6.18,9.05,-2.72,3.09,0,white,true);
@@ -772,7 +773,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       box(g,1.98,.12,.14,0,.48,len/2+.09,dark);return g;}
     cargoTruck('Camión blanco de carga con rejillas',-34.1,-18.1,'#d4d3cb',5.5);
     // Blue vehicle parked behind left side of gate, on ETI platform, away from the lane.
-    cargoTruck('Vehículo azul detrás del portón',-43.0,-26.5,'#315674',3.5);
+    cargoTruck('Vehículo azul detrás del portón',-43.0,-26.65,'#315674',2.65);
     const trolley=group('Carretilla de carga R19',X(-32.40),0,Z(-18.2));trolley.userData.photoReference='CAFETERIA-R13';box(trolley,.82,.095,1.15,0,.19,0,dark,true);for(const s of [-1,1])for(const z of [-.43,.43]){const o=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.08,10),rubber);o.rotation.z=Math.PI/2;o.position.set(s*.35,.11,z);trolley.add(o);}beam(trolley,[.34,.24,.50],[.34,1.05,.50],.032,steel);beam(trolley,[-.34,.24,.50],[-.34,1.05,.50],.032,steel);beam(trolley,[-.34,1.05,.50],[.34,1.05,.50],.032,steel);
     for(let j=0;j<3;j++)for(let i=0;i<2;i++){box(trolley,.35,.32,.52,(i-.5)*.37,.40+j*.32,-.04,cardboard);box(trolley,.045,.012,.52,(i-.5)*.37,.565+j*.32,-.04,beige);}
     action('Zona de carga y descarga',-35.65,-16.3,'Zona de carga recreada. Mantén libre el carril central y evita el área de maniobra. Vehículos estacionados de ambientación, no conducibles.');
