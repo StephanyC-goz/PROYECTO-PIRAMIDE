@@ -361,11 +361,14 @@ function takeElevator(lift){
  });return true;
 }
 function standRest(){if(!restSeat)return;walkTransition.begin(viewCamera);interactionSound('stand');camera.position.copy(restSeat.position);camera.quaternion.copy(restSeat.rotation);restSeat=null;resetMotion();$('status').textContent='Te levantaste de la banca.';}
+import {installFootballInput} from './football-r22.js';
+installFootballInput(()=>building?.campus?.root.userData.football,()=>started&&walkActive()&&!interactPanel.active&&!pcOpen,renderer.domElement);
 function interaction(){
  if(interactPanel.active||!grounded()||stairRoute)return;
  if(pcOpen){closePC();return;}if(restSeat){standRest();return;}if(seatedAt){standFromPC();return;}
  const a=nearbyAction();
  if(!a){if(nearDoor())toggleDoor();else $('status').textContent='Acércate a una puerta, ascensor, PC, banca o señal.';return;}
+ if(a.football){const f=building.campus.root.userData.football;if(f?.inside({x:camera.position.x,z:camera.position.z,floor:currentFloor}))interactPanel.open('Fútbol · partido local','Tres minutos contra NPC. Elige equipo.',[{key:'1',label:'Equipo azul',value:0},{key:'2',label:'Equipo blanco',value:1}],team=>f.start(team,credits=>{const s=interactPanel.session;if(!s.completed.has('football-r22')){s.completed.add('football-r22');s.credits=Math.min(999,s.credits+credits);interactPanel.save();}}));return;}
  if(a.kind==='lift'){interactionSound('lift');takeElevator(a.lift);return;}
  if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);interactionSound('tap');$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
  if(a.kind==='pc'){sitAtPC();return;}
@@ -482,7 +485,7 @@ function tick(){
   }
   if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;}
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
-  building?.campus?.root.userData.tickCafeR16?.(performance.now(),{x:camera.position.x,z:camera.position.z});{const c=kind==='piramide'&&building?.campus?.root.getObjectByName('Cafetería y caseta técnica');cafeAmbience(!!c&&started&&walkActive()&&currentFloor===0&&Math.hypot(camera.position.x-c.position.x,camera.position.z-c.position.z)<5.2);}
+  building?.campus?.root.userData.tickCafeR16?.(performance.now(),{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,floor:currentFloor});{const c=kind==='piramide'&&building?.campus?.root.getObjectByName('Cafetería y caseta técnica');cafeAmbience(!!c&&started&&walkActive()&&currentFloor===0&&Math.hypot(camera.position.x-c.position.x,camera.position.z-c.position.z)<5.2);}
   renderPlayer(dt,moved);
   if(started&&walkActive()&&!pcOpen&&!interactPanel.active){const a=restSeat?.seat||(seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse',kind:'pc'}:nearbyAction()),doorBlocked=a?.kind==='door'&&!doorCanToggle(a.door,camera.position.x,camera.position.z);prompt.show(a,viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt),available:!doorBlocked,reason:doorBlocked?'Aléjate para cerrar la puerta':'',...(seatedAt?{key:'F / E',objectName:'Computadora',action:'Usar PC / levantarse'}:a?.kind==='pc'?{action:'Sentarse en la PC',objectName:a.title.replace(/^Sentarte en /,'')}: {})});}else prompt.hide();
   mobile.show(started&&touchActive&&!pcOpen&&!interactPanel.active);gameHUD.update(started&&walkActive(),currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});

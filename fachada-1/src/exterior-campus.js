@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import {buildRearAtrio} from './senati-atrio.js';
+import {buildSportsSector} from './sector-deportivo-r22.js';
 
 export const EXTERIOR_INVENTORY = [
   ['1–2', '00:00–00:32', 'Calle, cruce peatonal, muro azul, escalinata amarilla, pasamanos y rampas'],
@@ -1044,7 +1045,10 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // BEGIN SIDE ROAD ANIMATION
   {const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,player)=>{prior?.(time,player);sideRoad.userData.animate?.(time);};}
   // END SIDE ROAD ANIMATION
-  const bounds={left:X(-56),right:X(65),back:Z(-44),front:Z(43)};
+  // BEGIN SPORTS SECTOR R22
+  buildSportsSector({root,X,Z,group,box,beam,surface,mat,board,collisions,leafGeo,boxGeo,M});
+  const bounds={left:X(-56),right:X(116),back:Z(-58),front:Z(43)};
+  // END SPORTS SECTOR R22
   const route=[{n:1,x:X(stairsX),z:Z(29),time:'00:00'},{n:2,x:X(stairsX),z:Z(21),time:'00:24'},{n:3,x:X(-39),z:Z(8),time:'00:51'},{n:4,x:X(-39),z:Z(-8),time:'01:12'},{n:5,x:X(0),z:Z(-25),time:'02:03'},{n:6,x:X(42),z:Z(-21),time:'03:18'},{n:7,x:X(33),z:Z(29),time:'04:54'}];
   function localAt(s,x,z){const dx=x-s.x,dz=z-s.z;return {x:Math.cos(s.rot)*dx-Math.sin(s.rot)*dz,z:Math.sin(s.rot)*dx+Math.cos(s.rot)*dz};}
   function heightAt(x,z){
@@ -1055,6 +1059,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   function canWalk(from,to,radius=.18){
     const {x,z}=to;
     if(x<bounds.left+radius||x>bounds.right-radius||z<bounds.back+radius||z>bounds.front-radius)return false;
+    if(x>X(65)&&(z<Z(-57)+radius||z>Z(-6.5)-radius))return false;
+    if(x<=X(65)&&z<Z(-44)+radius)return false;
     if(collisions.some(b=>x>b.x0-radius&&x<b.x1+radius&&z>b.z0-radius&&z<b.z1+radius))return false;
     return Math.abs(heightAt(x,z)-heightAt(from.x,from.z))<=.30;
   }
