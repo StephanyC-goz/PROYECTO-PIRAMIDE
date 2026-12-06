@@ -465,7 +465,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       box(g,X(.045),2.50,Z(.83),0,1.28,0,glass);for(const u of [-.415,.415])box(g,X(.085),2.59,Z(.048),0,1.29,Z(u),frame);for(const y of [.035,2.54])box(g,X(.085),.065,Z(.86),0,y,0,frame);for(const y of [1.10,1.29])box(g,X(.052),.058,Z(.77),0,y,0,amber);box(g,X(.12),.38,.045,X(.04),1.22,Z(-side*.31),chrome);
       g.position.set(X(2.32),0,Z(z+side*.83));doors.push({g,z,side});}
     const obstruction={x0:X(-49.73),x1:X(-49.63),z0:Z(4.18),z1:Z(5.96)};let openness=1,lastDoorTime=null,closed=false;
-    cafe.userData.updateDoors=(time,player)=>{const near=!player||Math.hypot((player.x-X(-49.68))/sx,(player.z-Z(5.04))/sz)<2.05;const dt=lastDoorTime===null?.03:Math.max(0,Math.min(.08,(time-lastDoorTime)/1000));lastDoorTime=time;openness=THREE.MathUtils.clamp(openness+(near?1:-1)*dt*2.7,0,1);for(const {g,z,side} of doors)g.position.z=Z(z+side*.83*openness);if(near&&closed){const i=collisions.indexOf(obstruction);if(i>=0)collisions.splice(i,1);closed=false;}else if(!near&&openness<.03&&!closed){collisions.push(obstruction);closed=true;}};
+    cafe.userData.updateDoors=(time,player)=>{const near=!player||(player.floor===undefined||player.floor===0)&&Math.hypot((player.x-X(-49.68))/sx,(player.z-Z(5.04))/sz)<2.05||!!player?.peers?.some(q=>q.floor===0&&Math.hypot((q.x-X(-49.68))/sx,(q.z-Z(5.04))/sz)<2.05);const dt=lastDoorTime===null?.03:Math.max(0,Math.min(.08,(time-lastDoorTime)/1000));lastDoorTime=time;openness=THREE.MathUtils.clamp(openness+(near?1:-1)*dt*2.7,0,1);for(const {g,z,side} of doors)g.position.z=Z(z+side*.83*openness);if(near&&closed){const i=collisions.indexOf(obstruction);if(i>=0)collisions.splice(i,1);closed=false;}else if(!near&&openness<.03&&!closed){collisions.push(obstruction);closed=true;}};
     part('Carril superior puertas',.14,.075,3.24,2.31,2.67,2.04,frame);
     part('Dintel de acceso',.16,.12,1.68,2.46,2.80,2.06,frame);
     part('Umbral sin desnivel',.48,.024,1.55,2.43,.012,2.01,chrome);
@@ -515,8 +515,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const tile=new THREE.Mesh(new THREE.PlaneGeometry(X(4.60),Z(7.96)),tiles);tile.name='Cerámica pulida interior R24';tile.rotation.x=-Math.PI/2;tile.position.set(X(.01),.025,Z(-.95));tile.receiveShadow=true;cafe.add(tile);
     part('Mostrador de atención',.62,1.04,cfg.barLength,cfg.barX,.52,cfg.barZ,baseMat,true);
     part('Encimera negra principal',.74,.10,cfg.barLength+.10,cfg.barX,1.09,cfg.barZ,polished);
-    part('Retorno angular de barra',.95,1.04,.60,-1.345,.52,-3.46,baseMat,true);
-    part('Encimera negra retorno',.95,.10,.72,-1.345,1.09,-3.46,polished);
+    part('Retorno angular de barra',.56,1.04,.60,-1.15,.52,-3.46,baseMat,true);
+    part('Encimera negra retorno',.56,.10,.72,-1.15,1.09,-3.46,polished);
     part('Zócalo negro barra',.64,.09,cfg.barLength,cfg.barX,.045,cfg.barZ,tube);
     part('Columna estructural interior R24',.36,2.94,.40,-1.35,1.47,-.43,iw,true);
     part('Revestimiento claro columna',.385,1.10,.425,-1.35,.55,-.43,baseMat);
@@ -544,7 +544,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const productRows=[[],[],[],[]],productMats=[mat('#a74a35',.73),mat('#c2ba87',.75),mat('#75945d',.74),mat('#a8c4d1',.58)];
     for(const [k,z] of [-4.36,-3.03,-1.72].entries()){
       part('Refrigerador vertical R24 '+k,.48,1.99,1.13,-2.015,.995,z,tube,true);
-      part('Interior refrigerador',.22,1.65,1.00,-1.73,1.04,z,inox);
+      part('Interior refrigerador',.10,1.65,1.00,-1.76,1.04,z,inox);collisions.push({x0:X(-54.255),x1:X(-53.44),z0:Z(3+z-.565),z1:Z(3+z+.565)});
       part('Puerta acristalada refrigerador',.025,1.64,1.02,-1.47,1.04,z,displayGlass);
       for(const u of [-.51,.51])part('Marco vertical refrigerador',.065,1.74,.045,-1.45,1.04,z+u,tube);
       part('Franja superior refrigerador',.08,.24,1.11,-1.47,1.88,z,k===0?scarlet:tube);

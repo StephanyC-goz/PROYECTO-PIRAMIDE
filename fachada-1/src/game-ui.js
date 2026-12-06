@@ -4,7 +4,7 @@ import {CAREERS,dailyKey,dailyQuestion,awardDaily,guideStops,guideReached,awardT
 import {CLIMATES,EXTRA_THEMES,LESSONS,EXT_TASKS,normalizeExtras,buyTheme,awardLesson,badges,getInteractionVolume,setInteractionVolume} from './world-extras.js';
 // Fase 4. Progreso local de juego; no es dinero real ni un sistema de notas.
 export const THEMES=Object.freeze({blue:'#3176ed',violet:'#8b5cf6',mint:'#0c9c82',pink:'#d94894',amber:EXTRA_THEMES.amber.color,cyan:EXTRA_THEMES.cyan.color});
-const ITEMS=['Sándwich','Café','Agua','Jugo','Bebida fría','Galletas','Barra de cereal','Snack salado'];
+const ITEMS=['Sándwich','Café','Agua','Jugo','Bebida fría','Galletas','Barra de cereal','Snack salado','Desayuno virtual','Sándwich de queso','Postre virtual','Almuerzo virtual'];
 export function newProgress(){return {credits:12,items:[],brochure:false,completed:new Set(),visited:new Set(),theme:'blue',outfit:'original',compact:true,card:false,daily:'',dailyCount:0,...normalizeExtras(),...normalizeShop()};}
 export function restoreProgress(raw){
  const s=newProgress();try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object')return s;
