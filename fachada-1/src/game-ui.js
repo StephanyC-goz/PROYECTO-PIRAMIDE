@@ -4,7 +4,7 @@ import {CAREERS,dailyKey,dailyQuestion,awardDaily,guideStops,guideReached,awardT
 import {CLIMATES,EXTRA_THEMES,LESSONS,EXT_TASKS,normalizeExtras,buyTheme,awardLesson,badges,getInteractionVolume,setInteractionVolume} from './world-extras.js';
 // Fase 4. Progreso local de juego; no es dinero real ni un sistema de notas.
 export const THEMES=Object.freeze({blue:'#3176ed',violet:'#8b5cf6',mint:'#0c9c82',pink:'#d94894',amber:EXTRA_THEMES.amber.color,cyan:EXTRA_THEMES.cyan.color});
-const ITEMS=['Agua','Jugo','Bebida fría','Galletas','Barra de cereal','Snack salado'];
+const ITEMS=['Sándwich','Café','Agua','Jugo','Bebida fría','Galletas','Barra de cereal','Snack salado'];
 export function newProgress(){return {credits:12,items:[],brochure:false,completed:new Set(),visited:new Set(),theme:'blue',outfit:'original',compact:true,card:false,daily:'',dailyCount:0,...normalizeExtras(),...normalizeShop()};}
 export function restoreProgress(raw){
  const s=newProgress();try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object')return s;
@@ -18,7 +18,7 @@ export function restoreProgress(raw){
  s.compact=p.compact!==false;s.card=p.card===true;s.daily=/^\d{4}-\d{2}-\d{2}$/.test(p.daily||'')?p.daily:'';s.dailyCount=Number.isInteger(p.dailyCount)?Math.max(0,Math.min(365,p.dailyCount)):0;
  }catch{}return s;
 }
-export function serializeProgress(s){return JSON.stringify({...s,boostUntil:0,completed:[...s.completed],visited:[...s.visited]});}
+export function serializeProgress(s){return JSON.stringify({...s,boostUntil:0,consumeVisualUntil:0,completed:[...s.completed],visited:[...s.visited]});}
 export function progressStats(s){const xp=s.completed.size*40+s.visited.size*10+(s.dailyCount||0)*40;return {xp,level:1+Math.floor(xp/100),percent:xp%100,remaining:100-xp%100};}
 export function visitFloor(s,n){if(!Number.isInteger(n)||n<0||n>5||s.visited.has(n))return false;s.visited.add(n);return true;}
 export function consumeItem(s,name){const i=s.items.indexOf(name);if(i<0)return false;s.items.splice(i,1);return true;}
