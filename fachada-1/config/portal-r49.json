@@ -1,0 +1,74 @@
+[
+  {
+    "id": "campus",
+    "title": "Campus virtual",
+    "desc": "Explora la Pirámide SENATI, sus seis plantas, patios y laboratorios.",
+    "category": "Campus",
+    "mode": "Individual",
+    "route": "recorrer.php",
+    "cover": "campus"
+  },
+  {
+    "id": "multi",
+    "title": "SENATI WORLD · LAN",
+    "desc": "Recorre el campus con compañeros, utiliza equipos y participa en actividades.",
+    "category": "Campus",
+    "mode": "Multijugador",
+    "route": "multiplayer-valery.php",
+    "cover": "campus"
+  },
+  {
+    "id": "aula",
+    "title": "Laboratorio de cómputo",
+    "desc": "Practica con estaciones de trabajo en un aula independiente.",
+    "category": "Educación",
+    "mode": "Individual",
+    "route": "recorrer.php?escenario=aula",
+    "cover": "aula"
+  },
+  {
+    "id": "obby",
+    "title": "Sky Obby",
+    "desc": "Nueve checkpoints, plataformas y obstáculos móviles.",
+    "category": "Arcade",
+    "mode": "Individual / LAN",
+    "route": "arcade.html?game=obby&from=portal",
+    "cover": "obby"
+  },
+  {
+    "id": "sim",
+    "title": "Crystal Lab",
+    "desc": "Recoge recursos, mejora herramientas y completa misiones.",
+    "category": "Arcade",
+    "mode": "Individual",
+    "route": "arcade.html?game=sim&from=portal",
+    "cover": "sim"
+  },
+  {
+    "id": "social",
+    "title": "Neon City",
+    "desc": "Explora la ciudad, conduce y visita sus edificios interactivos.",
+    "category": "Arcade",
+    "mode": "Individual / LAN",
+    "route": "arcade.html?game=social&from=portal",
+    "cover": "social"
+  },
+  {
+    "id": "race",
+    "title": "Velocity Circuit",
+    "desc": "Compite en dos vueltas y cruza los checkpoints en orden.",
+    "category": "Arcade",
+    "mode": "Individual / LAN",
+    "route": "arcade.html?game=race&from=portal",
+    "cover": "race"
+  },
+  {
+    "id": "tech",
+    "title": "Tech Quest",
+    "desc": "Resuelve seis retos de programación, bases de datos y redes.",
+    "category": "Educación",
+    "mode": "Individual",
+    "route": "arcade.html?game=tech&from=portal",
+    "cover": "tech"
+  }
+]

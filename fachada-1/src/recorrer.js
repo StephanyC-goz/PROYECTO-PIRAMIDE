@@ -18,7 +18,7 @@ import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.j
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
 
-const $=id=>document.getElementById(id);const loading=createWorldLoading();
+const $=id=>document.getElementById(id);const loading=createWorldLoading();let portalPanelR49=new URLSearchParams(location.search).get('panel');
 const host=$('render-area');
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -282,8 +282,8 @@ async function loadScene(value){r44Guide.clear();
       const data=await res.json();if(!data.success)throw new Error(data.message||'No se pudo abrir el escenario');
       const app=typeof data.scenario.appearance_json==='string'?JSON.parse(data.scenario.appearance_json||'{}'):(data.scenario.appearance_json||{});
       loading.advance('Construyendo geometría');buildScene({kind:app.buildingPlan==='senati-pyramid'?'piramide':'aula',name:selected.name,data:data.scenario,appearance:app});
-    }catch(err){$('status').textContent='No se pudo cargar: '+err.message;loading.fail(err.message);return;}
-  }else{loading.advance('Construyendo geometría');try{buildScene({kind:selected.id,name:selected.name});}catch(err){loading.fail(err.message);return;}}loading.advance('Escenario preparado');loading.hide();
+    }catch(err){$('status').textContent='No se pudo cargar: '+err.message;loading.fail(err.message,()=>loadScene(value));return;}
+  }else{loading.advance('Construyendo geometría');try{buildScene({kind:selected.id,name:selected.name});}catch(err){loading.fail(err.message,()=>loadScene(value));return;}}loading.advance('Escenario preparado');loading.hide();
 }
 async function initList(){
   try{
@@ -297,7 +297,7 @@ async function initList(){
   }catch(_e){$('status').textContent='No se pudo conectar a MySQL: puedes recorrer las escenas de demostración.';}
   const select=$('scenario-select');select.replaceChildren();
   for(const s of sceneEntries){const opt=document.createElement('option');opt.value=s.id;opt.textContent=s.name;select.add(opt);}
-  select.value='piramide';await loadScene('piramide');
+  const requested=new URLSearchParams(location.search).get('escenario');select.value=requested==='aula'?'aula':'piramide';await loadScene(select.value);
 }
 function nearbyStation(maxDistance=1.75){
   let best=null,dist=maxDistance;
@@ -496,7 +496,7 @@ function tick(){
 
   renderPlayer(dt,moved);
   if(started&&walkActive()&&!pcOpen&&!interactPanel.active&&!hudCursor){const a=restSeat?.seat||(seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse',kind:'pc'}:nearbyAction()),doorBlocked=a?.kind==='door'&&!doorCanToggle(a.door,camera.position.x,camera.position.z);prompt.show(a,viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt),available:!doorBlocked,reason:doorBlocked?'Aléjate para cerrar la puerta':'',...(seatedAt?{key:'F / E',objectName:'Computadora',action:'Usar PC / levantarse'}:a?.kind==='pc'?{action:'Sentarse en la PC',objectName:a.title.replace(/^Sentarte en /,'')}: {})});}else prompt.hide();
-  r44Guide.tick(kind==='piramide'?building:null,started&&walkActive(),currentFloor,performance.now());mobile.show(started&&touchActive&&!individualInputBlocked());gameHUD.update(started&&walkActive(),currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
+  r44Guide.tick(kind==='piramide'?building:null,started&&walkActive(),currentFloor,performance.now());mobile.show(started&&touchActive&&!individualInputBlocked());gameHUD.update(started&&walkActive(),currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});if(started&&walkActive()&&portalPanelR49&&!loading.active){const app=portalPanelR49;portalPanelR49=null;if(['bag','shop','quests','settings','account-shop','profile'].includes(app))gameHUD.open(app);}
   walkVisual=renderEnhanced(renderer,world,walkTransition.sample(viewCamera,dt));if(individualPhoto){individualPhoto=false;try{gameHUD.addPhoto(renderer.domElement.toDataURL('image/png'));$('status').textContent='Foto guardada · abre Foto > Galería';}catch{$('status').textContent='No se pudo capturar la imagen';}}
   frameSamples++;
   const now=performance.now();
