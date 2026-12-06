@@ -640,6 +640,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       for(let k=0;k<4;k++)productRows[k].push([px(u0+(k+1)*(u1-u0)/5),.78,pz(245),.12,.13,.12]);
       planAction('Comprar en expendedora '+machine,(u0+u1)/2,292,{kind:'vending',machine,title:machine==='drink'?'Vitrina de bebidas':'Vitrina de snacks',range:1.1,priority:-2});
     }
+    {
     // Equipamiento visible sobre el retorno izquierdo, como en la foto original.
     // Casco de vitrina de mostrador: base negra, marcos finos, dos estantes y vidrio.
     const counterGlass=displayGlass.clone();counterGlass.opacity=.24;counterGlass.userData.senatiAuthored=true;
@@ -651,6 +652,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(const y of [1.20,1.40]){part('Estante sobremesa R30',cw-.06,.018,cd-.07,cx,y,cz,counterGlass);for(let k=0;k<3;k++){part('Bandeja sobremesa R30',.18,.022,.27,cx+(k-1)*.23,y+.025,cz,inox);part('Producto sobremesa R30',.13,.075,.16,cx+(k-1)*.23,y+.07,cz,productMats[(k+1)%4]);}}
     // Condimentos de servicio sobre la encimera del ala corta.
     for(const [i,color] of ['#a64c32','#cba54b','#e1d6b9'].entries()){const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.032,.039,.15,12),mat(color,.65));bottle.name='Condimento de servicio R30';bottle.position.set(X(px(110+i*9)),1.15,Z(pz(452)));cafe.add(bottle);}
+    }
     // Vitrina curva independiente en el sector superior derecho. Cristal curvo
     // construido en el plano YZ, no una caja girada que invada la mampara.
     const caseX=px(615),caseZ=pz(202),caseW=pw(150),caseD=pd(74);
