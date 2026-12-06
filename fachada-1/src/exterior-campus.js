@@ -401,7 +401,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // Cotas aproximadas derivadas de la foto, no de un levantamiento métrico.
   {
     const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));
-    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R18';cafe.userData.interiorRevision='CAFE-INTERIOR-R31';
+    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R18';cafe.userData.interiorRevision='CAFE-INTERIOR-R32';
     const blue=mat('#123b79',.96),blueDark=mat('#103366',.92),plaster=mat('#898276',.96),soffit=mat('#b7b7ac',.87);
     const frame=mat('#242b30',.43,.52),chrome=mat('#bfc4c5',.30,.72),amber=mat('#ce8d36',.57),cap=mat('#843f36',.8),pebble=mat('#a39c90',.96);
     const timber=mat('#bda078',.82);timber.name='Madera cafetería';timber.userData.senatiSurface='wood';
@@ -658,6 +658,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }
     // R31 · vitrina refrigerada cerrada, próxima a la mampara.
     // Cuerpo de acero, zócalo, frente curvo continuo, trasera oscura y laterales.
+    const vitrinaStart=cafe.children.length;
     const caseX=px(615),caseZ=pz(162),caseW=pw(150),caseD=pd(74);
     const caseShell=mat('#b9b9b5',.30,.60),caseRear=mat('#4b5050',.33,.45),caseTrim=mat('#d9d8d3',.23,.68),caseInterior=mat('#727c7b',.36,.35);
     for(const m of [caseShell,caseRear,caseTrim,caseInterior])m.userData.senatiAuthored=true;
@@ -692,7 +693,21 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       }
     }
     part('Iluminación interna vitrina',caseW-.15,.035,.045,caseX,1.22,caseZ+.15,whiteLight);
-    planAction('Consultar vitrina refrigerada R25',615,232,{kind:'vending',machine:'cafe',title:'Vitrina · menú virtual',range:1.0,priority:-2});
+    // R32: giro de 180° de todas las piezas de la vitrina alrededor de su
+    // centro, sin mover ni cambiar sus dimensiones ni su huella de colisión.
+    // Mantener la transformación dentro del grupo interior reflejado.
+    const vitrinaObjects=cafe.children.slice(vitrinaStart);
+    const vitrinaGroup=new THREE.Group();vitrinaGroup.name='Vitrina refrigerada principal R32';
+    vitrinaGroup.position.set(X(caseX),0,Z(caseZ));cafe.add(vitrinaGroup);
+    for(const o of vitrinaObjects){
+      vitrinaGroup.add(o);
+      o.position.sub(vitrinaGroup.position);
+    }
+    vitrinaGroup.rotation.y=Math.PI;
+    vitrinaGroup.userData.orientationRevision='R32-180';
+    // El punto de interacción queda delante del nuevo frente curvo, accesible
+    // desde el corredor derecho. No se gira ningún otro mueble.
+    planAction('Consultar vitrina refrigerada R25',615,92,{kind:'vending',machine:'cafe',title:'Vitrina · menú virtual',range:1.0,priority:-2});
     for(let k=0;k<4;k++)instances('Productos instanciados R25 '+k,new THREE.CylinderGeometry(.5,.5,1,10),productMats[k],productRows[k]);
     for(const u of [265,330]){const v=(barBack(u)+barFront(u))/2;const cup=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.095,14),ceil);cup.name='Taza sobre barra';cup.position.set(X(px(u)),1.13,Z(pz(v)));cafe.add(cup);part('Plato sobre barra',.16,.018,.16,px(u),1.085,pz(v),ceil);}
     const tillV=(barBack(480)+barFront(480))/2;part('Caja de atención',.30,.13,.31,px(480),1.14,pz(tillV),tube);part('Pantalla caja',.25,.24,.06,px(480),1.30,pz(tillV-9),inox);
