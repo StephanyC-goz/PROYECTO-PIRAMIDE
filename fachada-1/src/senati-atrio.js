@@ -657,6 +657,71 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   // hacia arriba, sin alterar los controles del juego ni el campo de visión global.
   root.userData.referenceCamera={position:[X(A.x1-.65),1.65,0],target:[X(-5.1),H*.47,0],fov:77};
   // END ATRIO R37
+  // BEGIN ATRIO R38 — reubicar exclusivamente el acceso marcado en rojo.
+  root.userData.atriumRevision='ATRIO-R38';
+  // La abertura de referencia queda a la derecha del volumen gris (Z negativo),
+  // bajo la oficina elevada. Conectar al tramo A del zigzag EXISTENTE, sin
+  // desplazar aulas, escaleras, losas ni el acceso exterior de la torre.
+  const passage={z0:-5.20,z1:-3.10,height:2.86,backX:ZZ.A.x1,frontX:A.x0+.14};
+  root.userData.atriumConfig.passage=passage;
+  function eraseWall(xa,xb,ya,yb,za,zb){
+    const o=root.children.find(o=>o.isMesh&&close(o.position.x,X((xa+xb)/2))&&close(o.position.y,(ya+yb)/2)&&close(o.position.z,Z((za+zb)/2))&&close(o.geometry.parameters?.width,X(xb-xa))&&close(o.geometry.parameters?.height,yb-ya)&&close(o.geometry.parameters?.depth,Z(zb-za)));
+    if(!o)throw Error('R38: tabique original no encontrado '+[xa,xb,ya,yb,za,zb]);
+    o.removeFromParent();
+  }
+  function eraseCollision(xa,xb,za,zb){
+    const i=ground.findIndex(c=>close(c.x0,X(xa))&&close(c.x1,X(xb))&&close(c.z0,Z(za))&&close(c.z1,Z(zb)));
+    if(i<0)throw Error('R38: colisión original no encontrada '+[xa,xb,za,zb]);
+    ground.splice(i,1);
+  }
+  function passageWall(name,xa,xb,za,zb,top,material){
+    named(name,xa,xb,0,top,za,zb,material);solidAt(0,xa,xb,za,zb);
+  }
+  // Sustituir solamente los paños que intersectan el nuevo vano; mantener
+  // íntegro el muro por encima del dintel y el resto del tabique original.
+  eraseWall(back0,A.x0,0,H-.05,A.z0,-2.45);
+  eraseCollision(back0,A.x0,A.z0,-2.45);
+  eraseWall(back0,A.x0,0,ceilingY,-SIDE,A.z0);
+  eraseCollision(back0,A.x0,-SIDE,A.z0);
+  eraseWall(A.x0+.02,A.x0+.10,.08,3.12,A.z0,-2.45);
+  named('R38 · muro alto conservado',back0,A.x0,passage.height,H-.05,A.z0,-2.45,rearR);
+  named('R38 · dintel lateral conservado',back0,A.x0,passage.height,ceilingY,-SIDE,A.z0,rearR);
+  passageWall('R38 · muro lateral derecho',back0,A.x0+.10,-SIDE,passage.z0,passage.height,rearR);
+  passageWall('R38 · muro entre vanos',back0,A.x0+.10,passage.z1,-2.45,passage.height,rearR);
+  // Cerrar la antigua boca del atrio; no cerrar el corredor que lleva al exterior.
+  passageWall('R38 · cierre de vano anterior',back0,A.x0+.10,-2.45,.95,3.12,rearR);
+  for(const o of root.children.slice())if(o.name==='Atrio R37 · jamba pasadizo'||o.name==='Atrio R37 · dintel pasadizo')o.removeFromParent();
+  // Abrir también el tabique no estructural al final del nuevo tramo, de lo
+  // contrario la salida sería decorativa y tendría un obstáculo invisible.
+  const edge=ZZ.A.x1,az0=ZZ.B.z0-T,az1=-2.45;
+  eraseWall(edge,edge+T,0,ceilingY,az0,az1);
+  eraseCollision(edge,edge+T,az0,az1);
+  passageWall('R38 · tabique zigzag sur conservado',edge,edge+T,az0,passage.z0,ceilingY,cream);
+  passageWall('R38 · tabique zigzag norte conservado',edge,edge+T,passage.z1,az1,ceilingY,cream);
+  named('R38 · dintel unión zigzag',edge,edge+T,passage.height,ceilingY,passage.z0,passage.z1,cream);
+  // Corredor corto y real, con límites físicos y luz, entre las dos aberturas.
+  for(const z of [passage.z0,passage.z1]){
+    const za=z===passage.z0?z-.10:z,zb=z===passage.z0?z:z+.10;
+    passageWall('R38 · pared lateral del paso',edge+T,back0,za,zb,ceilingY,cream);
+    named('R38 · jamba metálica',A.x0-.03,A.x0+.14,0,passage.height,za,zb,metalR);
+  }
+  named('R38 · dintel visible salida',back0,A.x0+.14,passage.height,passage.height+.16,passage.z0,passage.z1,beamR);
+  named('R38 · techo pasadizo',edge+T,A.x0,passage.height+.16,passage.height+.23,passage.z0,passage.z1,whiteR);
+  named('R38 · luminaria pasadizo',edge+.20,back0-.04,passage.height+.10,passage.height+.14,-4.23,-4.07,lightR);
+  // R37 desplazaba por nombre la primera señal SALIDA, que era la del
+  // zigzag. Restituirla y mover sólo la señal propia del atrio (+X).
+  const exitSigns=root.children.filter(o=>o.name==='Letrero SALIDA');
+  const zigSign=exitSigns.find(o=>close(o.rotation.y,0));
+  if(zigSign){zigSign.position.x=X(-15.0);zigSign.position.z=Z(ZZ.D.z0+.075);}
+  const atriumSign=exitSigns.find(o=>close(o.rotation.y,Math.PI/2));
+  if(!atriumSign)throw Error('R38: señal de salida del atrio ausente');
+  atriumSign.position.set(X(A.x0+.155),passage.height+.34,Z((passage.z0+passage.z1)/2));
+  atriumSign.material=textMaterial(1.25,.36,['SALIDA'],{bg:'#e9f5ec',fg:'#15743f'});
+  atriumSign.name='Letrero SALIDA atrio R38';
+  // Cámara adicional de planta baja para comprobar el vano, sin tocar
+  // la cámara ni los controles de juego.
+  root.userData.exitReferenceCamera={position:[X(2.7),1.62,Z(0)],target:[X(A.x0),1.85,Z(-2.35)],fov:65};
+  // END ATRIO R38
   // END HALL PHOTO UPDATE
   return root;
 }
