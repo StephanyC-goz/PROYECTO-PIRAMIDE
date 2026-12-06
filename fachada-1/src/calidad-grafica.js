@@ -30,9 +30,10 @@ function stateFor(renderer){
 }
 function setResolution(renderer,state){
  const size=renderer.getSize(new THREE.Vector2());
- const ratio=renderScale(QUALITY_PRESETS[state.key],window.devicePixelRatio||1,size.x,size.y,(state.auto?state.adaptive:1)*state.features.resolution);
- if(Math.abs(ratio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(ratio);
- state.lastDpr=ratio;
+ const ratio=renderScale(QUALITY_PRESETS[state.key],window.devicePixelRatio||1,size.x,size.y,state.auto?state.adaptive:1)*state.features.resolution;
+ const actualRatio=Math.max(.55,ratio);
+ if(Math.abs(actualRatio-renderer.getPixelRatio())>.015)renderer.setPixelRatio(actualRatio);
+ state.lastDpr=actualRatio;
 }
 function makeEnvironment(renderer,state,scene){
  const key=state.preview?'preview':'campus';state.environments??={};
@@ -81,7 +82,7 @@ export function applyGraphicsQuality(context,value,{persist=true}={}){
  scene.environment=state.features.reflections?state.environment?.texture??null:null;
  setCampusSky(scene,state,state.climate,state.preview);
  state.environmentBase=preset.environment;scene.environmentIntensity=preset.environment*(state.currentClimate?.environment??LIGHTING[state.climate].environment);
- setResolution(renderer,state);renderer.shadowMap.needsUpdate=true;if(persist)save(KEY,key);
+ setResolution(renderer,state);renderer.shadowMap.needsUpdate=true;if(persist)save(KEY,key);for(const fn of state.controlSync||[])fn();
  return key;
 }
 export function setAdaptiveResolution(renderer,value){
@@ -92,7 +93,7 @@ export function renderEnhanced(renderer,scene,camera){
  const s=stateFor(renderer),now=performance.now(),p=QUALITY_PRESETS[s.key];
  const dt=Math.min(.05,Math.max(0,(now-(s.lastWeatherFrame??now))/1000));s.lastWeatherFrame=now;
  if(s.sky?.visible&&s.sky.material.uniforms.time)s.sky.material.uniforms.time.value=now/1000;
- if(s.climateContext){const interior=!s.preview&&s.interior?.()===true?1:0;s.interiorBlend=(s.interiorBlend||0)+(interior-(s.interiorBlend||0))*Math.min(1,dt*3);if(now-s.lastClimate>=80){if(s.autoClimate&&!s.preview)animateCycle(s.climateContext,s,(now-s.cycleStart)/1000);else if(s.climateTransition){const t=Math.min(1,(now-s.climateTransition.start)/1400);paintClimate(s.climateContext,s,blendClimate(s.climateTransition.from,s.climateTransition.to,t*t*(3-2*t)));if(t===1)s.climateTransition=null;}else if(s.currentClimate)paintClimate(s.climateContext,s,s.currentClimate);s.lastClimate=now;}}
+ if(s.climateContext){const interior=!s.preview&&s.interior?.()===true?1:0;s.interiorBlend=(s.interiorBlend||0)+(interior-(s.interiorBlend||0))*Math.min(1,dt*3);if(now-s.lastClimate>=80){if(s.autoClimate&&!s.preview)animateCycle(s.climateContext,s,(now-s.cycleStart)/1000);else if(s.climateTransition){const t=Math.min(1,(now-s.climateTransition.start)/1400);paintClimate(s.climateContext,s,blendClimate(s.climateTransition.from,s.climateTransition.to,t*t*(3-2*t)));if(t===1)s.climateTransition=null;}else if(s.interior&&s.currentClimate&&Math.abs((s.lastInteriorBlend??-1)-s.interiorBlend)>.005){paintClimate(s.climateContext,s,s.currentClimate);s.lastInteriorBlend=s.interiorBlend;}s.lastClimate=now;}}
  const raining=s.climate==='rain'&&!s.autoClimate&&!s.preview&&s.weatherScene===scene&&s.weatherOutside?.()&&s.features.particles>0&&!s.photo?.hideParticles;
  if(raining&&!s.rain){s.rain=createRain();scene.add(s.rain.mesh);}
  if(s.rain){s.rain.mesh.visible=!!raining;if(raining)s.rain.update(dt,camera.position,s.features.particles);}
@@ -106,7 +107,7 @@ export function renderEnhanced(renderer,scene,camera){
  if(now-s.lastScan>=3500){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
  const shadowEvery=s.auto&&s.adaptive<.8?Math.max(2,p.shadowEvery):p.shadowEvery;
  if(renderer.shadowMap.enabled&&s.frame%shadowEvery===0)renderer.shadowMap.needsUpdate=true;
- const usePost=s.features.post&&!s.postFailed&&!s.preview&&s.adaptive>=.79&&camera.isPerspectiveCamera;
+ const usePost=s.features.post&&(s.features.ao||s.features.bloom)&&!s.postFailed&&!s.preview&&s.adaptive>=.79&&camera.isPerspectiveCamera;
  const exposure=renderer.toneMappingExposure,fov=camera.fov;
  if(s.photo){renderer.toneMappingExposure=s.photo.exposure;if(camera.isPerspectiveCamera){camera.fov=s.photo.fov;camera.updateProjectionMatrix();}}
  let contact=false;
@@ -169,5 +170,5 @@ export function mountVisualControls(container,renderer,{excludeAO=false}={}){
  const wrap=document.createElement('details');wrap.className='graphics-quality-control';const summary=document.createElement('summary');summary.textContent='Ajustes gráficos avanzados';wrap.append(summary);const controls=[];
  for(const [key,title] of [['shadows','Sombras dinámicas'],['reflections','Reflejos ambientales'],['particles','Partículas y lluvia'],['post','Posprocesamiento'],['ao','Oclusión ambiental'],['bloom','Brillo suave']]){if(key==='ao'&&excludeAO)continue;const label=document.createElement('label'),input=document.createElement('input');label.style.cssText='display:flex;gap:7px;align-items:center;font-size:11px';input.type='checkbox';input.onchange=()=>setVisualFeature(renderer,key,input.checked);label.append(input,document.createTextNode(title));wrap.append(label);controls.push(()=>{input.checked=!!getVisualSettings(renderer)[key];});}
  for(const [key,title,min,max,step] of [['resolution','Escala manual',.65,1,.05],['cycle','Duración ciclo (s)',60,1800,60]]){const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('small');label.textContent=title;input.type='range';input.min=min;input.max=max;input.step=step;input.oninput=()=>{out.textContent=input.value;};input.onchange=()=>setVisualFeature(renderer,key,Number(input.value));label.append(input,out);wrap.append(label);controls.push(()=>{input.value=getVisualSettings(renderer)[key];out.textContent=input.value;});}
- const reset=document.createElement('button');reset.type='button';reset.textContent='Restaurar valores del perfil';reset.onclick=()=>{resetVisualFeatures(renderer);sync();};wrap.append(reset);const sync=()=>controls.forEach(fn=>fn());wrap.addEventListener('toggle',sync);wrap.addEventListener('focusin',sync);container.append(wrap);sync();return wrap;
+ const reset=document.createElement('button');reset.type='button';reset.textContent='Restaurar valores del perfil';reset.onclick=()=>{resetVisualFeatures(renderer);sync();};wrap.append(reset);const sync=()=>controls.forEach(fn=>fn());(stateFor(renderer).controlSync??=[]).push(sync);wrap.addEventListener('toggle',sync);wrap.addEventListener('focusin',sync);container.append(wrap);sync();return wrap;
 }

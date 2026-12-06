@@ -10,7 +10,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { createSceneModel } from './scene-models.js';
 import { buildPiramideSENATI } from './piramide-senati.js';
 import {mountMobileControls,isTouchDevice} from './mobile-controls.js';
-import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather} from './calidad-grafica.js';
+import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeather,enableInteriorLighting} from './calidad-grafica.js';
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
@@ -53,6 +53,7 @@ function grounded(){return jumpHeight===0&&jumpVelocity===0;}
 function jumpLimit(){return kind!=='piramide'||(building&&insideFootprint(camera.position.x,camera.position.z,building.footprint))?Math.max(0,H-1.90):1.2;}
 function tryJump(){if(!restSeat&&!interactPanel.active&&!seatedAt&&!pcOpen&&grounded()&&!stairRoute&&jumpLimit()>.15){crouched=false;jumpVelocity=4.4;}}
 enableWorldWeather(renderer,world,()=>started&&kind==='piramide'&&currentFloor===0&&building&&!insideFootprint(camera.position.x,camera.position.z,building.footprint));
+enableInteriorLighting(renderer,()=>kind!=='piramide'||currentFloor>0||!!building&&insideFootprint(camera.position.x,camera.position.z,building.footprint));
 function toggleCamera(){walkTransition.begin(viewCamera);interactionSound('camera');thirdPerson=!thirdPerson;$('crosshair').classList.toggle('visible',walkActive()&&!thirdPerson);const b=$('camera-mode');if(b){b.textContent=thirdPerson?'Cámara: tercera persona (V)':'Cámara: primera persona (V)';b.setAttribute('aria-pressed',String(thirdPerson));}}
 function toggleCrouch(){if(!restSeat&&!seatedAt&&grounded()){crouched=!crouched;}}
 
