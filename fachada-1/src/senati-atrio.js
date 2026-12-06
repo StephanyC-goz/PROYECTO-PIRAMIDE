@@ -573,6 +573,90 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   for(const o of root.children)if(o.isPointLight){o.color.set('#f2efe1');o.intensity*=.70;}
   const skylight=new THREE.PointLight('#e9f0f2',85,Math.min(H,22),2);skylight.name='Atrio R36 · rebote lucernario';skylight.position.set(X(mid),H-.85,0);root.add(skylight);
   // END ATRIO R36
+  // BEGIN ATRIO R37 — replanteo interior y preservación del acceso original.
+  root.userData.atriumRevision='ATRIO-R37';
+  // +X mira hacia el vestíbulo, +Z es izquierda en la vista de referencia.
+  // La caja original ocupa z=1.35..3.85 y x=-7.40..-6.55.
+  // Centrar en Z=0 y dejar 1.65 m detrás para enlazar el portal existente.
+  // No se toca el muro estructural ni el corredor que desemboca en él.
+  const shaftMoveX=1.65,shaftMoveZ=-2.60;
+  const close=(a,b)=>Math.abs(a-b)<.008;
+  function moveCollision(xa,xb,za,zb,dx,dz){
+    const c=ground.find(c=>close(c.x0,X(xa))&&close(c.x1,X(xb))&&close(c.z0,Z(za))&&close(c.z1,Z(zb)));
+    if(!c)throw Error('R37: huella original no localizada '+[xa,xb,za,zb]);
+    c.x0+=X(dx);c.x1+=X(dx);c.z0+=Z(dz);c.z1+=Z(dz);
+  }
+  const shaft=root.getObjectByName('Atrio R36 · volumen gris central existente');
+  if(!shaft)throw Error('R37: volumen original ausente');
+  shaft.position.x+=X(shaftMoveX);shaft.position.z+=Z(shaftMoveZ);
+  for(const o of root.children)if(o.name.startsWith('Rejilla R36 ·')){o.position.x+=X(shaftMoveX);o.position.z+=Z(shaftMoveZ);}
+  moveCollision(A.x0,-6.55,1.35,3.85,shaftMoveX,shaftMoveZ);
+  root.userData.atriumConfig.shaft={centerZ:0,offsetFromRear:shaftMoveX,width:2.50,depth:.85,height:H-.7};
+  // Cubrir únicamente los cantos blancos de las losas en el fondo con una
+  // piel interior continua; no cambiar losas, huecos ni muros resistentes.
+  named('Atrio R37 · revestimiento posterior alto',A.x0+.02,A.x0+.10,3.12,H-.08,A.z0,A.z1,rearR);
+  for(const [a,b] of [[A.z0,-2.45],[.95,A.z1]])named('Atrio R37 · revestimiento posterior bajo',A.x0+.02,A.x0+.10,.08,3.12,a,b,rearR);
+  // Señal y marco del acceso a la derecha, conservando el vano real.
+  for(const z of [-2.45,.95])named('Atrio R37 · jamba pasadizo',A.x0-.02,A.x0+.13,0,3.10,z-.035,z+.035,beamR);
+  named('Atrio R37 · dintel pasadizo',A.x0-.04,A.x0+.13,2.95,3.12,-2.45,.95,beamR);
+  const exit=root.getObjectByName('Letrero SALIDA');if(exit){exit.position.z=Z(-1.65);exit.position.x=X(A.x0+.14);}
+  // Mover los roll-ups completos: lámina interactiva, soporte, base y las
+  // dos huellas de colisión. Distribuir de izquierda (+Z) a derecha (-Z).
+  const banners=[['Roll-up ETI SENATI',4.35,.86,2.15,2.10],['Roll-up Dale play 1',3.18,.9,2.2,.98],['Roll-up Dale play 2',2.16,.9,2.2,-.08]];
+  const oldMeshes=root.children.slice(),newX=-4.35;
+  function meshAt(x,y,z,w,h,d){
+    return oldMeshes.find(o=>o.isMesh&&close(o.position.x,X(x))&&close(o.position.y,y)&&close(o.position.z,Z(z))&&close(o.geometry.parameters?.width,X(w))&&close(o.geometry.parameters?.height,h)&&close(o.geometry.parameters?.depth,Z(d)));
+  }
+  for(const [name,z,ww,hh,newZ] of banners){
+    const oldX=-6.15,dx=newX-oldX,dz=newZ-z,anchor=root.getObjectByName(name);
+    const support=meshAt(oldX-.03,.12+hh/2,z,.06,hh,ww),base=meshAt(oldX-.07,.105,z,.42,.05,ww);
+    if(!anchor||!support||!base)throw Error('R37: expositor incompleto '+name);
+    for(const o of [anchor,support,base]){o.position.x+=X(dx);o.position.z+=Z(dz);}
+    moveCollision(oldX-.06,oldX,z-ww/2,z+ww/2,dx,dz);
+    moveCollision(oldX-.25,oldX+.06,z-ww/2,z+ww/2,dx,dz);
+  }
+  // Figuras hacia el lado derecho del conjunto, sin invadir la salida.
+  const anchors=root.children.filter(o=>o.name==='Figura promocional del atrio');
+  for(let i=0;i<anchors.length;i++){
+    const z=-1.20-i*.64,xx=-4.35;anchors[i].position.x=X(xx);anchors[i].position.z=Z(z);
+    display.children[i].position.x=X(xx);display.children[i].position.z=Z(z);
+    // La base de cada figura es ahora un obstáculo físico pequeño.
+    solidAt(0,xx-.20,xx+.20,z-.27,z+.27);
+  }
+  // Conservar la banca larga y sus interacciones; moverla hacia la pared
+  // lateral, fuera del borde del vestíbulo, con su volumen de colisión.
+  const benchZ=8.35,benchShift=benchZ-5.08;
+  const benchParts=[
+    meshAt(1.3,.215,5.08,13.8,.43,.52),
+    meshAt(1.3,.465,5.08,13.84,.07,.64),
+    meshAt(1.3,.145,4.78,13.8,.09,.08)
+  ];
+  if(benchParts.some(o=>!o))throw Error('R37: banca original incompleta');
+  for(const o of benchParts){o.position.z+=Z(benchShift);o.name='Banca azul R37 · lateral';}
+  moveCollision(-5.6,8.2,4.82,5.34,0,benchShift);
+  // La oficina alta ya tiene losa y cubierta. Completar sus paños de vidrio
+  // y sus marcos dentro de la huella existente; no crear un piso nuevo.
+  const officeZ=A.z0+.72;
+  const officeFront=authored(new THREE.MeshPhysicalMaterial({color:'#a0b5b7',roughness:.24,metalness:.02,transparent:true,opacity:.47,depthWrite:false,side:THREE.DoubleSide,clearcoat:.25}));
+  named('Oficina R37 · fachada acristalada',A.x0+.025,-3.12,3.20,4.89,officeZ+.018,officeZ+.039,officeFront);
+  named('Oficina R37 · lateral acristalado',-3.12,-3.09,3.20,4.89,A.z0-1.62,officeZ,officeFront);
+  for(const z of [A.z0-1.57,A.z0-.85,A.z0-.10,officeZ])named('Oficina R37 · marco lateral',-3.14,-3.075,3.14,4.96,z-.028,z+.028,metalR);
+  for(const y of [3.14,4.92])named('Oficina R37 · marco horizontal lateral',-3.14,-3.075,y,y+.045,A.z0-1.65,officeZ,metalR);
+  // No dejar una segunda capa de vidrio en el frente original.
+  for(const o of root.children)if(o.name==='Oficina elevada R36 · cristal'&&o.geometry.parameters?.depth<Z(.07))o.visible=false;
+  // Las franjas inferiores son institucionales; las superiores, concreto.
+  for(const o of root.children){
+    if(!o.isMesh)continue;
+    const q=o.position,g=o.geometry.parameters||{};
+    if(Math.abs(q.z/Z(1))>=A.z1-.6&&Math.abs(q.z/Z(1))<=A.z1+.6&&q.y>levelHeight*2.6&&o.material===blueR)o.material=beamR;
+    if(o.material===frosted&&q.y>levelHeight){const m=authored(mat('#8fa5a9',.34,.08));o.material=m;}
+    if(o.material===lamp&&q.y>3.2&&q.y<levelHeight*2.1&&g.radius)o.scale.multiplyScalar(.72);
+  }
+  for(const o of root.children)if(o.isPointLight)o.intensity*=.55;
+  // La cubierta visible sigue siendo la original: cámara centrada, mirando
+  // hacia arriba, sin alterar los controles del juego ni el campo de visión global.
+  root.userData.referenceCamera={position:[X(A.x1-.65),1.65,0],target:[X(-5.1),H*.47,0],fov:77};
+  // END ATRIO R37
   // END HALL PHOTO UPDATE
   return root;
 }
