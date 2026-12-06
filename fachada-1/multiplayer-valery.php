@@ -13,7 +13,7 @@ if(!$mpCurrent){
     header('Location: login.php');exit;
 }
 $mpRole=($mpCurrent['role']??'visitante')==='admin'?'admin':(($mpCurrent['role']??'visitante')==='alumno'?'student':'visitor');
-$mpName=(string)($mpCurrent['full_name']??'Visitante');
+$mpName=(string)($mpCurrent['full_name']??'Visitante');if(!isset($_GET['mp'])&&is_string($_GET['nombre']??null)&&trim($_GET['nombre'])!=='')$mpName=trim($_GET['nombre']);
 $mpName=function_exists('mb_substr')?mb_substr($mpName,0,24,'UTF-8'):substr($mpName,0,24);
 $mpCsrf=csrf_token();$mpSessionOwner=hash('sha256',session_id());session_write_close();
 if(!isset($_GET['mp'])){header('Cache-Control: no-store, max-age=0, must-revalidate');header('Pragma: no-cache');}
