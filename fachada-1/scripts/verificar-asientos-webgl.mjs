@@ -12,7 +12,7 @@ try{
  await page.waitForFunction(()=>window.__seatTest?.seats.length>=51,{},{timeout:90000});
  const seats=await page.evaluate(()=>window.__seatTest.seats);
  await page.locator('#start-walk').click();await page.waitForFunction(()=>window.__seatTest.locked,{},{timeout:10000});
- await page.locator('.senati-game-ui').waitFor({state:'visible'});
+ await page.locator('.senati-game-ui[data-release="R43"]').waitFor({state:'visible'});assert.equal(await page.locator('.sw-command [data-app="chat"]').count(),0);await page.keyboard.press('F3');await page.waitForFunction(()=>window.__seatTest.hudCursor&&!window.__seatTest.locked);await page.locator('.sw-command [data-app="settings"]').click();await page.locator('.senati-game-panel h2').filter({hasText:'Ajustes'}).waitFor();await page.keyboard.press('7');await page.locator('.senati-game-panel h2').filter({hasText:'Configuración de controles'}).waitFor();assert.equal(await page.locator('.sw-r43-controls input').count(),4);await page.keyboard.press('q');await page.keyboard.press('F3');await page.waitForFunction(()=>window.__seatTest.locked&&!window.__seatTest.hudCursor);await page.screenshot({path:'webgl-seat-hud-r43.png',timeout:60000});
  await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'Tablet ETI'}).waitFor();
  assert.equal(await page.evaluate(()=>window.__seatTest.revision),'MOVEMENT-F3-R42');
  const beforeMenu=await page.evaluate(()=>({position:window.__seatTest.position,rotation:window.__seatTest.rotation,mode:window.__seatTest.cameraMode}));
