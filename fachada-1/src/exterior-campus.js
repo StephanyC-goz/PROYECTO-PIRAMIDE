@@ -427,8 +427,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const facade=new THREE.Mesh(geo,blue);facade.name='Muro azul principal trapezoidal';facade.rotation.y=Math.PI/2;facade.castShadow=facade.receiveShadow=true;school.add(facade);
     // Collision covers the wall's ground footprint, not the open right-hand view.
     collisions.push({x0:X(-47.2),x1:X(-46.78),z0:Z(10.3),z1:Z(21.3)});
-    piece('Volumen posterior de concreto',4.15,4.22,9.35,-2.10,2.11,.53,beige,true);
-    piece('Remate posterior de concreto',4.30,.17,9.45,-2.10,4.30,.53,beige);
+    // R15: el antiguo bloque posterior macizo se sustituye por el patio abierto, no por otro volumen ciego.
     piece('Zócalo azul inferior',.44,.12,10.85,.20,.06,0,darkBlue);
     // White raised hexagonal emblem, with the familiar inset blue SENATI mark.
     const mark=new THREE.Shape();for(let i=0;i<6;i++){const a=i*Math.PI/3,u=Z(.57*Math.cos(a)),v=.57*Math.sin(a);i?mark.lineTo(u,v):mark.moveTo(u,v);}mark.closePath();
@@ -461,16 +460,93 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     // Low wall ends before the cafe corridor. The open strip above and beyond it reveals the cafe.
     piece('Murete azul hacia cafetería',.43,.79,1.62,.20,.395,-6.28,blue,true);
     piece('Remate del murete',.47,.06,1.66,.20,.82,-6.28,darkBlue);
-    // Short sloped blue return behind the low wall, not across the entrance.
-    const retShape=new THREE.Shape();retShape.moveTo(0,0);retShape.lineTo(Z(1.45),0);retShape.lineTo(Z(1.45),.81);retShape.lineTo(0,2.04);retShape.closePath();
-    const ret=new THREE.Mesh(new THREE.ExtrudeGeometry(retShape,{depth:X(.22),bevelEnabled:false}),blue);ret.name='Retorno inclinado junto al árbol';ret.rotation.y=Math.PI/2;ret.position.set(X(-1.45),0,Z(-5.02));school.add(ret);
-    // Tree behind the low wall, outside the open lateral corridor.
-    const arbor=tree(-49.0,9.72,0,false,true,6.65);arbor.name='Árbol florido de Administración Industrial';
+    // R15: retorno y árbol se integran en el patio posterior, sin duplicarlos.
     // Handrail at left edge; retain the existing plaza height and walking system.
     for(const x of [.95,2.25,3.50])beam(school,[X(x),0,Z(5.82)],[X(x),.94,Z(5.82)],.036,metal);
     beam(school,[X(.95),.94,Z(5.82)],[X(3.50),.94,Z(5.82)],.044,metal);
     // Two overhead projectors along the roof line.
     for(const z of [2.3,-1.9]){beam(school,[X(-.12),6.16,Z(z)],[X(-.12),6.96,Z(z)],.035,metal);piece('Foco sobre fachada',.27,.18,.36,.02,6.98,z,dark);piece('Difusor de foco',.025,.12,.27,.17,6.97,z,white);}
+  }
+  // R15 · Patio posterior de Administración Industrial, referencia fotográfica.
+  {
+    // Coordinates in the same base plan as R13/R14. +Z faces the rear of the courtyard.
+    // Camera looking +Z: east (+X) on left, west (-X) on right.
+    const patio=group('Patio interior junto a cafetería',X(-51.35),0,Z(15.4));
+    patio.userData.photoReference='CAFETERIA-R13';patio.userData.visualRevision='PATIO-R15';
+    const concrete=mat('#888078',.96),concreteLight=mat('#b8b4aa',.93),dark=mat('#343a3c',.84),blue=mat('#124aa2',.86),yellow=mat('#e6ac25',.81),brown=mat('#783d33',.81),metal=mat('#aab2b6',.36,.65),white=mat('#e5e1d5',.84),soil=mat('#776752',.98),green=mat('#4b773e',.94);
+    concrete.userData.senatiSurface='concrete';concreteLight.userData.senatiSurface='concrete';
+    const glass=new THREE.MeshPhysicalMaterial({color:'#607b83',roughness:.26,metalness:0,transparent:true,opacity:.65,depthWrite:false});
+    const at=(x,z)=>[X(x+51.35),Z(z-15.4)];
+    function part(name,w,h,d,x,y,z,m,solid=false){const [lx,lz]=at(x,z);const o=box(patio,X(w),h,Z(d),lx,y,lz,m,solid);o.name=name;return o;}
+    function line(a,b,r=.035,m=metal){const [ax,az]=at(a[0],a[2]),[bx,bz]=at(b[0],b[2]);return beam(patio,[ax,a[1],az],[bx,b[1],bz],r,m);}
+    function sign(name,text,w,h,x,y,z,col='#245583',rot=Math.PI){const [lx,lz]=at(x,z);const o=board(patio,text,Z(w),h,lx,y,lz,col,rot);o.name=name;return o;}
+    // Footprint ~8.1 × 11 m at standard 56 × 38 m campus scale; plaza stays at Y=0.
+    surface('Patio R15 · pavimento de concreto',-51.6,15.35,8.0,11.6,0,'road');
+    surface('Acceso al patio R15',-51.35,9.65,5.9,2.2,0,'road');
+    // Existing blue facade is retained. Its rear becomes a textured enclosure; west and rear walls form the courtyard.
+    part('Muro alto derecho de concreto',.25,5.8,10.9,-55.43,2.9,15.6,concrete,true);
+    part('Revestimiento interior del muro azul',.08,5.55,10.3,-47.29,2.775,15.75,concrete);
+    // Back wall split to create a real ground-level entrance opening rather than a painted door.
+    part('Muro posterior izquierdo',3.48,5.68,.25,-49.08,2.84,21.08,concrete,true);
+    part('Muro posterior derecho',2.84,5.68,.25,-54.00,2.84,21.08,concrete,true);
+    part('Dintel posterior',1.76,3.16,.25,-51.72,4.10,21.08,concrete);
+    // Accessible shallow recessed doorway; closes only at back of recess (unknown interior).
+    surface('Umbral posterior del patio',-51.72,21.61,1.70,1.24,0,'tile');
+    part('Fondo del acceso inferior',1.76,2.62,.16,-51.72,1.31,22.18,dark,true);
+    for(const x of [-52.56,-50.88])part('Lateral del vano posterior',.13,2.55,1.12,x,1.275,21.65,blue,true);
+    part('Marco superior acceso azul',1.82,.11,.18,-51.72,2.50,20.90,blue);
+    // Upper roof over the back only; open sky remains above the tree and courtyard.
+    part('Losa superior y voladizo posterior',8.14,.24,2.55,-51.38,5.66,19.97,concreteLight);
+    part('Canto superior de concreto',8.17,.47,.22,-51.38,5.82,18.70,concrete);
+    part('Columna central blanca',.29,5.54,.29,-50.15,2.77,18.80,white,true);
+    part('Columna lateral del pórtico',.28,5.54,.28,-54.8,2.77,18.8,concrete,true);
+    for(const x of [-53.9,-51.5,-49.15])part('Luminaria bajo losa',.35,.025,.20,x,5.525,19.45,white);
+    // Horizontal clerestory bands and dark mullions; placed in front of actual walls.
+    function band(name,x,z,y,w,h){part(name+' marco',w,h+.09,.065,x,y,z,dark);part(name+' vidrio',w-.08,h,.025,x,y,z-.048,glass);for(let u=-w/2+.20;u<w/2;u+=.43)part('Montante ventana alta',.034,h,.035,x+u,y,z-.068,dark);}
+    band('Ventanal horizontal superior',-51.35,20.91,5.03,7.55,.47);
+    band('Ventanal inferior izquierdo',-49.1,20.91,2.20,3.15,.33);
+    band('Ventanal inferior derecho',-54.05,20.91,2.20,2.65,.33);
+    part('Vierteaguas rojizo superior',7.7,.075,.12,-51.36,4.73,20.79,brown);
+    // Existing R14 tree is replaced by a single tree in the actual open center.
+    const treeGroup=tree(-50.65,14.28,0,false,true,6.15);treeGroup.name='Árbol central del patio R15';
+    part('Alcorque de tierra',1.03,.025,1.15,-50.65,.025,14.28,soil);
+    // Additional low foliage and irregular bark branching are visual only.
+    for(let i=0;i<7;i++){const o=new THREE.Mesh(leafGeo,green);o.name='Follaje bajo del árbol';o.scale.set(.52,.38,.52);o.position.set(X(-50.65)+Math.cos(i*2.4)*.62,3.35+(i%3)*.28,Z(14.28)+Math.sin(i*2.4)*.52);o.castShadow=true;root.add(o);}
+    // Two flights: 18 risers × 0.17 m = 3.06 m. Tread 0.29 m, 1.55 m clear width.
+    // The height map is the existing exterior stairs surface, not solid obstacles per tread.
+    const stairX=-54.22,stairW=1.55,step=.29,rise=.17,z0=11.15,mid=z0+9*step,second=mid+1.12,end=second+9*step,top=18*rise;
+    function flight(label,from,low){for(let i=0;i<9;i++){const h=low+(i+1)*rise;part(label+' · peldaño '+(i+1),stairW,h,step,stairX,h/2,from+(i+.5)*step,yellow);part('Nariz de peldaño',stairW,.026,.045,stairX,h+.009,from+i*step+.025,brown);}
+      surfaces.push({stairs:true,x:X(stairX),z:Z(from+9*step/2),rot:Math.PI,w:X(stairW),run:Z(9*step),low,high:low+9*rise});}
+    function deck(name,a,b,y){part(name,stairW,y,b-a,stairX,y/2,(a+b)/2,concreteLight);surfaces.push({x0:X(stairX-stairW/2),x1:X(stairX+stairW/2),z0:Z(a),z1:Z(b),y});}
+    flight('Tramo inferior',z0,0);deck('Descanso intermedio',mid,second,9*rise);flight('Tramo superior',second,9*rise);deck('Descanso superior',end,19.35,top);
+    // Profile of blue sidewall follows steps and landings, with continuous reddish coping.
+    const edge=stairX+stairW/2+.11,wallHeight=.82;
+    const parapetPoints=[[z0,0],[mid,9*rise],[second,9*rise],[end,top],[19.35,top]];
+    for(let i=0;i<parapetPoints.length-1;i++){const [a,ya]=parapetPoints[i],[b,yb]=parapetPoints[i+1];const g=new THREE.Mesh(slopeBlock(X(.20),Z(b-a),yb+wallHeight,ya+wallHeight,0,0),blue);g.name='Parapeto azul escalonado';const [lx,lz]=at(edge,(a+b)/2);g.position.set(lx,0,lz);g.castShadow=g.receiveShadow=true;patio.add(g);line([edge,ya+wallHeight,a],[edge,yb+wallHeight,b],.063,brown);
+      collisions.push({x0:X(edge-.10),x1:X(edge+.10),z0:Z(a),z1:Z(b)});}
+    // Wall-side handrail and a closed upper landing guard (no invented connection to another floor).
+    const railX=-55.14;
+    for(let i=0;i<parapetPoints.length-1;i++){const [a,ya]=parapetPoints[i],[b,yb]=parapetPoints[i+1];line([railX,ya+1.0,a],[railX,yb+1.0,b],.035);line([railX,ya+.78,a],[railX,ya+1,a],.027);}
+    part('Protección final del descanso superior',stairW,.96,.12,stairX,top+.48,19.38,blue,true);
+    part('Remate de la protección superior',stairW,.075,.17,stairX,top+1,19.38,brown);
+    // Upper door represented as closed; photo gives no information about the room beyond.
+    part('Puerta superior cerrada',1.03,2.15,.12,-54.2,4.15,20.85,dark);
+    part('Marco superior azul',1.15,.10,.14,-54.2,5.25,20.82,blue);
+    // Notices and benches at human scale, clear of the stair entry and tree.
+    part('Banco murete izquierdo',.57,.46,5.15,-47.87,.23,17.0,concrete,true);
+    part('Coronación rojiza del banco',.63,.085,5.18,-47.87,.505,17.0,brown);
+    part('Banco de fondo',2.75,.46,.60,-49.16,.23,20.44,concrete,true);
+    part('Asiento de fondo',2.79,.085,.64,-49.16,.505,20.44,brown);
+    part('Marco de comunicados',1.64,1.02,.08,-49.4,1.52,20.75,white);
+    sign('Cartelera COMUNICADOS','COMUNICADOS\nHORARIOS · AVISOS',1.48,.88,-49.4,1.52,20.69,'#31577d');
+    for(let i=0;i<6;i++)part('Hoja de comunicado',.17,.18,.012,-49.98+i*.21,1.31,20.676,white);
+    part('Tablero azul bajo escalera',.075,1.18,1.63,-53.22,1.50,15.12,blue);
+    for(let i=0;i<8;i++)part('Aviso en tablero azul',.02,.31,.24,-53.17,1.28+Math.floor(i/4)*.44,14.53+(i%4)*.37,white);
+    // Five labelled waste bins, safely beside stair parapet, not on walking route.
+    const bins=['#2459af','#deded7','#9fa4a5','#785343','#353a3d'];
+    for(let i=0;i<5;i++){const z=12.9+i*.46,m=mat(bins[i],.72);part('Contenedor reciclaje '+(i+1),.43,.73,.40,-52.77,.365,z,m,true);part('Tapa contenedor',.46,.12,.43,-52.77,.79,z,m);part('Etiqueta reciclaje',.016,.21,.23,-52.54,.45,z,white);}
+    sign('Señal de salida del patio','SALIDA',.65,.34,-54.85,3.7,20.69,'#2c8054');
+    for(const z of [12.1,18.1]){part('Canaleta de pavimento',4.1,.008,.038,-50.6,.012,z,dark);}
   }
   // END CAFETERIA PHOTO UPDATE
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}

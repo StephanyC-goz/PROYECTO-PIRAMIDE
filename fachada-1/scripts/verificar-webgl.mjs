@@ -26,6 +26,7 @@ try{
  await page.screenshot({path:'webgl-alto.png',timeout:60000});
  await page.evaluate(()=>{const p=window.exteriorPreview;const c=p.building.campus.root.getObjectByName('Cafetería y caseta técnica');if(c){const q=c.position;p.view([q.x+15,3.3,q.z-1,q.x+2.6,1.8,q.z-2]);}});await page.waitForTimeout(1500);await page.screenshot({path:'webgl-cafeteria-r13.png',timeout:60000});
  await page.locator('#administracion').click();await page.waitForFunction(()=>window.exteriorPreview.building.campus.root.getObjectByName('Escuela de Administración Industrial')?.userData.visualRevision==='ADMIN-R14');await page.waitForTimeout(1500);await page.screenshot({path:'webgl-administracion-r14.png',timeout:60000});
+ await page.locator('#patio').click();await page.waitForFunction(()=>window.exteriorPreview.building.campus.root.getObjectByName('Patio interior junto a cafetería')?.userData.visualRevision==='PATIO-R15');await page.waitForTimeout(1500);await page.screenshot({path:'webgl-patio-r15.png',timeout:60000});
  await page.selectOption('#campus-climate','rain');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===true,{},{timeout:60000});
  await page.selectOption('#campus-climate','auto');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===false&&window.exteriorPreview.scene.getObjectByName('Cielo atmosférico · solo visual')?.visible===true,{},{timeout:60000});
  await page.selectOption('#campus-climate','day');

@@ -26,7 +26,16 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  assert(!site.canWalk(s(-46,9.52),s(-47,9.52),.18),'Murete sólido');
  assert(site.canWalk(s(-46,7.3),s(-48.8,7.3),.18),'Corredor desde plaza libre');
  assert(site.canWalk(s(-45.5,10.4),s(-45.5,7.3),.18),'Plaza frente a escuela y acceso libre');
+ const patio=site.root.getObjectByName('Patio interior junto a cafetería');assert(patio);assert.equal(patio.userData.visualRevision,'PATIO-R15');
+ for(const n of ['Muro alto derecho de concreto','Losa superior y voladizo posterior','Cartelera COMUNICADOS','Tramo inferior · peldaño 1','Tramo superior · peldaño 9','Descanso intermedio','Descanso superior','Contenedor reciclaje 5'])assert(patio.getObjectByName(n),n);
+ assert(site.canWalk(s(-50.1,9.5),s(-50.1,11.4),.18),'Acceso libre al patio');
+ assert(site.canWalk(s(-49.6,11.4),s(-49.6,13),.18),'Circulación junto al árbol');
+ assert(!site.canWalk(s(-50.1,14.28),s(-50.65,14.28),.18),'Tronco sólido');
+ for(let z=10.85;z<18.95;z+=.08)assert(site.canWalk(s(-54.22,z),s(-54.22,z+.08),.18),'Escalera transitable en z='+z);
+ assert(Math.abs(site.heightAt(-54.22*sx,18.8*sz)-3.06)<.001,'Cota superior 3.06 m');
+ assert(!site.canWalk(s(-54.22,15),s(-53.34,15),.18),'Parapeto sólido');
+ patio.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite));});
  school.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite));});
  cafe.traverse(o=>{if(o.isMesh){assert(o.geometry.attributes.position.array.every(Number.isFinite));assert(o.position.toArray().every(Number.isFinite));}});
 }
-console.log('R14: cafetería, Administración Industrial, muro, corredor, entrada y zonas de seguridad verificados en tres escalas.');
+console.log('R15: patio, escalera transitable, corredor, cafetería y Administración verificados en tres escalas.');
