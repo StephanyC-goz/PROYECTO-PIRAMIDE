@@ -1079,7 +1079,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       P('Zócalo oscuro del pasadizo',.07,.16,7.55,passL+.14,fy+.08,36.15,black);
       for(const zz of [33.4,35.4,37.0])P('Luminaria interior Servicio Médico',.72,.045,.18,px,1.85,zz,pale);
       for(const zz of [32.03,37.87]){for(const y of [.26,.57,1.02])L([-29.65,roof+y,zz],[a,roof+y,zz]);for(const x of [-28.9,-27.5,a])L([x,roof,zz],[x,roof+1.03,zz]);}
-      surface('Pasadizo cubierto Servicio Médico R23',px,36.15,passW-.24,8.7,fy,'tile');
+      surface('Pasadizo cubierto Servicio Médico R23',px,36.1,passW-.24,8.82,fy,'tile');
       // Three actual treads, rising toward +Z. Height sampler reads the same stair geometry.
       const stair=group('Escalera Servicio Médico R23',X(px),0,Z(31.05));stair.userData.photoReference='CAFETERIA-R13';stair.rotation.y=Math.PI;
       const run=Z(1.30),w=X(2.75),rise=(fy-low)/3;
@@ -1094,7 +1094,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       const rampX=-9.25;surface('Acceso alternativo médico',rampX,29.0,1.75,2.8,low,'concrete');
       ramp('Rampa de acceso · Edificio académico blanco R21',rampX,30.70,X(1.55),Z(2.20),low,fy,Math.PI,-1.28);
       surface('Descanso entrada alternativa médica',rampX,32.0,1.68,.44,fy,'tile');
-      surface('Interior provisional Servicio Médico',mid,37.25,b-a-.35,10.05,fy,'tile');
+      surface('Interior provisional Servicio Médico',mid,37.20,b-a-.35,10.15,fy,'tile');
+      surface('Umbral lateral Servicio Médico',a,35.20,.90,1.46,fy,'tile');
       // Furnished waiting room and small consultation bay, accessible through the side door.
       P('Tabique consultorio provisional',.16,2.65,3.0,-19.9,fy+1.325,37.9,pale,true);
       P('Tabique posterior recepción médica',b-a-.35,2.65,.20,mid,fy+1.325,42.0,pale,true);
