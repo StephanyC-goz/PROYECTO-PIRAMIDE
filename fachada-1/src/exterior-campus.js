@@ -765,6 +765,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     // Additional small safety zone observed beyond the two original discs; paint lies directly on plaza.
     const disk=group('Zona de seguridad ETI R19',X(-43.0),.023,Z(-17.0));disk.userData.photoReference='CAFETERIA-R13';const fill=new THREE.Mesh(new THREE.CircleGeometry(Math.min(X(1.13),Z(1.13)),48),mat('#679b89',.94));fill.rotation.x=-Math.PI/2;disk.add(fill);
     const radius=Math.min(X(1.13),Z(1.13)),ring=new THREE.Mesh(new THREE.RingGeometry(radius-.08,radius+.025,48),yellow);ring.rotation.x=-Math.PI/2;ring.position.y=.003;disk.add(ring);
+    const dc=document.createElement('canvas');dc.width=512;dc.height=256;const dt=dc.getContext('2d');dt.clearRect(0,0,512,256);dt.font='bold 80px Arial';dt.textAlign='center';dt.textBaseline='middle';dt.fillStyle='#f4f2e8';dt.fillText('ZONA',256,79,480);dt.fillText('SEGURA',256,176,480);const dp=new THREE.CanvasTexture(dc);dp.colorSpace=THREE.SRGBColorSpace;const dm=new THREE.Mesh(new THREE.PlaneGeometry(radius*1.65,radius*.85),new THREE.MeshBasicMaterial({map:dp,transparent:true,alphaTest:.1,depthWrite:false}));dm.rotation.x=-Math.PI/2;dm.rotation.z=Math.PI;dm.position.y=.007;disk.add(dm);
     // Truck on right loading strip, off the existing -39 centre route and original safety circles.
     function cargoTruck(name,x,z,color,len,y=0){const g=group(name,X(x),y,Z(z));g.userData.photoReference='CAFETERIA-R13';const paint=mat(color,.65,.18),tireGeo=new THREE.CylinderGeometry(.36,.36,.19,16);
       box(g,1.90,.28,len,0,.62,0,dark,true);box(g,1.83,1.50,1.55,0,1.49,-len/2+.79,paint);box(g,1.56,.62,.035,0,1.79,-len/2-.002,M.glass);for(const s of [-1,1]){box(g,.035,.57,1.05,s*.926,1.80,-len/2+.78,M.glass);for(const zz of [-len/2+.82,len/2-.92]){const wheel=new THREE.Mesh(tireGeo,rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(s*.94,.36,zz);g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.205,12),steel);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);}box(g,.31,.18,.05,s*.66,.69,len/2+.02,red);}
@@ -783,6 +784,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const grate=[];for(let i=0;i<18;i++)grate.push([-32.65,.017,-14.40+i*.08,.38,.02,.035]);bars('Rejilla de drenaje ETI',grate,dark);
     const treeRight=root.children.find(g=>g.name==='Árbol de tronco blanqueado'&&Math.abs(g.position.x-X(-30))<.2&&Math.abs(g.position.z-Z(-13))<.2);
     if(treeRight){const crown=new THREE.Group();crown.name='Copa irregular ETI';crown.userData.photoReference='CAFETERIA-R13';treeRight.add(crown);const leaves=new THREE.InstancedMesh(leafGeo,green,85);for(let j=0;j<85;j++){const a=j*2.399963,rr=1.6*Math.sqrt((j+.5)/85);dummy.position.set(Math.cos(a)*rr,4.0+Math.sin(j*2.1)*.72,Math.sin(a)*rr);dummy.scale.set(.31+(j%4)*.055,.29,.36);dummy.rotation.set(j*.18,a,0);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix);}leaves.instanceMatrix.needsUpdate=true;leaves.computeBoundingSphere();leaves.castShadow=true;crown.add(leaves);treeRight.userData.etiCrown=crown;}
+    const rightPalm=tree(-30.0,-14.8,.02,true,false,7.2);rightPalm.name='Palmera alta junto a ETI R19';rightPalm.userData.photoReference='CAFETERIA-R13';
     const farola=group('Farola doble patio ETI',X(-36.0),0,Z(-22.0));farola.userData.photoReference='CAFETERIA-R13';beam(farola,[0,0,0],[0,5.7,0],.055,steel);for(const s of [-1,1]){beam(farola,[0,5.3,0],[s*.95,5.85,0],.038,steel);box(farola,.30,.085,.16,s*.95,5.85,0,white);}
     // Cables are at height, outside collision; no fictitious closures.
     for(let i=0;i<3;i++)beam(etiZone,[X(-50),5.8+i*.45,Z(-24.5)],[X(-28),5.6+i*.45,Z(-24.5)],.009,dark);
@@ -803,7 +805,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(let y=.9;y<5.3;y+=.14)box(workshop,5.94,.019,.04,X(x),y,Z(5.44),M.black);
     board(workshop,'TALLER',2.6,.45,X(x),5.6,Z(5.45));
   }
-  for(const x of [-37,-5,31]){vehicle(x,-26.2,'#e5e7df',Math.PI/2,true);cone(x-3,-23.4);cone(x+3,-23.4);}
+  for(const x of [-32,-5,31]){vehicle(x,-26.2,'#e5e7df',Math.PI/2,true);cone(x-3,-23.4);cone(x+3,-23.4);}
   fence('Vallado móvil naranja',-40,-25,4,Math.PI/2);for(const x of [-41,-40,-39,-38])cone(x,-25);
   // Jardines que recorren ambos lados largos del edificio.
   // Sin jardineras junto a las caras largas: la base inclinada del edificio ocupa esa franja.
