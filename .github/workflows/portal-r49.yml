@@ -1,0 +1,85 @@
+name: Fase 12 R49 - portal, permisos y portadas reales
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/inicio.php'
+      - 'fachada-1/src/portal-r49.js'
+      - 'fachada-1/assets/portal-r49.css'
+      - 'fachada-1/scripts/verificar-portal-r49*'
+      - '.github/workflows/portal-r49.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: portal-r49
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: senati_ci_only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      AULA_DB_HOST: 127.0.0.1
+      AULA_DB_USER: root
+      AULA_DB_PASS: senati_ci_only
+      SENATI_DB_HOST: 127.0.0.1
+      SENATI_DB_USER: root
+      SENATI_DB_PASS: senati_ci_only
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+      - run: mysql -h 127.0.0.1 -uroot -p"$AULA_DB_PASS" < database/usuarios.sql
+      - run: php scripts/seed-portal-r49.php && php -l inicio.php && php -l multiplayer-valery.php && node scripts/verificar-portal-r49.mjs
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1 && npx playwright install chromium
+      - run: node scripts/verificar-portal-r49-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia-portal-r49
+          path: |
+            fachada-1/assets/portal-covers/*.jpg
+            fachada-1/r49-*.png
+            fachada-1/r49-resultados.json
+          if-no-files-found: ignore
+      - name: Publicar únicamente las portadas reales en prueba
+        if: success() && github.ref == 'refs/heads/prueba'
+        working-directory: .
+        run: |
+          mkdir -p /tmp/r49-covers
+          cp fachada-1/assets/portal-covers/*.jpg /tmp/r49-covers/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin prueba
+            git reset --hard origin/prueba
+            mkdir -p fachada-1/assets/portal-covers
+            cp /tmp/r49-covers/*.jpg fachada-1/assets/portal-covers/
+            git add -f fachada-1/assets/portal-covers/*.jpg
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "R49: publicar capturas reales del campus y Arcade"
+            if git push origin HEAD:refs/heads/prueba; then exit 0; fi
+          done
+          exit 1
