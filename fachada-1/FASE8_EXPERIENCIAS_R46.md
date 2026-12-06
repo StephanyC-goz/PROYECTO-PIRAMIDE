@@ -12,3 +12,5 @@ Se amplía el Arcade R10 existente. Entrada desde F2 o Tablet ETI → Experienci
 
 ## Ensayos reproducibles
 Workflow arcade-r46.yml: PHP valida reglas; prueba de dos clientes HTTP recorriendo dos vueltas por muestras, tercero inválido, OBBY por muestras, chat social; Chromium comprueba entrada y salida de cuatro escenarios, interacción de recogida/intercambio y guía, y las seis soluciones de Tech Quest mediante la UI. Los artefactos contienen evidencia sólo si se generan. El script no controla todo el ciclo visual de OBBY, simulador, ciudad ni carrera: las reglas y ciclos completos de esos modos requieren ensayo manual de jugabilidad.
+
+Corrección de cierre: la ronda conserva resultados al menos 20 segundos después del último participante que termine o sea invalidado. Se comprueba estabilidad del recibo en una consulta posterior. La primera prueba HTTP encontró un reinicio prematuro de ronda; la prueba WebGL anterior pasó los cinco accesos/salidas y Tech Quest completo.
