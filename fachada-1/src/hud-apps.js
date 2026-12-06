@@ -1,13 +1,13 @@
 // Aplicaciones de HUD. Solo datos de la simulación; sin credenciales oficiales.
 export const CATALOG=Object.freeze([
- {name:'Sándwich',icon:'snack',description:'Alimento virtual de cafetería',category:'Alimentos'},
- {name:'Café',icon:'drink',description:'Bebida virtual de cafetería',category:'Bebidas'},
  {name:'Agua',icon:'drink',description:'Hidratación virtual',category:'Bebidas'},
  {name:'Jugo',icon:'drink',description:'Bebida de fruta virtual',category:'Bebidas'},
  {name:'Bebida fría',icon:'drink',description:'Refresco virtual',category:'Bebidas'},
  {name:'Galletas',icon:'snack',description:'Snack virtual',category:'Alimentos'},
  {name:'Barra de cereal',icon:'snack',description:'Snack virtual',category:'Alimentos'},
- {name:'Snack salado',icon:'snack',description:'Snack virtual',category:'Alimentos'}
+ {name:'Snack salado',icon:'snack',description:'Snack virtual',category:'Alimentos'},
+ {name:'Sándwich',icon:'snack',description:'Alimento virtual de cafetería',category:'Alimentos'},
+ {name:'Café',icon:'drink',description:'Bebida virtual de cafetería',category:'Bebidas'}
 ]);
 export function inventorySlots(items){return CATALOG.map(item=>({...item,count:items.filter(x=>x===item.name).length}));}
 export function practiceResult(questions,answers){const total=questions.length,score=questions.reduce((n,q,i)=>n+Number(q.correct===answers[i]),0);return {score,total,percent:total?Math.round(score/total*100):0};}
