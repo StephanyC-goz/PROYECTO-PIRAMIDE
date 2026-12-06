@@ -6,7 +6,7 @@ export class ContactPost {
   this.target.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);
   this.scene=new THREE.Scene();this.camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   this.material=new THREE.ShaderMaterial({
-   uniforms:{colorMap:{value:this.target.texture},depthMap:{value:this.target.depthTexture},resolution:{value:new THREE.Vector2(1,1)},cameraNear:{value:.1},cameraFar:{value:500},strength:{value:.38}},
+   uniforms:{colorMap:{value:this.target.texture},depthMap:{value:this.target.depthTexture},resolution:{value:new THREE.Vector2(1,1)},cameraNear:{value:.1},cameraFar:{value:500},strength:{value:.24}},
    vertexShader:'varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:`uniform sampler2D colorMap,depthMap;uniform vec2 resolution;uniform float cameraNear,cameraFar,strength;varying vec2 uv0;
    float distAt(vec2 p){float d=texture2D(depthMap,clamp(p,vec2(.001),vec2(.999))).r;return cameraNear*cameraFar/(cameraFar-d*(cameraFar-cameraNear));}

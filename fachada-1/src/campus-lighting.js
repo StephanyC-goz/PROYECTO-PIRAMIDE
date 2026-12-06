@@ -25,8 +25,8 @@ export function setCampusSky(scene,state,mode,preview=false){
  if(!state.sky){
   const sky=createGameSky();scene.add(sky);state.sky=sky;
  }
- state.sky.visible=mode==='day'&&!preview;
- if(!preview){if(!scene.fog?.isFogExp2)scene.fog=new THREE.FogExp2(0xcfe0f5,.0028);scene.fog.density=mode==='rain'?.006:mode==='night'?.0035:.0017;scene.fog.color.set(mode==='day'?0xd3edff:scene.background);}
+ state.sky.visible=!preview;
+ if(!preview){if(!scene.fog)scene.fog=new THREE.FogExp2(0xcfe0f5,.0028);if(scene.fog.isFogExp2)scene.fog.density=mode==='rain'?.005:mode==='night'?.0032:.0016;scene.fog.color.copy(scene.background?.isColor?scene.background:new THREE.Color(0xd3edff));}
 }
 export function configureSun(sun,preview,radius){
  if(!sun)return;
@@ -35,5 +35,5 @@ export function configureSun(sun,preview,radius){
  sun.target.updateMatrixWorld();
  const c=sun.shadow.camera;
  Object.assign(c,shadowBounds(preview,radius));c.updateProjectionMatrix();
- sun.shadow.bias=-.0003;sun.shadow.normalBias=.035;sun.shadow.radius=3;sun.shadow.needsUpdate=true;
+ sun.shadow.bias=-.0003;sun.shadow.normalBias=.028;sun.shadow.radius=2.5;sun.shadow.needsUpdate=true;
 }

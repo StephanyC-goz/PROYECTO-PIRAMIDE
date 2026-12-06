@@ -11,7 +11,7 @@ function shared(kind,repeatX=3,repeatY=3){
 export function architecturalSurface(mat,kind,rx=3,ry=3){
  const t=shared(kind,rx,ry);
  mat.normalMap=t.normal;mat.roughnessMap=t.rough;mat.aoMap=t.ao;mat.aoMapIntensity=.75;
- mat.normalScale.setScalar(kind==='asphalt'?.45:kind==='concrete'?.30:kind==='bark'?.42:.23);
+ mat.normalScale.setScalar(kind==='asphalt'?.45:kind==='concrete'?.23:kind==='bark'?.30:.18);
  mat.roughness=1;mat.metalness=0;mat.userData.senatiSurface=kind;mat.userData.senatiAuthored=true;return mat;
 }
 export function corporatePanel(color='#0047BA'){return new THREE.MeshPhysicalMaterial({color,metalness:.35,roughness:.32,clearcoat:.4,clearcoatRoughness:.22});}
@@ -24,7 +24,7 @@ function officeMap(){
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;cached.set('office',t);return t;
 }
 export function facadeGlass({color='#1e2d38',opacity=1,office=true}={}){
- return new THREE.MeshPhysicalMaterial({color,roughness:.08,metalness:.1,ior:1.52,reflectivity:.9,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.5,
+ return new THREE.MeshPhysicalMaterial({color,roughness:.20,metalness:.05,ior:1.46,reflectivity:.55,clearcoat:.48,clearcoatRoughness:.16,envMapIntensity:1.05,
  transparent:opacity<1,opacity,depthWrite:opacity===1,side:opacity<1?THREE.DoubleSide:THREE.FrontSide,emissive:office?0xc6d4e3:0,emissiveMap:office?officeMap():null,emissiveIntensity:office?.12:0});
 }
 export function vehiclePaint(color){const key='paint:'+color;if(!cached.has(key))cached.set(key,new THREE.MeshPhysicalMaterial({color,metalness:.25,roughness:.26,clearcoat:1,clearcoatRoughness:.12}));return cached.get(key);}
