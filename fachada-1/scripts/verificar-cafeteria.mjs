@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {restoreProgress,serializeProgress} from '../src/game-ui.js';
+import {inventorySlots} from '../src/hud-apps.js';
 import {campusInteractions,createCampusSession,purchaseVirtual,VIRTUAL_PRODUCTS,openCampusAction} from '../src/interaction-core.js';
 import {buildCampusExterior} from '../src/exterior-campus.js';
 const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
@@ -41,7 +43,7 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  for(const n of ['Hidrante rojo cafetería','Cerramiento posterior industrial','Nervaduras de cerramiento metálico','NPC atención de cafetería','NPC estudiante del patio'])assert(zone.getObjectByName(n),n);
  assert.equal(zone.children.filter(o=>o.name==='Palmera de hojas tridimensionales').length,2);
  const actions=campusInteractions(site.root);assert.equal(actions.filter(a=>a.title==='Sentarse · silla de cafetería').length,8);assert(actions.some(a=>a.machine==='cafe'));assert(actions.some(a=>a.machine==='drink'));assert(actions.some(a=>a.machine==='snack'));assert.equal(actions.filter(a=>a.kind==='recycle').length,5);
- const session=createCampusSession();assert(purchaseVirtual(session,VIRTUAL_PRODUCTS.cafe[0]));assert.equal(session.credits,8);assert.equal(session.items[0],'Sándwich');assert(!purchaseVirtual(session,{name:'Café',price:99}));site.root.userData.tickCafeR16(1000);
+ const session=createCampusSession();assert(purchaseVirtual(session,VIRTUAL_PRODUCTS.cafe[0]));assert.equal(session.credits,8);assert.equal(session.items[0],'Sándwich');const restored=restoreProgress(serializeProgress(session));assert.equal(restored.items[0],'Sándwich');assert.equal(restored.vendingLedger[0].name,'Sándwich');assert.equal(inventorySlots(restored.items).find(i=>i.name==='Sándwich').count,1);assert(!purchaseVirtual(session,{name:'Café',price:99}));site.root.userData.tickCafeR16(1000);
  assert(site.canWalk(point(3.2,2.16),point(1.8,2.16),.18));
  cafe.traverse(o=>{if(o.isMesh){assert(o.geometry.attributes.position.array.every(Number.isFinite));assert(o.position.toArray().every(Number.isFinite));}});
 }

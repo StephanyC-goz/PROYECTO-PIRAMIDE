@@ -1,5 +1,7 @@
 // Aplicaciones de HUD. Solo datos de la simulación; sin credenciales oficiales.
 export const CATALOG=Object.freeze([
+ {name:'Sándwich',icon:'snack',description:'Alimento virtual de cafetería',category:'Alimentos'},
+ {name:'Café',icon:'drink',description:'Bebida virtual de cafetería',category:'Bebidas'},
  {name:'Agua',icon:'drink',description:'Hidratación virtual',category:'Bebidas'},
  {name:'Jugo',icon:'drink',description:'Bebida de fruta virtual',category:'Bebidas'},
  {name:'Bebida fría',icon:'drink',description:'Refresco virtual',category:'Bebidas'},
