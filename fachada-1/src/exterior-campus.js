@@ -297,7 +297,120 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(const k of [.34,.82])bench((westX-X(.75))/sx,(blueStart+(recessEnd-blueStart)*k)/sz,Math.PI/2,rise);
   }
   // Caseta técnica y cafetería observadas frente a la plaza.
-  const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));box(cafe,5,3.5,10,0,1.75,0,M.white,true);box(cafe,5.3,.24,10.4,0,3.6,0,M.blue);box(cafe,.04,2.2,5.8,2.51,1.6,0,M.glass);board(cafe,'SENATI · CAFETERÍA',7,1.05,2.55,3,0,'#174b96',Math.PI/2);
+  // BEGIN CAFETERIA PHOTO UPDATE
+  // Frente +X; izquierda en la fotografía +Z, terraza derecha -Z.
+  // Cotas aproximadas derivadas de la foto, no de un levantamiento métrico.
+  {
+    const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));
+    cafe.userData.photoReference='CAFETERIA-R13';
+    const blue=mat('#164189',.79),blueDark=mat('#123064',.77),plaster=mat('#aaa49a',.92),soffit=mat('#b7b7ac',.87);
+    const frame=mat('#242b30',.43,.52),chrome=mat('#bfc4c5',.30,.72),amber=mat('#ce8d36',.57),cap=mat('#843f36',.8),pebble=mat('#a39c90',.96);
+    const timber=mat('#9d7748',.75);timber.name='Madera cafetería';timber.userData.senatiSurface='wood';
+    const glass=new THREE.MeshPhysicalMaterial({color:'#a9c1bf',metalness:0,roughness:.21,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:.8,clearcoat:.25});
+    glass.userData.senatiAuthored=true;
+    const shade=mat('#eeebe0',.9),interior=mat('#535753',.88),lamp=new THREE.MeshStandardMaterial({color:'#f0e5c7',emissive:'#fff0c8',emissiveIntensity:.65,roughness:.7});
+    // Local dimensions mapped to the existing campus scale. The building never moves.
+    function part(name,w,h,d,x,y,z,m,solid=false){
+      const o=box(cafe,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=name;
+      // Preserve the cafeteria grouping and transparent sorting in the existing batch pass.
+      // Unique geometry parameters for these local parts keep them outside global box batching.
+      // Texture-less opaque details may still be instanced by the shared renderer.
+      return o;
+    }
+    function pane(name,x,z0,z1,y0,y1){
+      const w=z1-z0,h=y1-y0,zc=(z0+z1)/2,yc=(y0+y1)/2;
+      part(name,.028,h,w,x,yc,zc,glass,true);
+      for(const z of [z0,z1])part('Montante de mampara',.075,h+.06,.065,x+.018,yc,z,frame);
+      for(const y of [y0,y1])part('Marco horizontal',.075,.065,w,x+.018,y,zc,frame);
+      part('Travesaño negro superior',.06,.048,w,x+.026,y1-.56,zc,frame);
+      for(const y of [1.10,1.29])part('Franja ámbar del vidrio',.014,.064,w-.10,x+.029,y,zc,amber);
+    }
+    // Extend the existing Y=0 plaza just underneath the cafe and lateral seating.
+    // It does not overlap either security circle or change the main circulation.
+    surface('Cafetería · piso y paso lateral',-52,3,7.6,12.2,0,'road');
+    surface('Cafetería · terraza de concreto',-50.5,-5.65,10.1,6.5,0,'tile');
+    part('Muro posterior de cafetería',.18,3.15,8.10,-2.40,1.575,-.95,interior,true);
+    part('Muro lateral derecho azul',4.75,3.15,.18,0,1.575,-5.03,blue,true);
+    part('Muro lateral del salón hacia pasillo',4.75,3.15,.18,0,1.575,3.12,blueDark,true);
+    part('Muro alto del corredor izquierdo',5.0,5.15,.30,-.05,2.575,5.65,plaster,true);
+    part('Zócalo azul del corredor',5.05,1.05,.34,-.05,.525,5.46,blue);
+    for(const x of [-1.65,-.1,1.45]){
+      part('Ventana lateral del corredor',1.25,1.34,.06,x,1.83,5.44,glass);
+      for(const xx of [x-.625,x+.625])part('Marco lateral del corredor',.065,1.44,.085,xx,1.83,5.39,frame);
+      for(const y of [1.16,2.50])part('Marco horizontal lateral',1.28,.065,.085,x,y,5.39,frame);
+    }
+    // Main glazed elevation, with an actual opening into the cafe and an open corridor.
+    for(const [i,z] of [-4.88,-3.15,-1.42,.31,1.47].entries())pane('Mampara cafetería '+(i+1),2.42,z,z+(i===4?.18:1.68),.09,2.77);
+    part('Jamba azul central',.26,2.91,.42,2.44,1.455,-1.58,blue,true);
+    part('Jamba azul derecha',.27,2.91,.32,2.44,1.455,-5.02,blue,true);
+    part('Jamba azul izquierda del acceso',.28,2.91,.24,2.44,1.455,3.11,blue,true);
+    // Two sliding leaves represented parked at the opening edges, no blocking plane across entrance.
+    pane('Hoja de acceso recogida',2.23,2.67,3.0,.10,2.76);
+    part('Dintel de acceso',.16,.12,1.38,2.46,2.80,2.25,frame);
+    part('Umbral sin desnivel',.48,.024,1.18,2.43,.012,2.17,chrome);
+    // Blue fascia continuous across restaurant and passage, with deep projecting soffit.
+    part('Marquesina azul frontal',.68,.78,10.55,2.69,3.10,.19,blue);
+    part('Techo y volado de cafetería',5.83,.20,10.66,.04,3.43,.19,blueDark);
+    part('Sofito claro del volado',.94,.12,10.46,2.50,2.71,.19,soffit);
+    part('Remate superior azul',.73,.075,10.59,2.69,3.53,.19,blueDark);
+    for(const z of [-4.15,-2.1,.15,2.12,4.35])part('Luminaria bajo marquesina',.32,.035,.48,2.53,2.63,z,lamp);
+    // The sign is drawn at its native wide ratio, with the campus' stylized hexagonal mark.
+    const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=192;
+    const ctx=canvas.getContext('2d');ctx.clearRect(0,0,2048,192);ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='900 112px Arial';ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='#102346';ctx.fillStyle='#e6e2d5';
+    ctx.strokeText('CAFETERÍA',625,100,1000);ctx.fillText('CAFETERÍA',625,96,1000);
+    const cx=1300,cy=96,r=69;ctx.beginPath();for(let i=0;i<6;i++){const t=i*Math.PI/3;const xx=cx+r*Math.cos(t),yy=cy+r*Math.sin(t);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#17396d';ctx.lineWidth=14;ctx.lineCap='square';ctx.beginPath();ctx.moveTo(cx+r*.45,cy-r*.34);ctx.lineTo(cx-r*.30,cy-r*.34);ctx.lineTo(cx-r*.42,cy-r*.05);ctx.lineTo(cx+r*.42,cy+r*.05);ctx.lineTo(cx+r*.30,cy+r*.34);ctx.lineTo(cx-r*.45,cy+r*.34);ctx.stroke();
+    ctx.font='900 105px Arial';ctx.fillStyle='#e6e2d5';ctx.strokeStyle='#102346';ctx.lineWidth=7;ctx.strokeText('SENATI',1660,100,620);ctx.fillText('SENATI',1660,96,620);
+    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(Z(10.20),.64),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:.08}));sign.name='Letrero CAFETERÍA · isotipo · SENATI';sign.position.set(X(3.043),3.10,Z(.19));sign.rotation.y=Math.PI/2;cafe.add(sign);
+    // Small sawtooth roof silhouettes behind the frontal fascia.
+    for(const z of [-3.15,-.05]){
+      const roof=part('Cubierta inclinada posterior',3.9,.11,3.08,-.40,3.79,z,soffit);roof.rotation.x=.16;
+      part('Remate azul de cubierta',3.92,.16,.12,-.40,4.02,z+1.50,blue);
+    }
+    // Interior visible through the glazing: counter, cabinets, tables and subdued fixtures.
+    part('Mostrador de atención',.72,1.00,3.8,-1.65,.50,-2.35,timber,true);
+    part('Encimera del mostrador',.86,.12,3.95,-1.65,1.06,-2.35,interior);
+    part('Mueble del fondo',.27,1.92,2.8,-2.20,1.09,-2.5,interior);
+    for(const z of [-3.65,-2.55,-1.45])part('Panel del menú interior',.055,.56,.95,-1.98,2.22,z,plaster);
+    const tableGeo=new THREE.CylinderGeometry(.51,.51,.10,16),postGeo=new THREE.CylinderGeometry(.045,.045,.75,10);
+    function cylinder(name,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.name=name;o.position.set(X(x),y,Z(z));o.castShadow=o.receiveShadow=true;cafe.add(o);return o;}
+    function table(x,z,patio=false){
+      cylinder('Mesa redonda de cafetería',tableGeo,patio?timber:plaster,x,.77,z);
+      cylinder('Pie de mesa',postGeo,frame,x,.38,z);
+      // Collision approximates the table footprint only; surrounding chairs are visual.
+      const cx=X(-52+x),cz=Z(3+z);collisions.push({x0:cx-.46,x1:cx+.46,z0:cz-.46,z1:cz+.46});
+      for(const side of [-1,1]){
+        part('Asiento de silla',.38,.09,.38,x+.74*side,.45,z,timber);
+        part('Respaldo de silla',.065,.37,.39,x+.93*side,.68,z,timber);
+        for(const dx of [-.14,.14])for(const dz of [-.14,.14])part('Pata de silla',.032,.43,.032,x+.74*side+dx,.22,z+dz,frame);
+      }
+    }
+    table(.25,-3.65);table(.25,-.38);
+    // Terrace on the right of the photograph, at the same plaza level.
+    const wallX=5.35,zFront=-8.0;
+    part('Murete frontal de terraza · piedra',.40,.53,5.9,wallX,.265,zFront,pebble,true);
+    part('Coronación rojiza del murete',.52,.10,6.01,wallX,.58,zFront,cap);
+    part('Retorno lateral del murete',4.75,.53,.39,3.16,.265,-10.90,pebble,true);
+    part('Coronación rojiza lateral',4.85,.10,.52,3.16,.58,-10.90,cap);
+    for(const z of [-5.20,-7.20,-9.20,-10.74])part('Poste de baranda',.045,.51,.045,wallX-.10,.87,z,chrome);
+    part('Pasamanos de terraza',.065,.055,5.58,wallX-.10,1.10,-7.97,chrome);
+    const umbrellaGeo=new THREE.ConeGeometry(1.28,.36,8);
+    for(const [x,z] of [[.18,-7.20],[2.68,-9.15]]){
+      table(x,z,true);
+      part('Mástil de sombrilla',.06,2.35,.06,x,1.19,z,frame);
+      const umbrella=cylinder('Sombrilla blanca octogonal',umbrellaGeo,shade,x,2.40,z);umbrella.scale.set(1.12,1,1.02);
+      cylinder('Remate superior de sombrilla',new THREE.SphereGeometry(.055,8,6),shade,x,2.62,z);
+    }
+    // Small planter and blue bins, kept against the facade away from the access.
+    part('Jardinera pequeña de la terraza',.65,.32,.93,3.62,.16,-5.25,cap,true);
+    for(let i=0;i<6;i++){const plant=new THREE.Mesh(leafGeo,M.leaf);plant.name='Vegetación de jardinera cafetería';plant.position.set(X(3.62+(i%2-.5)*.24),.45+(i%3)*.035,Z(-5.58+i*.13));plant.scale.set(.16,.22,.13);cafe.add(plant);}
+    for(const z of [-4.82,-4.29])part('Papelera azul frente a cafetería',.37,.66,.38,3.03,.33,z,blue,true);
+    // All solid surfaces were registered through the existing box/collision helper.
+    // The side corridor (z 3.35..5.25) and access (z 1.70..2.62) stay open.
+  }
+  // END CAFETERIA PHOTO UPDATE
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}
   const container=group('Contenedor gris de apoyo',X(-49),0,Z(-15));box(container,5.5,2.8,2.7,0,1.4,0,M.stone,true);for(let x=-2.65;x<2.7;x+=.25)box(container,.035,2.7,.04,x,1.4,1.37,M.concrete);
   board(root,'SENATI\nESCUELA DE TECNOLOGÍAS\nDE LA INFORMACIÓN',5,5.7,X(-46),3.4,Z(-18.8),'#168cbd');
@@ -378,7 +491,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   const batches=new Map();root.updateWorldMatrix(true,true);
   const inv=root.matrixWorld.clone().invert();
   root.traverse(o=>{
-    if(!o.isMesh||!o.geometry.parameters||o.material.map||Array.isArray(o.material))return;
+    if(!o.isMesh||!o.geometry.parameters||o.material.map||Array.isArray(o.material)||o.parent?.userData.photoReference==='CAFETERIA-R13')return;
     const key=JSON.stringify(o.geometry.parameters)+'/'+o.geometry.type+'/'+o.material.uuid;
     if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
   });
