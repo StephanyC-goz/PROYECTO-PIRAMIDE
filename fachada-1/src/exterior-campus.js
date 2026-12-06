@@ -697,12 +697,102 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   }
   // END CAFETERIA PHOTO UPDATE
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}
-  const container=group('Contenedor gris de apoyo',X(-49),0,Z(-15));box(container,5.5,2.8,2.7,0,1.4,0,M.stone,true);for(let x=-2.65;x<2.7;x+=.25)box(container,.035,2.7,.04,x,1.4,1.37,M.concrete);
-  board(root,'SENATI\nESCUELA DE TECNOLOGÍAS\nDE LA INFORMACIÓN',5,5.7,X(-46),3.4,Z(-18.8),'#168cbd');
-  stairs('Escalones hacia el pasaje de talleres',-39,-24,5.5,3.8,-1.15,0,Math.PI);
-  fence('Reja junto a los contenedores',-47,-20.5,10);
-  fence('Portón abierto de paso al taller',-42,-19.9,4,Math.PI/2,true);
-  fence('Portón abierto de paso al taller',-36,-20,4,Math.PI/2,true);
+  // BEGIN ETI PHOTO UPDATE
+  // R19 · Looking toward -Z: left = -X, right = +X. Dimensions estimated in base campus metres.
+  const etiZone=group('ETI y patio de circulación R19');etiZone.userData.photoReference='CAFETERIA-R13';etiZone.userData.visualRevision='ETI-R19';
+  {
+    const steel=mat('#737d80',.84,.34),dark=mat('#292f34',.82,.25),white=mat('#d9d9d3',.94),blue=mat('#16447b',.90),beige=mat('#898276',.96),red=mat('#a32d38',.83),rubber=mat('#292b2c',.96),cardboard=mat('#a98054',.96),green=mat('#3f6136',.95),yellow=mat('#d2aa4d',.92);
+    for(const m of [white,beige,blue])m.userData.senatiSurface='concrete';steel.userData.senatiSurface='metal';
+    const dummy=new THREE.Object3D();
+    function part(n,w,h,d,x,y,z,m,solid=false){const o=box(etiZone,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=n;return o;}
+    function action(n,x,z,body){const g=new THREE.Group();g.name=n;g.position.set(X(x),0,Z(z));g.userData.campusAction={kind:'info',title:n,body,range:1.45,priority:-2};etiZone.add(g);return g;}
+    function bars(name,list,m,parent=etiZone){const mesh=new THREE.InstancedMesh(boxGeo,m,list.length);mesh.name=name;for(let i=0;i<list.length;i++){const [x,y,z,w,h,d]=list[i];dummy.position.set(X(x),y,Z(z));dummy.scale.set(X(w),h,Z(d));dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+    // Rebuild the existing container in place and stack a second unit, as photographed.
+    const container=group('Contenedor gris de apoyo',X(-49),0,Z(-15));container.userData.photoReference='CAFETERIA-R13';
+    function unit(y,n){const g=new THREE.Group();g.name=n;g.userData.photoReference='CAFETERIA-R13';container.add(g);
+      box(g,X(5.5),2.65,Z(2.7),0,y+1.325,0,steel,y===0);
+      for(const z of [-1.37,1.37]){const ribs=[];for(let i=0;i<28;i++)ribs.push([-2.61+i*.193,y+1.33,z,.055,2.39,.085]);bars('Corrugado longitudinal de acero',ribs,steel,g);}
+      for(const x of [-2.77,2.77])for(const z of [-1.31,1.31])box(g,X(.12),2.69,Z(.13),X(x),y+1.325,Z(z),dark);
+      for(const z of [-1.37,1.37])for(const h of [.09,2.55])box(g,X(5.60),.15,Z(.12),0,y+h,Z(z),dark);
+      for(const z of [-.67,.67]){box(g,X(.06),2.35,Z(1.23),X(2.78),y+1.33,Z(z),steel);for(const h of [.28,2.35])box(g,X(.10),.16,Z(.21),X(2.83),y+h,Z(z),dark);for(const dz of [-.36,.36])box(g,X(.09),2.09,Z(.045),X(2.85),y+1.32,Z(z+dz),M.steel);box(g,X(.12),.07,Z(.28),X(2.91),y+1.14,Z(z),dark);}
+      for(const x of [-2.55,2.55])for(const z of [-1.15,1.15])box(g,X(.35),.15,Z(.35),X(x),y+.075,Z(z),dark);
+      return g;
+    }
+    unit(0,'Contenedor inferior R19');unit(2.65,'Contenedor superior R19');
+    // Existing R16 safety sign remains at the exposed end of the lower container.
+    // ETI building: front -18.9, back -28.2; two levels, no invented upper classroom layout.
+    const eti=group('Escuela de Tecnologías de la Información',X(-46.3),0,Z(-23.5));eti.userData.photoReference='CAFETERIA-R13';eti.userData.visualRevision='ETI-R19';
+    function ep(n,w,h,d,x,y,z,m,solid=false){const o=box(eti,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=n;return o;}
+    surface('Planta baja ETI y acceso',-46.3,-23.5,5.7,9.5,0,'road');
+    ep('Muro frontal ETI soporte del banner',5.65,6.18,.25,0,3.09,4.62,blue,true);
+    ep('Muro posterior ETI',5.65,6.18,.24,0,3.09,-4.62,white,true);
+    ep('Muro izquierdo ETI',.25,6.18,9.05,-2.72,3.09,0,white,true);
+    ep('Losa entre niveles ETI',5.67,.23,9.32,0,3.10,0,white);
+    ep('Fachada superior blanca ETI',.20,2.84,9.25,2.73,4.63,0,white);
+    // Ground floor recessed by 0.75 m, right side entrance is a real gap.
+    for(const [z,d] of [[-3.25,2.65],[1.95,5.05]])ep('Muro retranqueado planta inferior',.20,2.88,d,1.95,1.44,z,beige,true);
+    for(const z of [-4.42,0,4.39])ep('Pilar inferior ETI',.25,3.0,.25,2.65,1.5,z,white,true);
+    ep('Dintel acceso ETI',.30,.40,1.48,1.95,2.68,-1.25,blue);
+    const glazing=new THREE.MeshPhysicalMaterial({color:'#526c76',roughness:.27,transparent:true,opacity:.75,depthWrite:false});
+    for(let j=0;j<7;j++){const z=-3.75+j*1.25;ep('Marco ventana superior ETI '+(j+1),.065,1.55,1.12,2.86,4.73,z,dark);ep('Vidrio ventana superior ETI',.035,1.40,.96,2.905,4.73,z,glazing);ep('Montante ventana ETI',.06,1.42,.05,2.94,4.73,z,dark);}
+    ep('Jardinera longitudinal ETI',.57,.40,8.85,2.96,3.61,0,white);
+    ep('Tierra de jardinera ETI',.43,.045,8.70,2.99,3.83,0,cardboard);
+    const foliage=new THREE.InstancedMesh(leafGeo,green,60);foliage.name='Vegetación jardinera segundo nivel';for(let i=0;i<60;i++){dummy.position.set(X(2.98)+(i%2-.5)*.13,3.95+(i%3)*.05,Z(-4.22+i*.143));dummy.scale.set(.17,.22,.15);dummy.rotation.set(i*.27,i*.41,0);dummy.updateMatrix();foliage.setMatrixAt(i,dummy.matrix);}foliage.instanceMatrix.needsUpdate=true;foliage.computeBoundingSphere();eti.add(foliage);
+    const roof=ep('Cubierta metálica inclinada ETI',6.12,.17,9.78,0,6.29,0,blue);roof.rotation.z=-.065;
+    const roofEdge=ep('Alero sobresaliente ETI',6.16,.16,.35,0,6.29,4.84,dark);roofEdge.rotation.z=-.065;
+    // Isolated high-res institutional banner. Text limited to legible identity; small copy represented as unreadable graphic strokes.
+    const c=document.createElement('canvas');c.width=1024;c.height=1280;const ctx=c.getContext('2d');ctx.fillStyle='#071c3b';ctx.fillRect(0,0,1024,1280);
+    ctx.fillStyle='#092a56';ctx.fillRect(0,0,1024,800);for(let j=0;j<9;j++){const x=32+j*113;ctx.fillStyle=j%2?'#123d6c':'#0a2449';ctx.fillRect(x,45,86,650);for(let k=0;k<19;k++){ctx.fillStyle=(k+j)%4===0?'#45b8ed':'#1a5589';ctx.fillRect(x+8,70+k*30,65,4);ctx.fillStyle='#7ed0f4';ctx.fillRect(x+13,75+k*30,5,5);}}
+    ctx.fillStyle='#e5edf5';ctx.textAlign='left';ctx.font='bold 58px Arial';ctx.fillText('ETI',735,90,230);ctx.font='bold 44px Arial';ctx.fillText('SENATI',735,145,255);
+    ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,x=678+38*Math.cos(a),y=91+38*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.strokeStyle='#12355c';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(695,76);ctx.lineTo(667,76);ctx.lineTo(660,90);ctx.lineTo(695,96);ctx.lineTo(688,108);ctx.lineTo(662,108);ctx.stroke();
+    ctx.fillStyle='#06152b';ctx.fillRect(0,520,1024,285);ctx.fillStyle='#f2f4f4';ctx.font='bold 62px Arial';for(const [j,t] of ['ESCUELA DE','TECNOLOGÍAS DE','LA INFORMACIÓN'].entries())ctx.fillText(t,50,598+j*72,930);
+    ctx.fillStyle='#07529a';ctx.fillRect(0,805,1024,305);ctx.fillStyle='#93b9d8';for(let j=0;j<10;j++)for(let col=0;col<2;col++)ctx.fillRect(54+col*492,844+j*22,250+((j*71)%150),3);
+    ctx.fillStyle='#e7e9e6';ctx.fillRect(0,1110,1024,170);ctx.fillStyle='#8d9ca9';for(let j=0;j<5;j++)ctx.fillRect(70+j*192,1180,85,8);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const poster=new THREE.Mesh(new THREE.PlaneGeometry(X(5.40),5.94),new THREE.MeshBasicMaterial({map:tex}));poster.name='Banner institucional ETI R19';poster.position.set(0,3.10,Z(4.76));eti.add(poster);
+    action('Información Escuela de Tecnologías de la Información',-43.0,-19.1,'Escuela de Tecnologías de la Información (ETI) · SENATI. Consulta la oferta académica vigente en los canales oficiales. El banner reproduce únicamente el texto identificable en la referencia.');
+    action('Acceso planta baja ETI',-43.0,-24.75,'Acceso al espacio de recepción recreado. Las aulas superiores no se modelan sin fotografías adicionales.');
+    // Preserve the original stairs and centre route. Rebuild the three existing fence groups, not duplicate them.
+    stairs('Escalones hacia el pasaje de talleres',-39,-24,5.5,3.8,-1.15,0,Math.PI);
+    function grid(g,w){const list=[];for(let x=0;x<=w+.001;x+=.25)list.push([x,1.2,0,.035,2.38,.035]);for(let y=.15;y<2.4;y+=.27)list.push([w/2,y,0,w,.028,.035]);bars('Malla negra cuadriculada',list,dark,g);box(g,X(w),.075,.065,X(w/2),2.43,0,dark);box(g,X(w),.075,.065,X(w/2),.08,0,dark);}
+    const fixed=group('Reja junto a los contenedores',X(-43.55),0,Z(-20.5));fixed.userData.photoReference='CAFETERIA-R13';grid(fixed,1.35);box(fixed,X(1.35),.10,Z(.10),X(.675),.08,0,dark,true);
+    for(const x of [-42.05,-35.95])part('Columna de portón central',.16,2.65,.16,x,1.325,-20.5,dark,true);
+    const gateL=group('Portón abierto de paso al taller',X(-42.05),0,Z(-20.5)),gateR=group('Portón abierto de paso al taller',X(-35.95),0,Z(-20.5));for(const g of [gateL,gateR]){g.userData.photoReference='CAFETERIA-R13';grid(g,2.85);}
+    gateL.rotation.y=Math.PI/2;gateR.rotation.y=Math.PI/2;
+    // Both leaves park longitudinally along the sides; the 6.1 m centre route is permanently unobstructed.
+    // A panel explains access; no automatic closing on remote players or protocol change.
+    action('Portón de acceso industrial',-41.0,-19.4,'Portón mantenido abierto para el recorrido. Circula por la zona central y respeta la señalización. En el campus real, el acceso a talleres depende del personal autorizado.');
+    // Additional small safety zone observed beyond the two original discs; paint lies directly on plaza.
+    const disk=group('Zona de seguridad ETI R19',X(-43.0),.023,Z(-17.0));disk.userData.photoReference='CAFETERIA-R13';const fill=new THREE.Mesh(new THREE.CircleGeometry(Math.min(X(1.13),Z(1.13)),48),mat('#679b89',.94));fill.rotation.x=-Math.PI/2;disk.add(fill);
+    const radius=Math.min(X(1.13),Z(1.13)),ring=new THREE.Mesh(new THREE.RingGeometry(radius-.08,radius+.025,48),yellow);ring.rotation.x=-Math.PI/2;ring.position.y=.003;disk.add(ring);
+    // Truck on right loading strip, off the existing -39 centre route and original safety circles.
+    function cargoTruck(name,x,z,color,len,y=0){const g=group(name,X(x),y,Z(z));g.userData.photoReference='CAFETERIA-R13';const paint=mat(color,.65,.18),tireGeo=new THREE.CylinderGeometry(.36,.36,.19,16);
+      box(g,1.90,.28,len,0,.62,0,dark,true);box(g,1.83,1.50,1.55,0,1.49,-len/2+.79,paint);box(g,1.56,.62,.035,0,1.79,-len/2-.002,M.glass);for(const s of [-1,1]){box(g,.035,.57,1.05,s*.926,1.80,-len/2+.78,M.glass);for(const zz of [-len/2+.82,len/2-.92]){const wheel=new THREE.Mesh(tireGeo,rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(s*.94,.36,zz);g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.205,12),steel);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);}box(g,.31,.18,.05,s*.66,.69,len/2+.02,red);}
+      const deck=len-1.64;box(g,1.90,.15,deck,0,.91,.76,paint);for(const s of [-1,1])for(let j=0;j<5;j++)box(g,.045,.055,deck,s*.92,1.20+j*.32,.76,paint);for(const s of [-1,1])for(const zz of [-.70,.75,len/2-.10])box(g,.065,1.72,.065,s*.93,1.75,zz,steel);
+      for(let j=0;j<6;j++)box(g,1.88,.06,.065,0,1.12+j*.29,len/2-.055,paint);for(const xx of [-.93,0,.93])box(g,.065,1.74,.07,xx,1.74,len/2-.07,steel);
+      box(g,1.98,.12,.14,0,.48,len/2+.09,dark);return g;}
+    cargoTruck('Camión blanco de carga con rejillas',-34.1,-18.1,'#d4d3cb',5.5);
+    // Blue vehicle parked behind left side of gate, on ETI platform, away from the lane.
+    cargoTruck('Vehículo azul detrás del portón',-43.0,-26.5,'#315674',3.5);
+    const trolley=group('Carretilla de carga R19',X(-32.40),0,Z(-18.2));trolley.userData.photoReference='CAFETERIA-R13';box(trolley,.82,.095,1.15,0,.19,0,dark,true);for(const s of [-1,1])for(const z of [-.43,.43]){const o=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.08,10),rubber);o.rotation.z=Math.PI/2;o.position.set(s*.35,.11,z);trolley.add(o);}beam(trolley,[.34,.24,.50],[.34,1.05,.50],.032,steel);beam(trolley,[-.34,.24,.50],[-.34,1.05,.50],.032,steel);beam(trolley,[-.34,1.05,.50],[.34,1.05,.50],.032,steel);
+    for(let j=0;j<3;j++)for(let i=0;i<2;i++){box(trolley,.35,.32,.52,(i-.5)*.37,.40+j*.32,-.04,cardboard);box(trolley,.045,.012,.52,(i-.5)*.37,.565+j*.32,-.04,beige);}
+    action('Zona de carga y descarga',-35.65,-16.3,'Zona de carga recreada. Mantén libre el carril central y evita el área de maniobra. Vehículos estacionados de ambientación, no conducibles.');
+    // Right side: reuse existing tree and bench. Detail the pavement at its edge without altering the pyramid wall.
+    surface('Vereda de carga ETI R19',-31.8,-18.65,1.65,7.15,.12,'brick');
+    for(const z of [-15.45,-21.6])part('Bordillo amarillo vereda ETI',.12,.12,1.2,-32.67,.06,z,yellow);
+    const grate=[];for(let i=0;i<18;i++)grate.push([-32.65,.017,-14.40+i*.08,.38,.02,.035]);bars('Rejilla de drenaje ETI',grate,dark);
+    const treeRight=root.children.find(g=>g.name==='Árbol de tronco blanqueado'&&Math.abs(g.position.x-X(-30))<.2&&Math.abs(g.position.z-Z(-13))<.2);
+    if(treeRight){const crown=new THREE.Group();crown.name='Copa irregular ETI';crown.userData.photoReference='CAFETERIA-R13';treeRight.add(crown);const leaves=new THREE.InstancedMesh(leafGeo,green,85);for(let j=0;j<85;j++){const a=j*2.399963,rr=1.6*Math.sqrt((j+.5)/85);dummy.position.set(Math.cos(a)*rr,4.0+Math.sin(j*2.1)*.72,Math.sin(a)*rr);dummy.scale.set(.31+(j%4)*.055,.29,.36);dummy.rotation.set(j*.18,a,0);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix);}leaves.instanceMatrix.needsUpdate=true;leaves.computeBoundingSphere();leaves.castShadow=true;crown.add(leaves);treeRight.userData.etiCrown=crown;}
+    const farola=group('Farola doble patio ETI',X(-36.0),0,Z(-22.0));farola.userData.photoReference='CAFETERIA-R13';beam(farola,[0,0,0],[0,5.7,0],.055,steel);for(const s of [-1,1]){beam(farola,[0,5.3,0],[s*.95,5.85,0],.038,steel);box(farola,.30,.085,.16,s*.95,5.85,0,white);}
+    // Cables are at height, outside collision; no fictitious closures.
+    for(let i=0;i<3;i++)beam(etiZone,[X(-50),5.8+i*.45,Z(-24.5)],[X(-28),5.6+i*.45,Z(-24.5)],.009,dark);
+    // Maintenance NPC with an independent rig; local pacing in a clear strip beside the load.
+    const worker=group('NPC mantenimiento ETI R19',X(-35.35),0,Z(-15.65));worker.userData.photoReference='CAFETERIA-R13';const orange=mat('#e56d22',.89),skin=mat('#aa795b',.9),reflect=mat('#e9d99a',.85);
+    box(worker,.39,.52,.24,0,1.08,0,orange);box(worker,.41,.075,.25,0,1.04,0,reflect);for(const x of [-.11,.11])box(worker,.065,.49,.252,x,1.08,0,reflect);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),skin);head.position.y=1.49;worker.add(head);
+    const legs=[];for(const s of [-1,1]){const leg=new THREE.Group();leg.userData.photoReference='CAFETERIA-R13';leg.position.set(s*.105,.83,0);worker.add(leg);box(leg,.17,.70,.18,0,-.35,0,dark);box(leg,.18,.11,.25,0,-.75,.04,rubber);legs.push(leg);box(worker,.13,.44,.14,s*.27,1.08,0,skin);}
+    const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,player)=>{prior?.(time,player);const t=time*.001;worker.position.z=Z(-15.1+.65*Math.sin(t*.7));worker.rotation.y=Math.cos(t*.7)>0?0:Math.PI;legs[0].rotation.x=.28*Math.sin(t*6);legs[1].rotation.x=-legs[0].rotation.x;if(treeRight?.userData.etiCrown)treeRight.userData.etiCrown.rotation.z=.012*Math.sin(t*1.1);};
+  }
+  // END ETI PHOTO UPDATE
   // Pabellón longitudinal: acristalamiento oscuro, cuatro portones enrollables azules.
   const workshop=group('Taller longitudinal de vidrio y portones azules',0,-1.15,Z(-37));
   box(workshop,X(83),.9,Z(11),0,.45,0,M.white,true);box(workshop,X(83),4.9,Z(10.5),0,3.35,0,M.glass);box(workshop,X(85),.45,Z(12),0,6.0,0,M.stone);
@@ -755,7 +845,16 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   for(const z of [-14,12]){const g=group('Papelera exterior',X(-32),0,Z(z));box(g,.48,.82,.48,0,.41,0,M.black);}
   const sign=group('Señal de salida y punto de reunión',X(37),-1.15,Z(-25));beam(sign,[0,0,0],[0,3,0],.045);board(sign,'SALIDA →',1.8,.65,0,2.6,0,'#28734f');
   // Edificios colindantes vistos al fondo, sin añadir interiores ajenos al encargo.
-  const neighbor=group('Pabellón colindante blanco y rojo',0,-1.15,Z(-53));box(neighbor,X(100),7,5,0,3.5,0,M.white);for(let i=0;i<24;i++)box(neighbor,3,1.1,.04,X(-46+i*4),2+(i%3)*1.6,2.53,i%3===0?M.red:M.stone);
+  // BEGIN ETI REAR PHOTO UPDATE
+  const neighbor=group('Pabellón colindante blanco y rojo',0,-1.15,Z(-53));neighbor.userData.photoReference='CAFETERIA-R13';
+  {const cladding=mat('#d2d3d1',.87,.16),cap=mat('#51595c',.90),red=mat('#a63039',.87),opening=mat('#303b42',.9);cladding.userData.senatiSurface='metal';
+   box(neighbor,X(100),8.6,Z(5),0,4.30,0,cladding);
+   box(neighbor,X(100.2),.55,Z(5.2),0,8.52,0,cap);
+   const ribs=new THREE.InstancedMesh(boxGeo,cap,29),d=new THREE.Object3D();for(let i=0;i<29;i++){d.position.set(0,.40+i*.28,Z(2.525));d.scale.set(X(100),.025,.04);d.updateMatrix();ribs.setMatrixAt(i,d.matrix);}ribs.instanceMatrix.needsUpdate=true;neighbor.add(ribs);
+   for(let i=0;i<24;i++){const x=-46+i*4,y=3.8+((i*7)%5)*.82;box(neighbor,X(2.8),.92,.045,X(x),y,Z(2.57),i%4===3?cap:red);}
+   for(let x=-46;x<49;x+=8){box(neighbor,X(4.4),2.75,.055,X(x),1.50,Z(2.58),opening);box(neighbor,X(4.65),.15,.12,X(x),2.94,Z(2.64),cap);}
+  }
+  // END ETI REAR PHOTO UPDATE
   const south=group('Pabellón colindante del inicio',0,-1.15,Z(46));box(south,48,6,8,-6,3,0,M.white);for(let i=0;i<11;i++)box(south,2.8,1.4,.06,-27+i*4,4.2,-4.04,M.glass);
 
   const bounds={left:X(-56),right:X(65),back:Z(-44),front:Z(43)};
