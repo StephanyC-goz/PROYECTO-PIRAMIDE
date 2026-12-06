@@ -313,8 +313,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     function part(name,w,h,d,x,y,z,m,solid=false){
       const o=box(cafe,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=name;
       // Preserve the cafeteria grouping and transparent sorting in the existing batch pass.
-      // Unique geometry parameters for these local parts keep them outside global box batching.
-      // Texture-less opaque details may still be instanced by the shared renderer.
+      // Local details remain separate to retain the reference structure.
       return o;
     }
     function pane(name,x,z0,z1,y0,y1){
@@ -340,7 +339,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       for(const y of [1.16,2.50])part('Marco horizontal lateral',1.28,.065,.085,x,y,5.39,frame);
     }
     // Main glazed elevation, with an actual opening into the cafe and an open corridor.
-    for(const [i,z] of [-4.88,-3.15,-1.42,.31,1.47].entries())pane('Mampara cafetería '+(i+1),2.42,z,z+(i===4?.18:1.68),.09,2.77);
+    for(const [i,[z0,z1]] of [[-4.88,-3.20],[-3.15,-1.47],[-1.42,.26],[.31,1.45]].entries())pane('Mampara cafetería '+(i+1),2.42,z0,z1,.09,2.77);
     part('Jamba azul central',.26,2.91,.42,2.44,1.455,-1.58,blue,true);
     part('Jamba azul derecha',.27,2.91,.32,2.44,1.455,-5.02,blue,true);
     part('Jamba azul izquierda del acceso',.28,2.91,.24,2.44,1.455,3.11,blue,true);
