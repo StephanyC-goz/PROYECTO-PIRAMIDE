@@ -467,7 +467,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(const x of [-.05,.73])part('Marco hoja terraza R28',.045,2.24,.055,x,1.14,-5.12,frame);
     for(const y of [.04,2.24])part('Marco hoja terraza R28',.82,.045,.055,.34,y,-5.12,frame);
     part('Franja hoja terraza R28',.75,.075,.018,.34,1.17,-5.095,amber);
-    board(cafe,'SALIDA',.72,.23,X(1.39),2.69,Z(-4.96),'#38674c',0).name='Salida sobre mampara terraza R28';
+    const terraceExitSign=board(cafe,'SALIDA',.72,.23,X(1.39),2.69,Z(-4.96),'#38674c',0);terraceExitSign.name='Salida sobre mampara terraza R28';terraceExitSign.material.userData.senatiAuthored=true;
     part('Muro lateral del salón hacia pasillo',10.10,3.15,.18,-2.66,1.575,3.12,blueDark,true);
     part('Muro alto del corredor izquierdo',5.0,5.15,.30,-.05,2.575,5.65,plaster,true);
     part('Zócalo azul del corredor',5.05,1.05,.34,-.05,.525,5.46,blue);
