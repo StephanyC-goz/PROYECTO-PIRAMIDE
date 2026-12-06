@@ -243,7 +243,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // BEGIN SOUTH COURTYARD PHOTO UPDATE
   // R20: looking toward +Z from the existing plaza. Right in the photograph = -X.
   // Retain the original stair position and plaza boundary Z=23; no deck covers the descent.
-  const southCourt=group('Patio de circulación y corredores R20');southCourt.userData.photoReference='CAFETERIA-R13';southCourt.userData.visualRevision='CIRCULATION-R20';
+  const southCourt=group('Patio de circulación y corredores R20');southCourt.userData.photoReference='CAFETERIA-R13';southCourt.userData.visualRevision='CIRCULATION-R20';southCourt.userData.stairRevision='ESCALINATA-R34';
   {
     const blue=mat('#12468e',.94),navy=mat('#16365d',.91),cream=mat('#cbc7ba',.96),concrete=mat('#a29e94',.95),red=mat('#87393e',.92),dark=mat('#263238',.89),yellow=mat('#d1a249',.88),metal=mat('#b3b9b9',.37,.65),soil=mat('#79674e',.97),bark=mat('#736047',.96),green=mat('#3e6237',.96);
     for(const m of [blue,cream,concrete])m.userData.senatiSurface='concrete';metal.userData.senatiSurface='metal';
@@ -251,29 +251,64 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     function line(a,b,r=.035,m=metal){return beam(southCourt,[X(a[0]),a[1],Z(a[2])],[X(b[0]),b[1],Z(b[2])],r,m);}
     function mark(n,x,z,body){const g=new THREE.Group();g.name=n;g.position.set(X(x),-1.15,Z(z));g.userData.campusAction={kind:'info',title:n,body,range:1.5,priority:-2};southCourt.add(g);}
     // Lower level extends west of the old road; only at or beyond the end of stairs.
-    surface('Corredor inferior R20 · pavimento',-39.3,32.65,19.4,12.1,-1.15,'road');
+    const lowerPaving=surface('Corredor inferior R20 · pavimento',-39.3,32.65,19.4,12.1,-1.15,'brick');
+    // R34: adoquines en espiga, textura periódica sin mallas por pieza.
+    const pavingCanvas=document.createElement('canvas');pavingCanvas.width=pavingCanvas.height=256;const pc=pavingCanvas.getContext('2d');pc.fillStyle='#666b66';pc.fillRect(0,0,256,256);
+    for(let i=-2;i<18;i++)for(let j=-2;j<18;j++){const k=((i-j)%4+4)%4;if(k!==0&&k!==3)continue;const tone=139+((i*17+j*31+1000)%19);pc.fillStyle='rgb('+tone+','+(tone+2)+','+(tone-2)+')';pc.fillRect(i*16+1,j*16+1,(k===0?32:16)-2,(k===0?16:32)-2);}
+    const pavingMap=new THREE.CanvasTexture(pavingCanvas);pavingMap.colorSpace=THREE.SRGBColorSpace;pavingMap.wrapS=pavingMap.wrapT=THREE.RepeatWrapping;pavingMap.repeat.set(X(19.4)/1.6,Z(12.1)/1.6);pavingMap.center.set(.5,.5);pavingMap.rotation=Math.PI/4;
+    lowerPaving.material=new THREE.MeshStandardMaterial({map:pavingMap,roughness:.93,bumpMap:pavingMap,bumpScale:.014});lowerPaving.material.userData.senatiAuthored=true;
     // Side landing beneath rightmost stairs, outside the existing upper slab.
     surface('Descanso inferior derecho R20',-47.05,27.35,3.8,1.50,-1.15,'road');
-    const steps=8,low=-1.15,high=0,run=3.6;
-    function flight(name,cx,width,parapet){
-      const g=group(name,X(cx),0,Z(24.8));g.userData.photoReference='CAFETERIA-R13';g.userData.circulationR20=true;
+    // R34: unir las dos escaleras académicas existentes sin cambiar las cotas de
+    // la plaza ni el inicio del acceso lateral. Nueve peldaños, huella 0.40 m
+    // y contrahuella 0.128 m nominales: se prioriza la unión con la topografía.
+    const steps=9,low=-1.15,high=0,run=3.6,frontZ=26.6,backZ=23,centerZ=(frontZ+backZ)/2;
+    const stairOcre=mat('#bb8a43',.86),treadMat=mat('#a8a39a',.94),stairMetal=mat('#bfc6c8',.29,.7),wallBlue=mat('#17366d',.87);
+    for(const m of [stairOcre,treadMat,stairMetal,wallBlue])m.userData.senatiAuthored=true;
+    const treadMap=textures.concrete.clone();treadMap.repeat.set(5,.25);treadMat.bumpMap=treadMap;treadMat.bumpScale=.015;
+    const main={left:-47.55,right:-39.1,rails:[-47.50,-44.75,-42.0,-39.15]};
+    southCourt.userData.stairConfig={steps,low,high,run,frontZ,backZ,width:main.right-main.left,railXs:main.rails.slice(),mainCenter:(main.left+main.right)/2};
+    function stairRail(g,xx,worldX,d){
+      const rise=(high-low)/steps;
+      beam(g,[xx,low+.95,d/2],[xx,high+.95,-d/2],.031,stairMetal);
+      for(const i of [0,3,6,9]){
+        const zz=d/2-i*d/steps,y=low+i*rise;
+        beam(g,[xx,y,zz],[xx,y+.95,zz],.025,stairMetal);
+        const foot=box(g,.095,.025,.095,xx,y+.013,zz,stairMetal);foot.name='Anclaje pasamanos R34';
+      }
+      for(const [zz,y,sign] of [[d/2,low,1],[-d/2,high,-1]]){const cap=beam(g,[xx,y+.95,zz],[xx,y+.95,zz+sign*.12],.031,stairMetal);cap.name='Terminación pasamanos R34';}
+      collisions.push({x0:worldX-.035,x1:worldX+.035,z0:Z(backZ),z1:Z(frontZ)});
+    }
+    function flight(name,cx,width,rails,parapet){
+      const g=group(name,X(cx),0,Z(centerZ));g.userData.photoReference='CAFETERIA-R13';g.userData.circulationR20=true;g.userData.stairRevision='ESCALINATA-R34';
       const w=X(width),d=Z(run),rise=(high-low)/steps;
-      // Actual full-height treads supported down to the lower slab, no invisible plane above them.
-      for(let i=0;i<steps;i++){const h=(i+1)*rise;const o=box(g,w,h,d/steps,0,low+h/2,d/2-(i+.5)*d/steps,concrete);o.name='Peldaño R20 '+(i+1);const lip=box(g,w,.012,.025,0,low+h+.006,d/2-i*d/steps-.021,metal);lip.name='Nariz de peldaño';}
-      surfaces.push({stairs:true,stepCount:steps,x:X(cx),z:Z(24.8),rot:0,w,run:d,low,high});
-      for(const side of [-1,1]){const edge=side*(w/2+.07);const gx=X(cx)+edge;
-        const h=parapet?.82:.12;
-        const wall=new THREE.Mesh(slopeBlock(parapet?.24:.14,d,low+h,high+h,-1.30,-1.30),parapet?mat('#153a74',.94):concrete);wall.name='Protección lateral inclinada R20';wall.position.x=edge;wall.castShadow=wall.receiveShadow=true;g.add(wall);
-        rail(g,[edge,low,d/2],[edge,high,-d/2]);if(parapet){beam(g,[edge,low+h,d/2],[edge,high+h,-d/2],.045,metal);beam(g,[edge-side*.145,low+.65,d/2],[edge-side*.145,high+.65,-d/2],.035,metal);}
-        collisions.push({x0:gx-(parapet?.12:.075),x1:gx+(parapet?.12:.075),z0:Z(23),z1:Z(26.6)});
+      for(let i=0;i<steps;i++){
+        const h=(i+1)*rise,zz=d/2-(i+.5)*d/steps;
+        const o=box(g,w,h,d/steps,0,low+h/2,zz,treadMat);o.name='Peldaño R34 '+(i+1);
+        const riser=box(g,w,rise-.015,.018,0,low+h-rise/2,d/2-i*d/steps-.012,stairOcre);riser.name='Contrahuella ocre R34 '+(i+1);
+        const lip=box(g,w,.012,.035,0,low+h-.006,d/2-i*d/steps-.024,treadMat);lip.name='Borde de concreto R34';
+      }
+      surfaces.push({stairs:true,stepCount:steps,x:X(cx),z:Z(centerZ),rot:0,w,run:d,low,high});
+      for(const x of rails)stairRail(g,X(x-cx),X(x),d);
+      if(parapet)for(const side of [-1,1]){
+        const edge=side*(w/2+.10),gx=X(cx)+edge;
+        const wall=new THREE.Mesh(slopeBlock(X(.30),d,low+.64,high+.64,-1.30,-1.30),wallBlue);wall.name='Muro azul macizo inclinado R34';wall.position.x=edge;wall.castShadow=wall.receiveShadow=true;g.add(wall);
+        beam(g,[edge,low+.67,d/2],[edge,high+.67,-d/2],.042,stairMetal);
+        collisions.push({x0:gx-X(.15),x1:gx+X(.15),z0:Z(backZ),z1:Z(frontZ)});
       }
       return g;
     }
-    flight('Escalinata amarilla del inicio',stairsX,5.8,true);
-    flight('Escalera central del patio R20',-40.9,3.6,false);
-    flight('Escalera junto a Administración R20',-46.3,2.5,false);
-    // Edge protection only between openings; the old ramp east of X=-30 remains untouched.
-    for(const [a,b] of [[-49,-47.72],[-44.88,-42.84],[-38.96,-37.44],[-31.34,-30.3]]){
+    flight('Escalinata principal R34',(main.left+main.right)/2,main.right-main.left,main.rails,false);
+    // Conservar el tramo lateral que comunica con la vía y el jardín árido.
+    flight('Escalinata amarilla del inicio',stairsX,5.8,[stairsX-2.82,stairsX,stairsX+2.82].filter(x=>x!==stairsX),true);
+    // El espacio entre ambas escaleras se convierte en un murete macizo, no en un tercer tramo.
+    const betweenLeft=main.right+.04,betweenRight=stairsX-2.9-.18;
+    const retaining=new THREE.Mesh(slopeBlock(X(betweenRight-betweenLeft),Z(run),low+.12,high+.12,-1.30,-1.30),wallBlue);
+    retaining.name='Muro azul de contención R34';retaining.position.set(X((betweenLeft+betweenRight)/2),0,Z(centerZ));retaining.castShadow=retaining.receiveShadow=true;southCourt.add(retaining);
+    collisions.push({x0:X(betweenLeft),x1:X(betweenRight),z0:Z(backZ),z1:Z(frontZ)});
+    piece('Prolongación horizontal muro azul R34',betweenRight-betweenLeft,.76,.28,(betweenLeft+betweenRight)/2,.38,22.85,wallBlue,true);
+    // Protección de borde únicamente fuera de las bocas de paso.
+    for(const [a,b] of [[-49,-47.72],[-31.34,-30.3]]){
       piece('Borde macizo del patio superior',b-a,.18,.18,(a+b)/2,.09,23,blue,true);
       line([a,.94,23],[b,.94,23],.035);for(const x of [a,b])line([x,.08,23],[x,.94,23],.028);
     }
@@ -330,8 +365,12 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const npc=group('NPC corredor inferior R20',X(-39.0),floor,Z(33.55));npc.userData.photoReference='CAFETERIA-R13';const skin=mat('#ba9073',.9);
     box(npc,.38,.51,.23,0,1.09,0,blue);const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),skin);head.position.y=1.50;npc.add(head);
     const limbs=[];for(const side of [-1,1]){const g=new THREE.Group();g.position.set(side*.105,.85,0);g.userData.photoReference='CAFETERIA-R13';npc.add(g);box(g,.16,.72,.18,0,-.36,0,dark);box(g,.18,.10,.24,0,-.76,.04,dark);limbs.push(g);box(npc,.12,.43,.13,side*.25,1.07,0,skin);}
+    // NPC adicional de bajo coste, usa la misma altura del recorrido real.
+    const walker=group('NPC estudiante escalinata R34',X(-43.35),low,Z(26.9));walker.userData.photoReference='CAFETERIA-R13';
+    box(walker,.35,.50,.23,0,1.08,0,blue);const wh=new THREE.Mesh(new THREE.SphereGeometry(.15,12,8),skin);wh.position.y=1.48;walker.add(wh);const walkerLegs=[];
+    for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.10,.81,0);leg.userData.photoReference='CAFETERIA-R13';walker.add(leg);box(leg,.15,.68,.17,0,-.34,0,dark);box(leg,.17,.11,.23,0,-.75,.035,dark);walkerLegs.push(leg);box(walker,.12,.44,.13,side*.23,1.06,0,skin);}
     // Compose after ETI and cafe have installed their own tick callback, below.
-    southCourt.userData.animate=(time)=>{const t=time*.001;npc.position.x=X(-39.0+2.2*Math.sin(t*.36));npc.rotation.y=Math.cos(t*.36)>0?Math.PI/2:-Math.PI/2;limbs[0].rotation.x=.32*Math.sin(t*6);limbs[1].rotation.x=-limbs[0].rotation.x;for(let i=0;i<crowns.length;i++)crowns[i].rotation.z=.015*Math.sin(t*1.2+i);};
+    southCourt.userData.animate=(time)=>{const t=time*.001;npc.position.x=X(-39.0+2.2*Math.sin(t*.36));npc.rotation.y=Math.cos(t*.36)>0?Math.PI/2:-Math.PI/2;limbs[0].rotation.x=.32*Math.sin(t*6);limbs[1].rotation.x=-limbs[0].rotation.x;const phase=t*.27;walker.position.z=Z(24.8+2.15*Math.sin(phase));walker.position.y=heightAt(walker.position.x,walker.position.z);walker.rotation.y=Math.cos(phase)>0?0:Math.PI;walkerLegs[0].rotation.x=.30*Math.sin(t*6);walkerLegs[1].rotation.x=-walkerLegs[0].rotation.x;for(let i=0;i<crowns.length;i++)crowns[i].rotation.z=.015*Math.sin(t*1.2+i);};
   }
   // END SOUTH COURTYARD PHOTO UPDATE
   for (let i = 0; i < 8; i++) {
@@ -1363,7 +1402,11 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // END SIDE ACADEMIC PHOTO UPDATE
 
   // BEGIN SOUTH COURTYARD ANIMATION
-  {const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,player)=>{prior?.(time,player);southCourt.userData.animate?.(time);};}
+  {const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,player)=>{prior?.(time,player);southCourt.userData.animate?.(time);};
+    // Reutilizar la caseta blanca existente; añadir cubierta de dos aguas y ducto, sin otra edificación.
+    const aux=root.getObjectByName('Caseta con puertas grises y avisos');if(aux){aux.userData.photoReference='CAFETERIA-R13';aux.userData.stairRevision='ESCALINATA-R34';const roofMat=mat('#e1e3dd',.87),ductMat=mat('#bfc6c8',.39,.55);roofMat.userData.senatiAuthored=true;const half=Z(1.70),rise=.28;for(const side of [-1,1]){const roof=box(aux,X(4.65),.085,Math.hypot(half,rise),0,3.12,side*half/2,roofMat);roof.rotation.x=side*Math.atan2(rise,half);roof.name='Cubierta inclinada caseta R34';}const shape=new THREE.Shape();shape.moveTo(-half,0);shape.lineTo(half,0);shape.lineTo(0,rise);shape.closePath();for(const side of [-1,1]){const end=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.045,bevelEnabled:false}),roofMat);end.rotation.y=Math.PI/2;end.position.set(side*X(2.16),2.98,0);aux.add(end);}const vent=box(aux,.40,.42,.36,X(.75),3.55,Z(-.35),ductMat);vent.name='Conducto de ventilación R34';box(aux,.52,.075,.46,X(.75),3.79,Z(-.35),ductMat);}
+    const school=root.getObjectByName('Escuela de Administración Industrial');if(school){const facade=school.getObjectByName('Muro azul principal trapezoidal');if(facade){facade.material.color.set('#174a98');facade.material.userData.senatiAuthored=true;}school.userData.stairRevision='ESCALINATA-R34';}
+  }
   // END SOUTH COURTYARD ANIMATION
   // BEGIN SIDE ROAD ANIMATION
   {const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,player)=>{prior?.(time,player);sideRoad.userData.animate?.(time);};}
