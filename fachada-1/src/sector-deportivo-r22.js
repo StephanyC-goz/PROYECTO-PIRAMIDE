@@ -43,6 +43,8 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface,mat,board,col
  surface('Acceso al campo deportivo R22',c.gateX,-30.8,2.3,1.6,Y+.035,'concrete');
  const bollards=[];for(let i=0;i<13;i++){const x=70.4+i*2.45;if(Math.abs(x-c.gateX)<1.65)continue;bollards.push([x,Y+.48,-29.40,1,1,1]);collisions.push({x0:X(x)-.09,x1:X(x)+.09,z0:Z(-29.4)-.09,z1:Z(-29.4)+.09});}batch('Bolardos cilíndricos amarillos R22',bollards,yellow,new THREE.CylinderGeometry(.078,.095,.96,12));
  action('Jugar fútbol · E',c.gateX,-32.15,'Partido de tres minutos contra NPC. Elige equipo. El portón se abre automáticamente al acercarte.',{football:true,range:2.0});
+ const arrival=group('Punto de llegada campo R22.2',X(72),Y,Z(-25.2));arrival.userData.visualOnly=true;arrival.userData.photoReference='CAFETERIA-R13';
+ const guide=group('Señal de acceso al campo R22.2',X(74.5),Y,Z(-28.2));guide.userData.photoReference='CAFETERIA-R13';box(guide,.08,1.65,.08,0,.825,0,dark);board(guide,'CAMPO DE FÚTBOL\n↑ ACCESO',2.15,.66,0,1.78,0,'#174a98');
  const game=buildFootball(THREE,field,{x:X(86),z:Z(-39)},{halfX:X(15),halfZ:Z(7),goalHalf:Z(1.65),ground:Y+.060});root.userData.football=game;
  surface('Patio posterior talleres deportivos R22',86,-51.8,38,8.2,Y,'road');
  for(let i=0;i<3;i++){const x=74+i*12,w=10.8,d=7,z=-53,h=3.9+i*.20,front=z+d/2,back=z-d/2,g=group('Taller industrial R22 '+(i+1));g.userData.photoReference='CAFETERIA-R13';
