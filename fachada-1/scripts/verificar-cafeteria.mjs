@@ -19,6 +19,14 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  assert.equal(site.heightAt(-39*sx,-8*sz),0);
  assert.equal(site.heightAt(-39*sx,8*sz),0);
  assert.equal(site.root.children.filter(o=>o.name==='Zona de seguridad circular').length,2);
+ const school=site.root.getObjectByName('Escuela de Administración Industrial');assert(school);assert.equal(school.userData.visualRevision,'ADMIN-R14');
+ for(const n of ['Muro azul principal trapezoidal','Isotipo SENATI en relieve','Texto SENATI','Texto Escuela de Administración Industrial','Toldo azul inclinado','Gabinete rojo de extintor','Murete azul hacia cafetería'])assert(school.getObjectByName(n),n);
+ const s=(x,z)=>({x:x*sx,z:z*sz});
+ assert(!site.canWalk(s(-46,15.8),s(-47,15.8),.18),'Muro sólido');
+ assert(!site.canWalk(s(-46,9.52),s(-47,9.52),.18),'Murete sólido');
+ assert(site.canWalk(s(-46,7.3),s(-48.8,7.3),.18),'Corredor desde plaza libre');
+ assert(site.canWalk(s(-45.5,10.4),s(-45.5,7.3),.18),'Plaza frente a escuela y acceso libre');
+ school.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite));});
  cafe.traverse(o=>{if(o.isMesh){assert(o.geometry.attributes.position.array.every(Number.isFinite));assert(o.position.toArray().every(Number.isFinite));}});
 }
-console.log('R13: cafetería, terraza, vidrio, corredor, entrada y zonas de seguridad verificados en tres escalas.');
+console.log('R14: cafetería, Administración Industrial, muro, corredor, entrada y zonas de seguridad verificados en tres escalas.');

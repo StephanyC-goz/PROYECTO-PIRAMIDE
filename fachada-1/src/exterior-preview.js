@@ -19,7 +19,8 @@ try{
  function view(v){camera.position.set(...v.slice(0,3));orbit.target.set(...v.slice(3,6));orbit.update();}
  function overview(){view([-91,49,86,-3,7,0]);}overview();
  const showCafe=()=>{const c=building.campus.root.getObjectByName('Cafetería y caseta técnica');if(!c)return;const q=c.getWorldPosition(new THREE.Vector3());view([q.x+15,3.0,q.z-1.8,q.x+2.6,1.75,q.z-2]);document.getElementById('caption').textContent=c.userData.photoReference==='CAFETERIA-R13'?'Cafetería R13 · marquesina, mamparas, pasillo y terraza.':'Modelo anterior de cafetería · actualiza y compila el proyecto.';};
- document.getElementById('cafeteria')?.addEventListener('click',showCafe);if(new URLSearchParams(location.search).get('vista')==='cafeteria')showCafe();
+ const showSchool=()=>{const s=building.campus.root.getObjectByName('Escuela de Administración Industrial');if(!s)return;const q=s.getWorldPosition(new THREE.Vector3());view([q.x+15.7,2.5,q.z-2.5,q.x+.45,3.0,q.z-2.6]);document.getElementById('caption').textContent='Administración Industrial · R14 · muro azul, letrero y cafetería al fondo.';};
+ document.getElementById('cafeteria')?.addEventListener('click',showCafe);document.getElementById('administracion')?.addEventListener('click',showSchool);const vista=new URLSearchParams(location.search).get('vista');if(vista==='cafeteria')showCafe();if(vista==='administracion')showSchool();
  document.getElementById('overview').onclick=overview;document.getElementById('plan').onclick=()=>view([0,155,.01,0,0,0]);
  document.getElementById('entrance').onclick=()=>{
    const {x,z,approach}=building.entry;

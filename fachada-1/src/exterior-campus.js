@@ -409,6 +409,69 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     // All solid surfaces were registered through the existing box/collision helper.
     // The side corridor (z 3.35..5.25) and access (z 1.70..2.62) stay open.
   }
+  // Administración Industrial · ampliación R14 de la misma referencia del sector cafetería.
+  {
+    // Facing +X: positive Z is the left of the photo. Keep the existing cafeteria and corridor intact.
+    const school=group('Escuela de Administración Industrial',X(-47.2),0,Z(15.8));
+    school.userData.photoReference='CAFETERIA-R13';school.userData.visualRevision='ADMIN-R14';
+    const blue=mat('#1244a1',.88),darkBlue=mat('#103478',.84),beige=mat('#8d8273',.94);
+    const metal=mat('#9fa7a9',.38,.65),white=mat('#e7e2cf',.54,.12),red=mat('#b31d29',.52,.15),dark=mat('#20242a',.67);
+    const blueRoof=mat('#557d9b',.61,.15);
+    function piece(name,w,h,d,x,y,z,m,solid=false){const o=box(school,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=name;return o;}
+    // Only this local extension of the plaza is new. Neither safety disk is relocated.
+    surface('Administración · vereda local',-50,15.8,8.8,12.2,0,'road');
+    // Blue trapezoid with the upper-left step and sloped right side shown in the photograph.
+    const profile=[[-5.5,0],[5.5,0],[4.28,5.40],[4.15,6.18],[-4.62,6.18],[-4.72,5.78],[-5.36,5.42]];
+    const shape=new THREE.Shape();profile.forEach(([u,v],i)=>i?shape.lineTo(Z(u),v):shape.moveTo(Z(u),v));shape.closePath();
+    const geo=new THREE.ExtrudeGeometry(shape,{depth:X(.42),bevelEnabled:false});
+    const facade=new THREE.Mesh(geo,blue);facade.name='Muro azul principal trapezoidal';facade.rotation.y=Math.PI/2;facade.castShadow=facade.receiveShadow=true;school.add(facade);
+    // Collision covers the wall's ground footprint, not the open right-hand view.
+    collisions.push({x0:X(-47.2),x1:X(-46.78),z0:Z(10.3),z1:Z(21.3)});
+    piece('Volumen posterior de concreto',4.15,4.22,9.35,-2.10,2.11,.53,beige,true);
+    piece('Remate posterior de concreto',4.30,.17,9.45,-2.10,4.30,.53,beige);
+    piece('Zócalo azul inferior',.44,.12,10.85,.20,.06,0,darkBlue);
+    // White raised hexagonal emblem, with the familiar inset blue SENATI mark.
+    const mark=new THREE.Shape();for(let i=0;i<6;i++){const a=i*Math.PI/3,u=Z(.57*Math.cos(a)),v=.57*Math.sin(a);i?mark.lineTo(u,v):mark.moveTo(u,v);}mark.closePath();
+    const emblem=new THREE.Mesh(new THREE.ExtrudeGeometry(mark,{depth:.075,bevelEnabled:false}),white);
+    emblem.name='Isotipo SENATI en relieve';emblem.rotation.y=Math.PI/2;emblem.position.set(X(.425),4.96,Z(3.04));emblem.castShadow=true;school.add(emblem);
+    const markCanvas=document.createElement('canvas');markCanvas.width=markCanvas.height=256;const mc=markCanvas.getContext('2d');mc.clearRect(0,0,256,256);mc.strokeStyle='#123478';mc.lineWidth=22;mc.lineCap='square';mc.lineJoin='miter';mc.beginPath();for(const [i,[x,y]] of [[190,76],[87,76],[65,117],[181,137],[159,180],[66,180]].entries())i?mc.lineTo(x,y):mc.moveTo(x,y);mc.stroke();
+    const mt=new THREE.CanvasTexture(markCanvas);mt.colorSpace=THREE.SRGBColorSpace;const markFace=new THREE.Mesh(new THREE.PlaneGeometry(Z(1.10),1.10),new THREE.MeshBasicMaterial({map:mt,transparent:true,alphaTest:.08,depthWrite:false}));markFace.name='Marca azul del isotipo';markFace.rotation.y=Math.PI/2;markFace.position.set(X(.425)+.079,4.96,Z(3.04));school.add(markFace);
+    // Letter faces with a painted extrusion/shadow, text set exactly as in the reference.
+    function lettering(name,lines,w,h,z,y,font,align='center'){
+      const c=document.createElement('canvas');c.width=2048;c.height=Math.round(2048*h/w);const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.font='900 '+Math.round(c.height*font)+'px Arial';ctx.textAlign=align;ctx.textBaseline='middle';
+      const px=align==='left'?42:c.width/2,step=c.height/lines.length;
+      for(const [i,t] of lines.entries()){const py=step*(i+.5);ctx.fillStyle='#142741';ctx.fillText(t,px+13,py+17,c.width-85);ctx.fillStyle='#a7a393';ctx.fillText(t,px+6,py+8,c.width-85);ctx.fillStyle='#eee8d6';ctx.fillText(t,px,py,c.width-85);}
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const o=new THREE.Mesh(new THREE.PlaneGeometry(Z(w),h),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.08,depthWrite:false}));o.name=name;o.rotation.y=Math.PI/2;o.position.set(X(.43),y,Z(z));school.add(o);
+    }
+    lettering('Texto SENATI',['SENATI'],3.1,.67,3.04,3.92,.81);
+    lettering('Texto Escuela de Administración Industrial',['Escuela de','Administración','Industrial'],5.55,2.0,-1.30,4.68,.29,'left');
+    // Small blue awning, recessed dark windows and three supports.
+    piece('Hueco oscuro bajo toldo',.045,.56,2.52,.435,2.15,1.90,dark);
+    for(const z of [.95,1.90,2.85])piece('Marco de ventana bajo toldo',.065,.59,.055,.46,2.15,z,darkBlue);
+    const awning=piece('Toldo azul inclinado',.75,.14,2.73,.82,2.48,1.90,blueRoof);awning.rotation.z=-.17;
+    for(const z of [.65,1.90,3.15]){beam(school,[X(.45),1.77,Z(z)],[X(1.16),2.42,Z(z)],.055,darkBlue);}
+    // Red extinguisher cabinet, cylinder, glass aperture, and two safety plates.
+    piece('Gabinete rojo de extintor',.25,.87,.50,.55,1.15,-3.72,red);
+    piece('Hueco negro del gabinete',.025,.67,.35,.687,1.15,-3.72,dark);
+    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.47,12),red);bottle.name='Extintor de la escuela';bottle.position.set(X(.70),1.12,Z(-3.72));school.add(bottle);
+    piece('Etiqueta del extintor',.03,.16,.14,.79,1.19,-3.72,white);
+    piece('Visor transparente del gabinete',.018,.68,.36,.81,1.15,-3.72,new THREE.MeshPhysicalMaterial({color:'#c9d7df',roughness:.27,transparent:true,opacity:.18,depthWrite:false}));
+    for(const z of [-3.72,-4.15])piece('Placa de seguridad',.03,.30,.22,.45,2.13,z,white);
+    piece('Placa eléctrica lateral',.035,.37,.34,.45,2.34,4.32,metal);
+    // Low wall ends before the cafe corridor. The open strip above and beyond it reveals the cafe.
+    piece('Murete azul hacia cafetería',.43,.79,1.62,.20,.395,-6.28,blue,true);
+    piece('Remate del murete',.47,.06,1.66,.20,.82,-6.28,darkBlue);
+    // Short sloped blue return behind the low wall, not across the entrance.
+    const retShape=new THREE.Shape();retShape.moveTo(0,0);retShape.lineTo(Z(1.45),0);retShape.lineTo(Z(1.45),.81);retShape.lineTo(0,2.04);retShape.closePath();
+    const ret=new THREE.Mesh(new THREE.ExtrudeGeometry(retShape,{depth:X(.22),bevelEnabled:false}),blue);ret.name='Retorno inclinado junto al árbol';ret.rotation.y=Math.PI/2;ret.position.set(X(-1.45),0,Z(-5.02));school.add(ret);
+    // Tree behind the low wall, outside the open lateral corridor.
+    const arbor=tree(-49.0,9.72,0,false,true,6.65);arbor.name='Árbol florido de Administración Industrial';
+    // Handrail at left edge; retain the existing plaza height and walking system.
+    for(const x of [.95,2.25,3.50])beam(school,[X(x),0,Z(5.82)],[X(x),.94,Z(5.82)],.036,metal);
+    beam(school,[X(.95),.94,Z(5.82)],[X(3.50),.94,Z(5.82)],.044,metal);
+    // Two overhead projectors along the roof line.
+    for(const z of [2.3,-1.9]){beam(school,[X(-.12),6.16,Z(z)],[X(-.12),6.96,Z(z)],.035,metal);piece('Foco sobre fachada',.27,.18,.36,.02,6.98,z,dark);piece('Difusor de foco',.025,.12,.27,.17,6.97,z,white);}
+  }
   // END CAFETERIA PHOTO UPDATE
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}
   const container=group('Contenedor gris de apoyo',X(-49),0,Z(-15));box(container,5.5,2.8,2.7,0,1.4,0,M.stone,true);for(let x=-2.65;x<2.7;x+=.25)box(container,.035,2.7,.04,x,1.4,1.37,M.concrete);
