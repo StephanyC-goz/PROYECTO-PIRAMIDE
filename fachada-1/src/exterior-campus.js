@@ -302,11 +302,11 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // Cotas aproximadas derivadas de la foto, no de un levantamiento métrico.
   {
     const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));
-    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R16';
-    const blue=mat('#00469b',.88),blueDark=mat('#103878',.88),plaster=mat('#898276',.96),soffit=mat('#b7b7ac',.87);
+    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R17';
+    const blue=mat('#123b79',.96),blueDark=mat('#103366',.92),plaster=mat('#898276',.96),soffit=mat('#b7b7ac',.87);
     const frame=mat('#242b30',.43,.52),chrome=mat('#bfc4c5',.30,.72),amber=mat('#ce8d36',.57),cap=mat('#843f36',.8),pebble=mat('#a39c90',.96);
-    const timber=mat('#9d7748',.75);timber.name='Madera cafetería';timber.userData.senatiSurface='wood';
-    const glass=new THREE.MeshPhysicalMaterial({color:'#a9c1bf',metalness:0,roughness:.21,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:.8,clearcoat:.25});
+    const timber=mat('#bda078',.82);timber.name='Madera cafetería';timber.userData.senatiSurface='wood';
+    const glass=new THREE.MeshPhysicalMaterial({color:'#a9c1bf',metalness:0,roughness:.21,transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:.8,clearcoat:.25});
     glass.userData.senatiAuthored=true;
     const shade=mat('#eeebe0',.9),interior=mat('#535753',.88),lamp=new THREE.MeshStandardMaterial({color:'#f0e5c7',emissive:'#fff0c8',emissiveIntensity:.65,roughness:.7});
     plaster.userData.senatiSurface='concrete';blue.userData.senatiSurface='concrete';frame.userData.senatiSurface='metal';pebble.userData.senatiSurface='concrete';
@@ -329,6 +329,20 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     // It does not overlap either security circle or change the main circulation.
     surface('Cafetería · piso y paso lateral',-52,3,7.6,12.2,0,'road');
     surface('Cafetería · terraza de concreto',-50.5,-5.65,10.1,6.5,0,'tile');
+    surface('Salida posterior pasadizo R17',-55.05,7.55,1.75,2.30,0,'road');
+    surface('Conexión posterior al patio R17',-54.80,9.18,1.95,1.05,0,'road');
+    // Volumen superior del edificio izquierdo integrado al corredor, sin cerrar su salida.
+    part('Muro superior rugoso del edificio lateral',5.9,2.75,.34,-.55,6.50,5.68,plaster);
+    part('Canto superior del edificio lateral',5.9,.25,.62,-.55,7.94,5.62,plaster);
+    for(const x of [-2.95,-.85,1.25,2.35]){part('Pilar estructural izquierdo',.24,2.65,.48,x,6.47,5.42,plaster);part('Viga estructural izquierda',1.72,.20,.36,x+.62,5.44,5.40,plaster);}
+    for(const x of [-1.90,.20,1.85])part('Vano oscuro retranqueado nivel superior',1.32,1.54,.055,x,6.55,5.48,interior);
+    part('Techo bajo continuo del pasadizo',5.75,.16,2.25,-.38,2.80,4.39,soffit);
+    for(const x of [-2.25,-.65,.95])part('Luz del pasadizo',.28,.035,.46,x,2.70,4.36,lamp);
+    const redFire=mat('#a7282b',.78,.15);
+    for(const x of [1.75,2.15]){beam(cafe,[X(x),.10,Z(5.31)],[X(x),2.68,Z(5.31)],.055,redFire);for(const y of [.55,1.75,2.45])part('Abrazadera contra incendios',.15,.085,.12,x,y,5.31,redFire);}
+    part('Gabinete rojo pasadizo',.48,.83,.19,1.25,1.15,5.30,redFire);
+    part('Visor gabinete pasadizo',.31,.55,.025,1.25,1.15,5.19,glass);
+    const notice=board(cafe,'INFORMACIÓN\nSEGURIDAD',X(1.0),.68,X(.05),1.85,Z(5.36),'#245184',Math.PI);notice.name='Panel de avisos del pasadizo';
     part('Muro posterior de cafetería',.18,3.15,8.10,-2.40,1.575,-.95,interior,true);
     part('Muro lateral derecho azul',4.75,3.15,.18,0,1.575,-5.03,blue,true);
     part('Muro lateral del salón hacia pasillo',4.75,3.15,.18,0,1.575,3.12,blueDark,true);
@@ -340,12 +354,20 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       for(const y of [1.16,2.50])part('Marco horizontal lateral',1.28,.065,.085,x,y,5.39,frame);
     }
     // Main glazed elevation, with an actual opening into the cafe and an open corridor.
-    for(const [i,[z0,z1]] of [[-4.88,-3.20],[-3.15,-1.47],[-1.42,.26],[.31,1.13]].entries())pane('Mampara cafetería '+(i+1),2.42,z0,z1,.09,2.77);
-    part('Jamba azul central',.26,2.91,.42,2.44,1.455,-1.58,blue,true);
+    // A: pasadizo 3.24..5.42; B: acceso 1.30..2.96; C: ventanal central -1.80..1.15; D: ventanal derecho -4.88..-2.42.
+    for(const [i,[z0,z1]] of [[-4.88,-3.72],[-3.67,-2.46],[-1.80,-.36],[-.31,1.13]].entries())pane('Mampara cafetería '+(i+1),2.42,z0,z1,.09,2.77);
+    part('Jamba azul central',.34,2.91,.66,2.44,1.455,-2.13,blue,true);
+    part('Inserto beige vertical de columna',.035,1.58,.29,2.635,1.25,-2.13,plaster);
     part('Jamba azul derecha',.27,2.91,.32,2.44,1.455,-5.02,blue,true);
     part('Jamba azul izquierda del acceso',.28,2.91,.24,2.44,1.455,3.11,blue,true);
     // Two sliding leaves represented parked at the opening edges, no blocking plane across entrance.
-    pane('Hoja de acceso recogida',2.23,2.78,3.0,.10,2.76);
+    // Puertas correderas automáticas de vidrio. Estado local derivado de proximidad, sin cambiar el protocolo LAN.
+    const doors=[];for(const side of [-1,1]){const g=new THREE.Group();g.name='Puerta corredera de acceso '+side;g.userData.photoReference='CAFETERIA-R13';cafe.add(g);const z=2.04+side*.43;
+      box(g,X(.045),2.50,Z(.83),0,1.28,0,glass);for(const u of [-.415,.415])box(g,X(.085),2.59,Z(.048),0,1.29,Z(u),frame);for(const y of [.035,2.54])box(g,X(.085),.065,Z(.86),0,y,0,frame);for(const y of [1.10,1.29])box(g,X(.052),.058,Z(.77),0,y,0,amber);box(g,X(.12),.38,.045,X(.04),1.22,Z(-side*.31),chrome);
+      g.position.set(X(2.32),0,Z(z+side*.83));doors.push({g,z,side});}
+    const obstruction={x0:X(-49.73),x1:X(-49.63),z0:Z(4.18),z1:Z(5.96)};let openness=1,lastDoorTime=null,closed=false;
+    cafe.userData.updateDoors=(time,player)=>{const near=!player||Math.hypot((player.x-X(-49.68))/sx,(player.z-Z(5.04))/sz)<2.05;const dt=lastDoorTime===null?.03:Math.max(0,Math.min(.08,(time-lastDoorTime)/1000));lastDoorTime=time;openness=THREE.MathUtils.clamp(openness+(near?1:-1)*dt*2.7,0,1);for(const {g,z,side} of doors)g.position.z=Z(z+side*.83*openness);if(near&&closed){const i=collisions.indexOf(obstruction);if(i>=0)collisions.splice(i,1);closed=false;}else if(!near&&openness<.03&&!closed){collisions.push(obstruction);closed=true;}};
+    part('Carril superior puertas',.14,.075,3.24,2.31,2.67,2.04,frame);
     part('Dintel de acceso',.16,.12,1.68,2.46,2.80,2.06,frame);
     part('Umbral sin desnivel',.48,.024,1.55,2.43,.012,2.01,chrome);
     // Blue fascia continuous across restaurant and passage, with deep projecting soffit.
@@ -353,17 +375,18 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     part('Techo y volado de cafetería',5.83,.20,10.66,.04,3.43,.19,blueDark);
     part('Sofito claro del volado',.94,.12,10.46,2.50,2.71,.19,soffit);
     part('Remate superior azul',.73,.075,10.59,2.69,3.53,.19,blueDark);
+    for(const z of [-4.77,4.72]){part('Luminaria exterior de marquesina',.19,.29,.38,3.09,3.23,z,plaster);part('Difusor luminaria exterior',.05,.20,.29,3.20,3.22,z,lamp);}
     for(const z of [-4.15,-2.1,.15,2.12,4.35])part('Luminaria bajo marquesina',.32,.035,.48,2.53,2.63,z,lamp);
     // The sign is drawn at its native wide ratio, with the campus' stylized hexagonal mark.
     const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=192;
     const ctx=canvas.getContext('2d');ctx.clearRect(0,0,2048,192);ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='900 112px Arial';ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='#102346';ctx.fillStyle='#e6e2d5';
-    ctx.strokeText('CAFETERÍA',625,100,1000);ctx.fillText('CAFETERÍA',625,96,1000);
+    ctx.font='700 126px Arial';ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='#102346';ctx.fillStyle='#e6e2d5';
+    ctx.strokeText('CAFETERÍA',760,100,900);ctx.fillText('CAFETERÍA',760,96,900);
     const cx=1300,cy=96,r=69;ctx.beginPath();for(let i=0;i<6;i++){const t=i*Math.PI/3;const xx=cx+r*Math.cos(t),yy=cy+r*Math.sin(t);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.closePath();ctx.fill();
     ctx.strokeStyle='#17396d';ctx.lineWidth=14;ctx.lineCap='square';ctx.beginPath();ctx.moveTo(cx+r*.45,cy-r*.34);ctx.lineTo(cx-r*.30,cy-r*.34);ctx.lineTo(cx-r*.42,cy-r*.05);ctx.lineTo(cx+r*.42,cy+r*.05);ctx.lineTo(cx+r*.30,cy+r*.34);ctx.lineTo(cx-r*.45,cy+r*.34);ctx.stroke();
-    ctx.font='900 105px Arial';ctx.fillStyle='#e6e2d5';ctx.strokeStyle='#102346';ctx.lineWidth=7;ctx.strokeText('SENATI',1660,100,620);ctx.fillText('SENATI',1660,96,620);
+    ctx.font='700 108px Arial';ctx.fillStyle='#e6e2d5';ctx.strokeStyle='#102346';ctx.lineWidth=7;ctx.strokeText('SENATI',1660,100,620);ctx.fillText('SENATI',1660,96,620);
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(Z(10.20),.64),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:.08}));sign.name='Letrero CAFETERÍA · isotipo · SENATI';sign.position.set(X(3.043),3.10,Z(.19));sign.rotation.y=Math.PI/2;cafe.add(sign);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(Z(10.20),.64),new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:.08,roughness:.56,metalness:.35}));sign.name='Letrero CAFETERÍA · isotipo · SENATI';sign.position.set(X(3.043),3.10,Z(.19));sign.rotation.y=Math.PI/2;cafe.add(sign);
     // Glyph silhouettes become real sidewall geometry; canvas only supplies the painted letter faces.
     const mask=document.createElement('canvas');mask.width=512;mask.height=48;const mc=mask.getContext('2d');mc.drawImage(canvas,0,0,512,48);
     const pixels=mc.getImageData(0,0,512,48)?.data;
@@ -373,8 +396,12 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       if(verts.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.computeVertexNormals();const relief=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#c7c5bb',roughness:.65,side:THREE.DoubleSide}));relief.name='Relieve tridimensional de letras cafetería';relief.position.copy(sign.position);relief.position.x+=depth;relief.rotation.y=Math.PI/2;relief.castShadow=true;cafe.add(relief);sign.position.x+=depth+.002;}}
     // Small sawtooth roof silhouettes behind the frontal fascia.
     for(const z of [-3.15,-.05]){
-      const roof=part('Cubierta inclinada posterior',4.25,.12,3.20,-.62,4.02,z,soffit);roof.rotation.x=.27;
-      part('Remate azul de cubierta',4.27,.15,.13,-.62,4.45,z+1.52,blue);
+      const roof=part('Cubierta inclinada posterior',4.25,.12,3.20,-.62,4.02,z,blueDark);roof.rotation.x=.27;
+      // Closed triangular industrial gables and corrugated visible end faces, no floating roof strips.
+      const sh=new THREE.Shape();sh.moveTo(-Z(1.55),0);sh.lineTo(Z(1.55),0);sh.lineTo(Z(1.55),.84);sh.closePath();
+      const endWall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:X(.10),bevelEnabled:false}),plaster);endWall.rotation.y=Math.PI/2;endWall.position.set(X(1.48),3.48,Z(z));cafe.add(endWall);endWall.name='Tímpano metálico de cubierta';
+      for(let j=0;j<15;j++){const zz=-1.45+j*.20,h=(1.55-zz)*.27;part('Nervadura de tímpano',.035,h,.038,1.59,3.48+h/2,z+zz,frame);}
+      const edge=part('Remate azul de cubierta',.14,.13,3.25,1.57,4.02,z,blue);edge.rotation.x=.27;
     }
     // Interior visible through the glazing: counter, cabinets, tables and subdued fixtures.
     part('Mostrador de atención',.72,1.00,3.8,-1.38,.50,-2.35,timber,true);
@@ -382,6 +409,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     part('Mueble del fondo',.27,1.92,2.8,-2.20,1.09,-2.5,interior);
     for(const z of [-3.65,-2.55,-1.45])part('Panel del menú interior',.055,.56,.95,-1.98,2.22,z,plaster);
     function action(name,x,y,z,meta){const a=new THREE.Group();a.name=name;a.position.set(X(x),y,Z(z));a.userData.campusAction=meta;cafe.add(a);return a;}
+    action('Avisos del pasadizo',.25,0,4.85,{kind:'info',title:'Información del pasadizo',body:'Avisos de cafetería y seguridad. Consulta los canales oficiales.',range:1.05,priority:-2});
     action('Atención cafetería',-.50,0,-1.35,{kind:'vending',machine:'cafe',title:'Menú de cafetería',range:1.3,priority:-3});
     for(const z of [-3.65,-2.55,-1.45]){const a=board(cafe,'CAFETERÍA\nMENÚ VIRTUAL',Z(.84),.42,X(-1.95),2.22,Z(z),'#26384a',Math.PI/2);a.name='Menú sobre mostrador';}
     for(const [z,machine,color] of [[1.55,'drink','#245b9f'],[.78,'snack','#56626a']]){
@@ -393,8 +421,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const tableGeo=new THREE.CylinderGeometry(.51,.51,.10,16),postGeo=new THREE.CylinderGeometry(.045,.045,.75,10);
     function cylinder(name,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.name=name;o.position.set(X(x),y,Z(z));o.castShadow=o.receiveShadow=true;cafe.add(o);return o;}
     function table(x,z,patio=false){
-      cylinder('Mesa redonda de cafetería',tableGeo,patio?timber:plaster,x,.77,z);
-      cylinder('Pie de mesa',postGeo,frame,x,.38,z);
+      part('Mesa rectangular de cafetería',.72,.065,1.12,x,.76,z,patio?timber:plaster);
+      for(const dx of [-.27,.27])for(const dz of [-.46,.46])part('Pata metálica de mesa',.045,.72,.045,x+dx,.36,z+dz,frame);
       // Collision approximates the table footprint only; surrounding chairs are visual.
       const cx=X(-52+x),cz=Z(3+z);collisions.push({x0:cx-.46,x1:cx+.46,z0:cz-.46,z1:cz+.46});
       for(const side of [-1,1]){
@@ -405,21 +433,33 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       }
     }
     table(.25,-3.65);table(.25,-.38);
-    // Terrace on the right of the photograph, at the same plaza level.
-    const wallX=5.35,zFront=-8.0;
-    part('Murete frontal de terraza · piedra',.40,.53,5.9,wallX,.265,zFront,pebble,true);
-    part('Coronación rojiza del murete',.52,.10,6.01,wallX,.58,zFront,cap);
-    part('Retorno lateral del murete',4.75,.53,.39,3.16,.265,-10.90,pebble,true);
-    part('Coronación rojiza lateral',4.85,.10,.52,3.16,.58,-10.90,cap);
-    for(const z of [-5.20,-7.20,-9.20,-10.74])part('Poste de baranda',.045,.51,.045,wallX-.10,.87,z,chrome);
-    part('Pasamanos de terraza',.065,.055,5.58,wallX-.10,1.10,-7.97,chrome);
-    const umbrellaGeo=new THREE.ConeGeometry(1.28,.36,8);
-    for(const [x,z] of [[.18,-7.20],[2.68,-9.15]]){
-      table(x,z,true);
-      part('Mástil de sombrilla',.06,2.35,.06,x,1.19,z,frame);
-      const umbrella=cylinder('Sombrilla blanca octogonal',umbrellaGeo,shade,x,2.40,z);umbrella.scale.set(1.12,1,1.02);
-      cylinder('Remate superior de sombrilla',new THREE.SphereGeometry(.055,8,6),shade,x,2.62,z);
+    // R17 angular architectural seating: 45 cm top, broad reddish coping and matching plinth.
+    const paving=mat('#804e43',.94);paving.userData.senatiSurface='concrete';
+    // Reddish inset, located in the foreground of the existing terrace; elevation is walkable.
+    part('Pavimento rojizo de descanso',1.30,.035,6.8,4.45,.018,-7.50,paving);
+    function seatWall(name,x,z,w,d){part(name,w,.36,d,x,.23,z,pebble,true);part('Base rojiza de banca',w+.025,.08,d+.025,x,.04,z,cap);part('Coronación rojiza de banca',w+.09,.075,d+.09,x,.4125,z,cap);}
+    seatWall('Murete frontal de terraza · piedra',5.35,-6.45,.55,3.3);
+    seatWall('Giro angular de banca',4.95,-8.10,1.30,.55);
+    seatWall('Banca continua derecha',4.55,-9.52,.55,2.84);
+    seatWall('Retorno lateral del murete',2.65,-10.95,3.25,.55);
+    for(const z of [-5.25,-6.30,-7.35])action('Banca arquitectónica R17',5.35,0,z,{kind:'bench',title:'Sentarse · banca de concreto cafetería',seatTop:.45,yaw:-Math.PI/2,range:1.2});
+    for(const z of [-8.85,-9.85])action('Banca arquitectónica R17',4.55,0,z,{kind:'bench',title:'Sentarse · banca de concreto cafetería',seatTop:.45,yaw:-Math.PI/2,range:1.2});
+    action('Banca arquitectónica R17',3.15,0,-10.95,{kind:'bench',title:'Sentarse · banca de concreto cafetería',seatTop:.45,yaw:Math.PI,range:1.2});
+    part('Base azul bajo baranda del ventanal',.37,.26,3.5,3.48,.13,-2.25,blue,true);
+    for(const z of [-.58,-1.7,-2.8,-3.9])part('Poste acero inoxidable',.045,.69,.045,3.48,.605,z,chrome);
+    part('Pasamanos de acero inoxidable',.07,.06,3.50,3.48,.97,-2.25,chrome);
+    // Two sets of tables preserved, with one large square cream umbrella and a smaller rear canopy.
+    for(const [x,z] of [[.18,-7.20],[2.68,-9.15]])table(x,z,true);
+    for(const [x,z,w] of [[1.16,-7.52,3.20],[-.55,-9.55,2.20]]){
+      part('Mástil de sombrilla',.055,2.35,.055,x,1.175,z,frame);
+      const v=[-w/2,0,-w/2,w/2,0,-w/2,w/2,0,w/2,-w/2,0,w/2,0,.40,0],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex([0,4,1,1,4,2,2,4,3,3,4,0]);g.computeVertexNormals();const u=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#e7e2d1',roughness:.96,side:THREE.DoubleSide}));u.name='Sombrilla cuadrangular crema';u.position.set(X(x),2.35,Z(z));u.castShadow=true;cafe.add(u);
+      for(const dx of [-1,1])for(const dz of [-1,1])beam(cafe,[X(x),2.48,Z(z)],[X(x+dx*w/2),2.35,Z(z+dz*w/2)],.018,frame);
+      cylinder('Remate superior de sombrilla',new THREE.SphereGeometry(.05,8,6),shade,x,2.80,z);
     }
+    // Small flush planter and technical covers rather than generic decorations.
+    part('Jardinera rectangular integrada',.80,.025,1.10,6.10,.016,-5.05,mat('#77664d',.96));
+    const plants=new THREE.InstancedMesh(leafGeo,M.leaf,22),d=new THREE.Object3D();for(let i=0;i<22;i++){d.position.set(X(6.10+(i%4-1.5)*.16),.11+(i%3)*.04,Z(-5.50+Math.floor(i/4)*.18));d.scale.set(.12,.13,.12);d.updateMatrix();plants.setMatrixAt(i,d.matrix);}plants.instanceMatrix.needsUpdate=true;cafe.add(plants);
+    for(const [x,z,w] of [[3.10,4.15,.66],[5.1,3.8,.62]]){part('Marco de registro técnico',w,.016,.58,x,.009,z,frame);part('Tapa de registro técnico',w-.06,.018,.52,x,.017,z,plaster);}
     // Small planter and blue bins, kept against the facade away from the access.
     part('Jardinera pequeña de la terraza',.65,.32,.93,3.62,.16,-5.25,cap,true);
     for(let i=0;i<6;i++){const plant=new THREE.Mesh(leafGeo,M.leaf);plant.name='Vegetación de jardinera cafetería';plant.position.set(X(3.62+(i%2-.5)*.24),.45+(i%3)*.035,Z(-5.58+i*.13));plant.scale.set(.16,.22,.13);cafe.add(plant);}
@@ -575,8 +615,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     function part(n,w,h,d,x,y,z,m,solid=false){const o=box(zone,X(w),h,Z(d),X(x),y,Z(z),m,solid);o.name=n;return o;}
     function mark(n,x,z,meta){const o=new THREE.Group();o.name=n;o.position.set(X(x),0,Z(z));o.userData.campusAction=meta;zone.add(o);return o;}
     // Close the view beyond the open side corridor, not the circulation in front of it.
-    part('Fondo gris del paso lateral',.20,4.60,2.20,-55.50,2.30,8.45,stone,true);
-    part('Remate de cubierta del pasaje',1.05,.18,2.24,-55.10,4.64,8.45,metal);
+    // R17 elimina solamente el tapón ficticio R16: paso libre a la salida posterior.
+    part('Remate de cubierta del pasaje',1.05,.18,2.24,-55.10,2.81,7.55,metal);
     // The side of the staircase seen from the plaza: continuous beige volume, blue diagonal base.
     const profile=new THREE.Shape();profile.moveTo(Z(0),0);profile.lineTo(Z(2.10),0);profile.lineTo(Z(2.10),.70);profile.lineTo(0,2.42);profile.closePath();
     const skirt=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:X(.12),bevelEnabled:false}),blue);skirt.name='Zócalo azul diagonal junto a cafetería';skirt.rotation.y=Math.PI/2;skirt.position.set(X(-54.36),0,Z(11.12));zone.add(skirt);
@@ -602,6 +642,17 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     }
     palm(-49.9,-11.60,7.8);palm(-48.70,-9.55,6.65);
     clustered(zone,42,[X(-48.55),2.1,Z(-10.8)],.89,leaf);
+    // Posterior blue building behind terrace: separate depth from cafeteria, constrained to existing campus bounds.
+    part('Edificio azul posterior terraza',.32,4.55,6.0,-55.45,2.275,-6.55,blue,true);
+    part('Zócalo beige edificio posterior',.36,1.15,6.0,-55.42,.575,-6.55,stone);
+    part('Remate superior edificio posterior',.65,.20,6.15,-55.36,4.59,-6.55,blue);
+    for(const z of [-8.45,-6.85,-5.25]){part('Marco negro ventana posterior',.09,.90,.88,-55.24,3.25,z,frame);part('Cristal ventana posterior',.035,.76,.72,-55.18,3.25,z,M.glass);part('Montante ventana posterior',.06,.78,.04,-55.15,3.25,z,frame);}
+    for(let j=0;j<14;j++){const z=-9.40+j*.43;beam(zone,[X(-55.37),4.69,Z(z)],[X(-55.37),5.05,Z(z+.21)],.014,metal);beam(zone,[X(-55.37),5.05,Z(z+.21)],[X(-55.37),4.69,Z(z+.43)],.014,metal);}
+    // Dense right tree has a grounded trunk and multiple branching volumes; sparse tree behind the umbrellas.
+    const rightTree=new THREE.Group();rightTree.name='Árbol denso extremo derecho R17';rightTree.position.set(X(-49.55),.53,Z(-12.10));rightTree.userData.photoReference='CAFETERIA-R13';zone.add(rightTree);
+    beam(rightTree,[0,0,0],[.14,4.5,.08],.17,bark);for(let j=0;j<7;j++){const a=j*2.4,dx=Math.cos(a),dz=Math.sin(a);beam(rightTree,[.10,2.0+j*.27,0],[dx*1.1,4.4+j*.20,dz*.85],.065,bark);clustered(rightTree,23,[dx*.85,4.5+j*.20,dz*.70],.75,leaf);}
+    const bare=new THREE.Group();bare.name='Árbol posterior de ramas finas';bare.position.set(X(-54.4),0,Z(-8.70));bare.userData.photoReference='CAFETERIA-R13';zone.add(bare);beam(bare,[0,0,0],[.18,3.75,0],.10,bark);
+    for(let j=0;j<11;j++){const a=j*2.399963,dx=Math.cos(a),dz=Math.sin(a),y=2.15+j*.12;beam(bare,[.1,y,0],[dx*.95,y+1.2,dz*.82],.035,bark);for(let k=0;k<3;k++)beam(bare,[dx*.67,y+.82,dz*.57],[dx*(1.1+k*.12)+dz*.24,y+1.25+k*.15,dz*(1.0+k*.08)-dx*.24],.015,bark);}
     // Industrial longitudinal roof behind the existing grey container, no invented interior.
     surface('Plataforma industrial junto a cafetería',-53.48,-14.65,4.80,11.0,0,'road');
     part('Cerramiento posterior industrial',.20,3.40,10.60,-55.15,1.70,-14.75,stone,true);
@@ -631,15 +682,15 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     mark('Panel de comunicados',-49.4,19.45,{kind:'info',title:'Comunicados de Administración Industrial',body:'Consulta los avisos y horarios en los canales oficiales de tu escuela. Panel de simulación.',range:1.35,priority:-2});
     for(const z of [15.5,17,18.5])mark('Banco patio',-47.87,z,{kind:'bench',title:'Sentarse · banco del patio',seatTop:.55,yaw:Math.PI/2,range:1.4});
     // Simple 3D geographic relief, not a photographic backdrop. Outside walkable bounds.
-    const ridge=group('Relieve lejano de Lima R16',X(-98),-1.3,0);ridge.userData.visualOnly=true;
-    for(let layer=0;layer<2;layer++){const v=[],indices=[],n=38;for(let i=0;i<=n;i++){const z=-90+i*180/n,y=12+9*Math.sin(i*.52+layer)+5*Math.cos(i*.87)+3*Math.sin(i*1.7);v.push(-layer*26,0,Z(z),-layer*26-X(6+5*Math.sin(i*.45)),Math.max(4,y+layer*6),Z(z));if(i<n){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(indices);g.computeVertexNormals();const o=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:layer?'#8a8990':'#777b7e',roughness:1,side:THREE.DoubleSide}));ridge.add(o);}
+    const ridge=group('Relieve lejano de Lima R16',X(-187),-1.3,0);ridge.userData.visualOnly=true;
+    for(let layer=0;layer<2;layer++){const v=[],indices=[],n=90;for(let i=0;i<=n;i++){const z=-160+i*320/n,y=12+5*Math.sin(i*.17+layer)+2.5*Math.cos(i*.34)+1.4*Math.sin(i*.69);v.push(-layer*26,0,Z(z),-layer*26-X(6+5*Math.sin(i*.45)),Math.max(4,y+layer*6),Z(z));if(i<n){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(indices);g.computeVertexNormals();const o=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:layer?'#a6a8ae':'#92969e',roughness:1,side:THREE.DoubleSide}));ridge.add(o);}
     // Two lightweight local NPCs: cashier behind counter and a walking student on clear plaza strip.
     const skin=mat('#ba8e6b',.85),shirt=mat('#145395',.87),pants=mat('#26323d',.89),hair=mat('#3a3029',.94);
     function npc(n,x,z,yaw){const g=new THREE.Group();g.name=n;g.position.set(X(x),0,Z(z));g.rotation.y=yaw;zone.add(g);
       const torso=box(g,.39,.52,.24,0,1.12,0,shirt);const head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),skin);head.position.y=1.52;g.add(head);const cap=new THREE.Mesh(new THREE.SphereGeometry(.172,12,8,0,Math.PI*2,0,Math.PI*.52),hair);cap.position.y=1.55;g.add(cap);const limbs=[];
       for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.25,1.34,0);g.add(arm);box(arm,.12,.43,.13,0,-.21,0,skin);const leg=new THREE.Group();leg.position.set(side*.105,.86,0);g.add(leg);box(leg,.17,.72,.19,0,-.36,0,pants);box(leg,.18,.11,.25,0,-.75,.03,frame);limbs.push(arm,leg);}g.traverse(o=>{if(o.isGroup)o.userData.photoReference='CAFETERIA-R13';});return {g,limbs};}
     const cashier=npc('NPC atención de cafetería',-54.02,.3,Math.PI/2),student=npc('NPC estudiante del patio',-45.3,.1,0);
-    root.userData.tickCafeR16=(time)=>{const t=time*.001;for(let i=0;i<moving.length;i++){moving[i].rotation.z=.022*Math.sin(t*1.15+i);moving[i].rotation.x=.013*Math.cos(t*.92+i);}cashier.limbs[0].rotation.x=-.2-.18*Math.sin(t*2);const phase=t*.42;student.g.position.z=Z(.4+1.65*Math.sin(phase));student.g.rotation.y=Math.cos(phase)>0?0:Math.PI;const swing=.45*Math.sin(t*7);student.limbs[0].rotation.x=swing;student.limbs[1].rotation.x=-swing;student.limbs[2].rotation.x=-swing;student.limbs[3].rotation.x=swing;};
+    root.userData.tickCafeR16=(time,player)=>{root.getObjectByName('Cafetería y caseta técnica')?.userData.updateDoors?.(time,player);const t=time*.001;for(let i=0;i<moving.length;i++){moving[i].rotation.z=.022*Math.sin(t*1.15+i);moving[i].rotation.x=.013*Math.cos(t*.92+i);}cashier.limbs[0].rotation.x=-.2-.18*Math.sin(t*2);const phase=t*.42;student.g.position.z=Z(.4+1.65*Math.sin(phase));student.g.rotation.y=Math.cos(phase)>0?0:Math.PI;const swing=.45*Math.sin(t*7);student.limbs[0].rotation.x=swing;student.limbs[1].rotation.x=-swing;student.limbs[2].rotation.x=-swing;student.limbs[3].rotation.x=swing;};
   }
   // END CAFETERIA PHOTO UPDATE
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}

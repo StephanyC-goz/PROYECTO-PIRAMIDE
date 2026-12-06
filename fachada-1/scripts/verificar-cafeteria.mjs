@@ -11,8 +11,8 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  const cafe=site.root.getObjectByName('Cafetería y caseta técnica');assert(cafe);
  assert.equal(cafe.userData.photoReference,'CAFETERIA-R13');
  const find=n=>cafe.getObjectByName(n);
- for(const n of ['Letrero CAFETERÍA · isotipo · SENATI','Marquesina azul frontal','Mampara cafetería 1','Muro alto del corredor izquierdo','Murete frontal de terraza · piedra','Sombrilla blanca octogonal','Mostrador de atención'])assert(find(n),n);
- assert.equal(cafe.children.filter(o=>o.name==='Sombrilla blanca octogonal').length,2);
+ for(const n of ['Letrero CAFETERÍA · isotipo · SENATI','Marquesina azul frontal','Mampara cafetería 1','Muro alto del corredor izquierdo','Murete frontal de terraza · piedra','Sombrilla cuadrangular crema','Mostrador de atención'])assert(find(n),n);
+ assert.equal(cafe.children.filter(o=>o.name==='Sombrilla cuadrangular crema').length,2);
  assert(find('Mampara cafetería 1').material.transparent);
  const point=(x,z)=>({x:(-52+x)*sx,z:(3+z)*sz});
  const walk=(a,b)=>assert(site.canWalk(point(...a),point(...b),.18),'Paso debe quedar libre '+a+' a '+b);
@@ -39,12 +39,16 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  assert(!site.canWalk(s(-54.22,15),s(-53.34,15),.18),'Parapeto sólido');
  patio.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite));});
  school.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite));});
- assert.equal(cafe.userData.visualRevision,'CAFE-R16');const zone=site.root.getObjectByName('Plaza cafetería · reconstrucción R16');assert(zone);assert.equal(zone.userData.visualRevision,'PLAZA-R16');
+ assert.equal(cafe.userData.visualRevision,'CAFE-R17');const zone=site.root.getObjectByName('Plaza cafetería · reconstrucción R16');assert(zone);assert.equal(zone.userData.visualRevision,'PLAZA-R16');
  for(const n of ['Hidrante rojo cafetería','Cerramiento posterior industrial','Nervaduras de cerramiento metálico','NPC atención de cafetería','NPC estudiante del patio'])assert(zone.getObjectByName(n),n);
  assert.equal(zone.children.filter(o=>o.name==='Palmera de hojas tridimensionales').length,2);
  const actions=campusInteractions(site.root);assert.equal(actions.filter(a=>a.title==='Sentarse · silla de cafetería').length,8);assert(actions.some(a=>a.machine==='cafe'));assert(actions.some(a=>a.machine==='drink'));assert(actions.some(a=>a.machine==='snack'));assert.equal(actions.filter(a=>a.kind==='recycle').length,5);
  const session=createCampusSession();assert(purchaseVirtual(session,VIRTUAL_PRODUCTS.cafe[0]));assert.equal(session.credits,8);assert.equal(session.items[0],'Sándwich');const restored=restoreProgress(serializeProgress(session));assert.equal(restored.items[0],'Sándwich');assert.equal(restored.vendingLedger[0].name,'Sándwich');assert.equal(inventorySlots(restored.items).find(i=>i.name==='Sándwich').count,1);assert(!purchaseVirtual(session,{name:'Café',price:99}));site.root.userData.tickCafeR16(1000);
  assert(site.canWalk(point(3.2,2.16),point(1.8,2.16),.18));
+ for(const n of ['Puerta corredera de acceso -1','Puerta corredera de acceso 1','Inserto beige vertical de columna','Techo bajo continuo del pasadizo','Giro angular de banca','Base azul bajo baranda del ventanal'])assert(find(n),n);
+ assert.equal(actions.filter(a=>a.title==='Sentarse · banca de concreto cafetería').length,6);
+ for(let x=-49;x>=-55.2;x-=.1)assert(site.canWalk(s(x+.1,7.3),s(x,7.3),.18),'Pasadizo continuo '+x);
+ for(let time=1100;time<2000;time+=50)site.root.userData.tickCafeR16(time,s(-43,0));assert(!site.canWalk(point(3.0,2.04),point(2.32,2.04),.18),'Puerta cerrada');site.root.userData.tickCafeR16(2050,s(-48.5,5.04));assert(site.canWalk(point(3.0,2.04),point(2.32,2.04),.18),'Puerta abre por proximidad');
  cafe.traverse(o=>{if(o.isMesh){assert(o.geometry.attributes.position.array.every(Number.isFinite));assert(o.position.toArray().every(Number.isFinite));}});
 }
 console.log('R16: plaza, accesos, escalera, acciones y compra virtual verificados en tres escalas.');
