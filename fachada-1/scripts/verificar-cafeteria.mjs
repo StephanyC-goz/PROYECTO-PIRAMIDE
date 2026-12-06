@@ -33,7 +33,7 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  for(const n of ['Muro alto derecho de concreto','Losa superior y voladizo posterior','Cartelera COMUNICADOS','Tramo inferior · peldaño 1','Tramo superior · peldaño 9','Descanso intermedio','Descanso superior','Contenedor reciclaje 5'])assert(patio.getObjectByName(n),n);
  assert(site.canWalk(s(-50.1,9.5),s(-50.1,11.4),.18),'Acceso libre al patio');
  assert(site.canWalk(s(-49.6,11.4),s(-49.6,13),.18),'Circulación junto al árbol');
- assert(!site.canWalk(s(-50.1,14.28),s(-50.65,14.28),.18),'Tronco sólido');
+ assert(!site.canWalk(s(-49.6,10.65),s(-48.62,10.65),.18),'Tronco sólido');
  for(let z=10.85;z<18.95;z+=.08)assert(site.canWalk(s(-54.22,z),s(-54.22,z+.08),.18),'Escalera transitable en z='+z);
  assert(Math.abs(site.heightAt(-54.22*sx,18.8*sz)-3.06)<.001,'Cota superior 3.06 m');
  assert(!site.canWalk(s(-54.22,15),s(-53.34,15),.18),'Parapeto sólido');

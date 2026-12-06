@@ -527,10 +527,10 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     part('Vierteaguas rojizo superior',7.7,.075,.12,-51.36,4.73,20.79,brown);
     // Existing R14 tree is replaced by a single tree in the actual open center.
     // El árbol se conserva en el patio; se añade follaje natural a su copa.
-    const treeGroup=tree(-50.65,14.28,0,false,true,6.15);treeGroup.name='Árbol central del patio R15';
-    part('Alcorque de tierra',1.03,.025,1.15,-50.65,.025,14.28,soil);
+    const treeGroup=tree(-48.62,10.65,.60,false,true,6.15);treeGroup.name='Árbol central del patio R15';
+    // El alcorque ahora es la jardinera azul R16 en la boca del patio.
     // Additional low foliage and irregular bark branching are visual only.
-    for(let i=0;i<7;i++){const o=new THREE.Mesh(leafGeo,green);o.name='Follaje bajo del árbol';o.scale.set(.52,.38,.52);o.position.set(X(-50.65)+Math.cos(i*2.4)*.62,3.35+(i%3)*.28,Z(14.28)+Math.sin(i*2.4)*.52);o.castShadow=true;root.add(o);}
+    for(let i=0;i<7;i++){const o=new THREE.Mesh(leafGeo,green);o.name='Follaje bajo del árbol';o.scale.set(.52,.38,.52);o.position.set(X(-48.62)+Math.cos(i*2.4)*.62,3.95+(i%3)*.28,Z(10.65)+Math.sin(i*2.4)*.52);o.castShadow=true;root.add(o);}
     // Two flights: 18 risers × 0.17 m = 3.06 m. Tread 0.29 m, 1.55 m clear width.
     // The height map is the existing exterior stairs surface, not solid obstacles per tread.
     const stairX=-54.22,stairW=1.55,step=.29,rise=.17,z0=11.15,mid=z0+9*step,second=mid+1.12,end=second+9*step,top=18*rise;
@@ -619,7 +619,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     surface('Vereda elevada cafetería R16',-44.9,-.5,1.0,8.7,.13,'road');
     for(const [z,len] of [[-3.65,2.2],[2.70,2.25]])part('Bordillo amarillo de vereda',.12,.13,len,-44.38,.065,z,yellow);
     // Hydrant is a volumetric landmark on the plaza, never inside a safety disk.
-    const hydrant=new THREE.Group();hydrant.name='Hidrante rojo cafetería';hydrant.position.set(X(-44.75),.13,Z(4.10));zone.add(hydrant);
+    const hydrant=new THREE.Group();hydrant.name='Hidrante rojo cafetería';hydrant.position.set(X(-44.75),0,Z(4.10));zone.add(hydrant);
     for(const [r1,r2,h,y] of [[.23,.25,.12,.06],[.12,.14,.95,.59],[.18,.15,.16,1.12]]){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),red);o.position.y=y;o.castShadow=true;hydrant.add(o);}
     for(const s of [-1,1]){const o=new THREE.Mesh(new THREE.CylinderGeometry(.10,.10,.18,12),red);o.rotation.z=Math.PI/2;o.position.set(s*.19,.82,0);hydrant.add(o);}
     collisions.push({x0:X(-44.75)-.24,x1:X(-44.75)+.24,z0:Z(4.1)-.24,z1:Z(4.1)+.24});
