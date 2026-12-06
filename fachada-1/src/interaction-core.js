@@ -151,6 +151,25 @@ export function poseSeatLeg(pivot,seated){
 
 export const VIRTUAL_PRODUCTS=Object.freeze({cafe:[{name:'Sándwich',price:4},{name:'Café',price:3},{name:'Agua',price:2},{name:'Jugo',price:3},{name:'Galletas',price:2}],drink:[{name:'Agua',price:2},{name:'Jugo',price:3},{name:'Bebida fría',price:3}],snack:[{name:'Galletas',price:2},{name:'Barra de cereal',price:3},{name:'Snack salado',price:3}]});
 export function createCampusSession(){return newProgress();}
+export const CAFE_MENU=Object.freeze([
+ {name:'Bebidas',products:[{name:'Café',price:3},{name:'Agua',price:2},{name:'Jugo',price:3}]},
+ {name:'Desayunos',products:[{name:'Desayuno virtual',price:5}]},
+ {name:'Sándwiches',products:[{name:'Sándwich',price:4},{name:'Sándwich de queso',price:5}]},
+ {name:'Bocadillos',products:[{name:'Galletas',price:2},{name:'Snack salado',price:3}]},
+ {name:'Postres',products:[{name:'Postre virtual',price:4}]},
+ {name:'Almuerzos',products:[{name:'Almuerzo virtual',price:8}]}
+]);
+export function openCafeMenu(panel,session,a){
+ const status=()=> 'Saldo: '+session.credits+' SenaPoints · Menú y precios ficticios de la simulación.';
+ function main(){panel.open('Cafetería SENATI',status(),[...CAFE_MENU.map((c,i)=>({key:String(i+1),label:c.name,value:i})),{key:'7',label:'Historial de pedidos',value:'history'}],i=>{
+ if(i==='history'){const rows=(session.vendingLedger||[]).slice(-8).reverse();panel.open('Historial de pedidos',rows.length?rows.map(p=>p.name+' · '+p.price+' SP').join(' | '):'Todavía no hay compras.',[{key:'1',label:'Volver al menú'}],main);return;}
+ const c=CAFE_MENU[i];if(!c)return;panel.open(c.name,status(),[...c.products.map((p,k)=>({key:String(k+1),label:p.name+' · '+p.price+' SP',value:k,disabled:session.credits<p.price})),{key:'0',label:'Volver',value:'back'}],k=>{
+ if(k==='back'){main();return;}const p=c.products[k];if(!p)return;panel.open('Confirmar pedido',p.name+' · '+p.price+' SP. '+status(),[{key:'1',label:'Confirmar',value:true},{key:'0',label:'Cancelar',value:false}],yes=>{
+ if(!yes){main();return;}if(!purchaseVirtual(session,p)){panel.open('Pedido no realizado','Saldo insuficiente o mochila llena.',[{key:'1',label:'Volver'}],main);return;}
+ interactionSound('buy');a.use?.();panel.open('Pedido entregado',p.name+' añadido a la mochila. '+status(),[{key:'1',label:'Consumir ahora',value:true},{key:'0',label:'Guardar en mochila',value:false}],consume=>{if(consume){const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);session.consumeVisualUntil=Date.now()+1800;}interactionSound('tap');}main();});
+ });});});}
+ main();return true;
+}
 export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||!Number.isInteger(session.credits)||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);if(Array.isArray(session.vendingLedger)){session.vendingLedger.push({name:product.name,price:product.price,at:Date.now()});if(session.vendingLedger.length>60)session.vendingLedger.shift();}return true;}
 export function toggleBrochure(session){session.brochure=!session.brochure;return session.brochure;}
 let audio=null,cafeNoise=null,cafeGain=null;
@@ -167,6 +186,7 @@ export function openCampusAction(panel,session,a){
  if(a.kind==='recycle'){const items=[['Botella de plástico','Plástico'],['Hoja de papel','Papel'],['Cáscara de fruta','Orgánico']],item=items[Math.floor(Date.now()/1000)%items.length];panel.open('Reciclaje del campus','¿En qué categoría depositarías: '+item[0]+'?',['Papel','Plástico','Orgánico'].map((label,n)=>({key:String(n+1),label,value:label})),v=>{const ok=v===item[1];interactionSound(ok?'reward':'error');panel.open(ok?'Residuo clasificado':'Revisa la clasificación',item[0]+' corresponde a '+item[1]+'. Actividad educativa sin recompensa monetaria.');});return true;}
  if(a.kind==='reception'){panel.open('Orientación SENATI','Solicita un carnet virtual de la simulación o abre el teléfono (H) para consultar el tour y las especialidades.',[{key:'1',label:'Activar carnet virtual'}],()=>{session.card=true;interactionSound('reward');panel.open('Carnet activado','Consulta tu carnet con la tecla 1. No es una credencial oficial.');});return true;}
  if(a.kind==='safety'){panel.open('Seguridad del campus','Reconoce la señalización y sigue al personal. Abre Tablet ETI (3) y selecciona Simulacro de seguridad para practicar el protocolo.');return true;}
+ if(a.kind==='vending'&&a.machine==='cafe')return openCafeMenu(panel,session,a);
  if(a.kind==='vending'){const products=VIRTUAL_PRODUCTS[a.machine];if(!products)return false;interactionSound('tap');panel.open(a.title,stock()+' · No se usa dinero real.',products.map((p,i)=>({key:String(i+1),label:p.name+' · '+p.price+' créditos',value:i,disabled:session.credits<p.price})),i=>{
   const p=products[i];if(purchaseVirtual(session,p)){interactionSound('buy');a.use?.();panel.open('¡Producto entregado!',p.name+' se añadió a tu mochila. '+stock(),[{key:'1',label:'Usar producto',value:1}],()=>{const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);session.consumeVisualUntil=Date.now()+1800;}interactionSound('tap');panel.open('Producto utilizado',stock());});}else{interactionSound('error');panel.open('Créditos insuficientes',stock());}
  });return true;}
