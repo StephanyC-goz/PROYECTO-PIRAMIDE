@@ -18,7 +18,7 @@ $players=$state['players']??[];$messages=$state['messages']??[];$results=$state[
 foreach($players as $id=>$v)if($now-($v['seen']??0)>12)unset($players[$id]);
 $messages=array_values(array_filter($messages,fn($m)=>$now-$m['at']<120));
 $results=array_values(array_filter($results,fn($m)=>$now-$m['at']<1800));
-if($mode==='race'&&($start===0||$now>$start+150||(!$players&&$now>$start+5))){$start=$now+15;$round++;$results=[];foreach($players as &$v){$v['gate']=0;$v['finish']=null;$v['eligible']=true;$v['invalid']=null;$v['receipt']=null;$v['joined']=$now;$v['seen']=0;}unset($v);}
+if($mode==='race'&&($start===0||$now>$start+150||(!$players&&$now>$start+5)||($now>$start+10&&$players&&!array_filter($players,fn($v)=>!empty($v['eligible'])&&$v['finish']===null&&empty($v['invalid']))&&$now>$start+20))){$start=$now+15;$round++;$results=[];foreach($players as &$v){$v['gate']=0;$v['finish']=null;$v['eligible']=true;$v['invalid']=null;$v['receipt']=null;$v['joined']=$now;}unset($v);}
 $id=hash('sha256',$token);$old=$players[$id]??null;
 if(($p['leave']??false)===true){unset($players[$id]);}else{
 if(!$old&&count($players)>=24){flock($fp,LOCK_UN);fclose($fp);reply(['ok'=>false,'error'=>'Sala llena (24 jugadores)'],409);}
@@ -27,6 +27,7 @@ $num=function($key,$min,$max)use($p){$v=$p[$key]??0;return is_numeric($v)?max($m
 $x=$num('x',-100,100);$y=$num('y',-20,20);$z=$num('z',-100,100);$yaw=$num('yaw',-10000,10000);
 $v=$old??['gate'=>0,'finish'=>null,'eligible'=>$mode!=='race'||$now<=$start,'joined'=>$now,'lastChat'=>0,'nonce'=>'','invalid'=>null,'receipt'=>null,'falls'=>0];
 $v=array_merge($v,['name'=>$name,'x'=>$x,'y'=>$y,'z'=>$z,'yaw'=>$yaw,'car'=>($p['car']??false)===true,'seen'=>$now]);
+if($mode==='race'&&$now<$start&&hypot($x,$z+20)>4){$v['eligible']=false;$v['invalid']='Salida anticipada';}
 if($mode==='race'&&$v['eligible']&&$now>=$start&&$v['finish']===null&&empty($v['invalid'])){
     $error=r46ValidateRace($old,$x,$z,$now,$start);if($error){$v['invalid']=$error;$v['eligible']=false;}
     else{$v['gate']=r46RaceGate((int)$v['gate'],$x,$z);if($v['gate']>=11){$v['finish']=round($now-$start,2);$v['receipt']=r46Receipt($mode,$id,$round,(float)$v['joined']);$results[]=['id'=>$id,'name'=>$name,'time'=>$v['finish'],'at'=>$now,'receipt'=>$v['receipt']];}}
