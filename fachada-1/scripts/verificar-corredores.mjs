@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {buildCampusExterior} from '../src/exterior-campus.js';
+import {campusInteractions} from '../src/interaction-core.js';
+const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+const mp=fs.readFileSync(new URL('../multiplayer-valery.php',import.meta.url),'utf8');assert(!mp.includes('[-34.4*sx,24.8*sz,5.8*sx,3.6*sz,0]'));
+for(const [width,depth] of [[56,38],[48,32],[64,44]]){
+ const sx=width/56,sz=depth/38,site=buildCampusExterior(new THREE.Group(),{width,depth}),root=site.root;
+ const zone=root.getObjectByName('Patio de circulación y corredores R20');assert.equal(zone.userData.visualRevision,'CIRCULATION-R20');root.updateMatrixWorld(true);
+ const pos=(x,z)=>({x:x*sx,z:z*sz}),ray=new THREE.Raycaster();
+ for(const [n,x] of [['Escalinata amarilla del inicio',-34.4],['Escalera central del patio R20',-40.9],['Escalera junto a Administración R20',-46.3]]){
+   const g=root.getObjectByName(n);assert(g,n);const treads=g.children.filter(o=>o.name.startsWith('Peldaño R20 '));assert.equal(treads.length,8);
+   for(let i=0;i<8;i++){const z=23+(i+.5)*3.6/8,p=pos(x,z);ray.set(new THREE.Vector3(p.x,3,p.z),new THREE.Vector3(0,-1,0));const h=ray.intersectObjects(treads,false)[0];assert(h);assert(Math.abs(h.point.y-site.heightAt(p.x,p.z))<.015,n+' altura visible');}
+   for(let z=22.7;z<27.2;z+=.05){assert(site.canWalk(pos(x,z),pos(x,z+.05),.18),n+' descenso '+z);assert(site.canWalk(pos(x,z+.05),pos(x,z),.18),n+' ascenso '+z);}
+   assert(Math.abs(site.heightAt(x*sx,27.15*sz)+1.15)<.001);
+ }
+ for(let z=27.3;z<37.0;z+=.08)assert(site.canWalk(pos(-46.3,z),pos(-46.3,z+.08),.18),'Pasadizo derecho '+z);
+ assert(Math.abs(site.heightAt(-46.3*sx,34*sz)+1.15)<.001,'Corredor inferior no se confunde con cubierta');
+ for(const n of ['Losa superior terraza R20','Viga azul longitudinal continua','Columna azul corredor inferior','Panel informativo corredor R20','Bolardo amarillo R20'])assert(zone.getObjectByName(n),n);
+ assert.equal(root.children.filter(o=>o.name==='Zona de seguridad circular').length,2);
+ assert(campusInteractions(root).some(a=>a.title==='Panel de circulación académica'));root.userData.tickCafeR16(1500);
+}
+console.log('R20: tres escaleras con altura visible, ascenso y descenso, corredor inferior y señales comprobados en tres escalas.');

@@ -32,6 +32,7 @@ try{
  await page.locator('#planta-cafe').click();await page.waitForTimeout(1000);await page.screenshot({path:'webgl-planta-cafeteria-r18.png',timeout:60000});
  await page.locator('#eti').click();await page.waitForFunction(()=>window.exteriorPreview.building.campus.root.getObjectByName('ETI y patio de circulación R19')?.userData.visualRevision==='ETI-R19');await page.waitForTimeout(1200);await page.screenshot({path:'webgl-eti-r19.3.png',timeout:60000});
  await page.evaluate(()=>{const p=window.exteriorPreview,b=p.building,sx=b.width/56,sz=b.depth/38;p.view([-39*sx,2.0,-19*sz,-39*sx,-.4,-26*sz]);});await page.waitForTimeout(1000);await page.screenshot({path:'webgl-rampa-eti-r19.3.png',timeout:60000});
+ await page.locator('#corredores').click();await page.waitForFunction(()=>window.exteriorPreview.building.campus.root.getObjectByName('Patio de circulación y corredores R20')?.userData.visualRevision==='CIRCULATION-R20');await page.waitForTimeout(1200);await page.screenshot({path:'webgl-corredores-r20.png',timeout:60000});
  await page.selectOption('#campus-climate','rain');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===true,{},{timeout:60000});
  await page.selectOption('#campus-climate','auto');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===false&&window.exteriorPreview.scene.getObjectByName('Cielo atmosférico · solo visual')?.visible===true,{},{timeout:60000});
  await page.selectOption('#campus-climate','day');
