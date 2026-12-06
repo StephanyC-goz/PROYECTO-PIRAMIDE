@@ -13,7 +13,7 @@ export function createGameSky(){
    vec3 color=mix(horizon,zenith,pow(y,0.55));
    vec2 p=d.xz/max(0.18,d.y+0.28)*3.0+vec2(time*0.018,time*0.006);
    float n=noise(p)*0.55+noise(p*2.1+13.0)*0.28+noise(p*4.3)*0.17;
-   float clouds=smoothstep(0.57,0.74,n)*smoothstep(0.02,0.20,d.y)*cloudAmount;
+   float clouds=smoothstep(0.53,0.75,n)*smoothstep(0.02,0.20,d.y)*cloudAmount;
    color=mix(color,cloud,clouds);vec2 starCell=floor(d.xz/max(.12,d.y+.14)*155.);float stars=step(.996,hash(starCell))*smoothstep(.2,.7,d.y)*night; color+=vec3(.62,.74,1.)*stars*(1.-clouds);
    gl_FragColor=vec4(color,1.0);
    #include <colorspace_fragment>

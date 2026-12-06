@@ -2,16 +2,17 @@ import * as THREE from 'three';
 import {LIGHTING} from './graphics-core.js';
 export const CYCLE_SECONDS=360;
 export function cycleFrame(seconds,period=CYCLE_SECONDS){period=Math.max(60,Number(period)||CYCLE_SECONDS);const phase=((seconds%period)+period)%period/period*4,i=Math.floor(phase),f=phase-i;const names=['day','sunset','night','sunset'];return {from:names[i],to:names[(i+1)%4],mix:f*f*(3-2*f)};}
-export const palettes={rain:['#60788d','#adbfce','#c0cbd3'],day:['#4b9cec','#d3edff','#f4f9ff'],sunset:['#7967ab','#f3bb83','#ffe0b3'],night:['#111c43','#263f66','#667c9b']};
+export const palettes={rain:['#60788d','#adbfce','#c0cbd3'],day:['#438fdc','#cbe4fa','#f1f6fa'],sunset:['#7967ab','#f3bb83','#ffe0b3'],night:['#111c43','#263f66','#667c9b']};
 export function climateValues(key){const p=LIGHTING[key]||LIGHTING.day;return {...p,hemiColor:key==='night'?0xaac6f8:0xb5d6ff,palette:palettes[key]||palettes.day,night:key==='night'?1:0,cloudAmount:key==='rain'?.96:key==='night'?.27:.69};}
 export function blendClimate(a,b,mix){const lerp=(x,y)=>x+(y-x)*mix,color=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),mix);const out={};for(const k of ['hemi','sun','fill','environment','night','cloudAmount'])out[k]=lerp(a[k],b[k]);for(const k of ['sky','ground','hemiColor','sunColor'])out[k]=color(a[k],b[k]);out.palette=a.palette.map((c,i)=>color(c,b.palette[i]));return out;}
 export function paintClimate(context,state,value){const {scene,hemi,sun,fill}=context;state.currentClimate=value;
  if(scene.background?.isColor)scene.background.set(value.sky);else scene.background=new THREE.Color(value.sky);scene.fog?.color.copy(scene.background);
  const blend=state.preview?0:state.interiorBlend||0;
- if(hemi){hemi.intensity=value.hemi+(Math.max(.95,value.hemi)-value.hemi)*blend;hemi.groundColor.set(value.ground);hemi.color.set(value.hemiColor);}
- if(sun){sun.color.set(value.sunColor);sun.intensity=value.sun;}
- if(fill)fill.intensity=value.fill+.16*blend;
- scene.environmentIntensity=state.environmentBase*value.environment;
+ if(hemi){hemi.intensity=THREE.MathUtils.lerp(value.hemi,Math.max(.85,value.hemi*.86),blend);hemi.groundColor.set(value.ground).lerp(new THREE.Color('#c2b6a3'),blend*.38);hemi.color.set(value.hemiColor).lerp(new THREE.Color('#fff0d8'),blend*.40);}
+ if(sun){sun.color.set(value.sunColor);sun.intensity=value.sun*(1-.42*blend);}
+ if(fill)fill.intensity=value.fill+.24*blend;
+ scene.environmentIntensity=state.environmentBase*value.environment*(1-.26*blend);
+ if(scene.fog?.isFogExp2)scene.fog.density=THREE.MathUtils.lerp(.0018+value.night*.0012+(value.cloudAmount>.9?.002:0),.0006,blend);
  if(state.sky){state.sky.visible=!state.preview;const u=state.sky.material.uniforms;for(const [i,k] of ['zenith','horizon','cloud'].entries())u[k].value.set(value.palette[i]);u.night.value=value.night;u.cloudAmount.value=value.cloudAmount;}
 }
 export function animateCycle(context,state,seconds){const {from,to,mix}=cycleFrame(seconds,state.features?.cycle);paintClimate(context,state,blendClimate(climateValues(from),climateValues(to),mix));}

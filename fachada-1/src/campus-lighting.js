@@ -9,7 +9,7 @@ export function proceduralHDR(){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const u=(x+.5)/w,v=(y+.5)/h,theta=Math.PI*v,phi=(u-.5)*2*Math.PI;
   const dy=Math.cos(theta),dx=Math.sin(theta)*Math.cos(phi),dz=Math.sin(theta)*Math.sin(phi),horizon=Math.exp(-Math.abs(dy)*5);
-  const dot=Math.max(0,dx*SUN_DIRECTION.x+dy*SUN_DIRECTION.y+dz*SUN_DIRECTION.z),sun=24*Math.pow(dot,1800)+1.7*Math.pow(dot,48);
+  const dot=Math.max(0,dx*SUN_DIRECTION.x+dy*SUN_DIRECTION.y+dz*SUN_DIRECTION.z),sun=12*Math.pow(dot,1400)+1.1*Math.pow(dot,36);
   const i=(y*w+x)*4;const sky=dy>0;
   data.set([ (sky?.32+.42*horizon:.19)+sun,(sky?.57+.26*horizon:.17)+sun*.89,(sky?.98+.04*horizon:.14)+sun*.73,1],i);
  }
@@ -35,5 +35,5 @@ export function configureSun(sun,preview,radius){
  sun.target.updateMatrixWorld();
  const c=sun.shadow.camera;
  Object.assign(c,shadowBounds(preview,radius));c.updateProjectionMatrix();
- sun.shadow.bias=-.0003;sun.shadow.normalBias=.028;sun.shadow.radius=2.5;sun.shadow.needsUpdate=true;
+ sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;sun.shadow.radius=2;sun.shadow.needsUpdate=true;
 }

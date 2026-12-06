@@ -31,7 +31,7 @@ export function materialKind(mat){
  if(!mat.isMeshStandardMaterial||mat.transparent||mat.userData?.senatiAuthored)return null;
  if(['fabric','wood','metal','plastic','concrete','tile','asphalt','bark'].includes(mat.userData?.senatiSurface))return mat.userData.senatiSurface;
  if(mat.metalness>=.45&&!mat.map)return 'metal';
- if(!mat.map&&/madera|wood/i.test(mat.name))return 'wood';
+ if(!mat.map&&/madera|wood/i.test(mat.name||''))return 'wood';
  if(!mat.map&&/pl[aá]stico|plastic/i.test(mat.name))return 'plastic';
  const t=mat.map;if(!t)return null;
  if(t.image?.width===128&&t.image.height===128&&t.repeat.x===3&&t.repeat.y===3&&mat.roughness>=.85)return 'concrete';
@@ -43,6 +43,6 @@ export function applySurface(mat,kind,enabled,original){
  const n=maps&&!original.normalMap?maps.normal:original.normalMap,r=maps&&!original.roughnessMap?maps.rough:original.roughnessMap;
  if(mat.normalMap===n&&mat.roughnessMap===r)return;
  mat.normalMap=n;mat.roughnessMap=r;mat.normalScale.copy(original.normalScale);
- if(maps&&!original.normalMap)mat.normalScale.setScalar(kind==='concrete'?.28:kind==='tile'?.18:kind==='metal'?.08:kind==='plastic'?.07:kind==='wood'?.16:.20);
+ if(maps&&!original.normalMap)mat.normalScale.setScalar(kind==='concrete'?.19:kind==='tile'?.13:kind==='metal'?.07:kind==='plastic'?.05:kind==='wood'?.15:.17);
  mat.roughness=maps&&!original.roughnessMap?1:original.roughness;mat.needsUpdate=true;
 }

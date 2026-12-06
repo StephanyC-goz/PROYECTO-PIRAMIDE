@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import {animateCycle,createRain,createAmbientMotes,climateValues,blendClimate,paintClimate} from './game-ambience.js';
 import {makeIBL,setCampusSky,configureSun} from './campus-lighting.js';
 import {CampusPipeline} from './campus-pipeline.js';
+import {ContactPost} from './contact-post.js';
 
 import {materialKind,applySurface} from './surface-pbr.js';
 import {enhanceV20Mesh} from './v20-visual-adapter.js';
 // El modo cinematográfico sustituye el filtro aproximado por GTAO real.
-import {QUALITY_PRESETS,normalizeQuality,renderScale,nextAdaptive,LIGHTING,normalizeOverrides,visualFeatures,photoOptions} from './graphics-core.js';
-export {QUALITY_PRESETS,normalizeQuality};
+import {QUALITY_PRESETS,normalizeQuality,renderScale,nextAdaptive,LIGHTING,normalizeOverrides,visualFeatures,photoOptions,renderPath,frameSummary,GRAPHICS_REVISION} from './graphics-core.js';
+export {QUALITY_PRESETS,normalizeQuality,GRAPHICS_REVISION};
 const KEY='senati3d.calidad-grafica',AUTO='senati3d.resolucion-adaptativa',AO='senati3d.contacto-visual';
 const states=new WeakMap();const OVERRIDES='senati3d.visual-fase1';
 function loadOverrides(){try{return normalizeOverrides(JSON.parse(stored(OVERRIDES,'{}')));}catch{return {};}}
@@ -16,14 +17,14 @@ export function getVisualSettings(renderer){const s=stateFor(renderer);return {.
 export function setVisualFeature(renderer,key,value){const s=stateFor(renderer);s.overrides=normalizeOverrides({...s.overrides,[key]:value});s.features=visualFeatures(s.key,s.overrides);save(OVERRIDES,JSON.stringify(s.overrides));if(s.context)applyGraphicsQuality(s.context,s.key,{persist:false});return {...s.features};}
 export function resetVisualFeatures(renderer){const s=stateFor(renderer);s.overrides={};save(OVERRIDES,'{}');if(s.context)applyGraphicsQuality(s.context,s.key,{persist:false});return {...s.features};}
 export function setPhotoVisual(renderer,options=null){stateFor(renderer).photo=options?photoOptions(options):null;}
-export function enableInteriorLighting(renderer,isInside){stateFor(renderer).interior=isInside;}
+export function enableInteriorLighting(renderer,isInside){stateFor(renderer).interior=typeof isInside==='function'?isInside:()=>!!isInside;}
 export function recommendedQuality({mobile=false}={}){return mobile?'equilibrado':'alto';}
 function stored(key,fallback){try{return localStorage.getItem(key)??fallback;}catch{return fallback;}}
 function save(key,value){try{localStorage.setItem(key,value);}catch{}}
 export function getQuality(){return normalizeQuality(stored(KEY,recommendedQuality({mobile:window.innerWidth<750||!!window.matchMedia?.('(pointer: coarse)').matches}))); }
 export function getAdaptive(){return stored(AUTO,'true')==='true';}
 export function getContact(){const o=loadOverrides();return o.ao??visualFeatures(getQuality()).ao;}
-export function setContact(renderer,value){const s=stateFor(renderer);s.overrides={...s.overrides,ao:!!value,...(value?{post:true}:{})};s.features=visualFeatures(s.key,s.overrides);s.postFailed=false;save(OVERRIDES,JSON.stringify(s.overrides));}
+export function setContact(renderer,value){const s=stateFor(renderer);s.overrides={...s.overrides,ao:!!value,...(value?{post:true}:{})};s.features=visualFeatures(s.key,s.overrides);s.postFailed=false;s.contactFailed=false;save(OVERRIDES,JSON.stringify(s.overrides));}
 function stateFor(renderer){
  if(!states.has(renderer))states.set(renderer,{key:'alto',adaptive:1,auto:getAdaptive(),frame:0,start:0,count:0,fps:0,lastScan:-Infinity,materialState:new WeakMap(),overrides:loadOverrides(),features:visualFeatures('alto',loadOverrides()),contact:getContact(),post:null,postFailed:false,environment:null,climate:'day',context:null,lastDpr:0});
  return states.get(renderer);
@@ -50,7 +51,7 @@ function refineMaterials(renderer,state,scene){
    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
      if(!mat||seen.has(mat))continue;seen.add(mat);
      const kind=materialKind(mat);let old=state.materialState.get(mat);
-     if(mat.userData?.senatiAuthored){if(!old){old={authored:true,normalMap:mat.normalMap,roughnessMap:mat.roughnessMap,aoMap:mat.aoMap,roughness:mat.roughness};state.materialState.set(mat,old);}const n=preset.bump?old.normalMap:null,r=preset.bump?old.roughnessMap:null,ao=preset.bump?old.aoMap:null;if(mat.normalMap!==n||mat.roughnessMap!==r||mat.aoMap!==ao){mat.normalMap=n;mat.roughnessMap=r;mat.aoMap=ao;mat.roughness=preset.bump?old.roughness:.85;mat.needsUpdate=true;}}
+     if(mat.userData?.senatiAuthored){if(!old){old={authored:true,normalMap:mat.normalMap,roughnessMap:mat.roughnessMap,aoMap:mat.aoMap,bumpMap:mat.bumpMap,roughness:mat.roughness};state.materialState.set(mat,old);}const n=preset.bump?old.normalMap:null,r=preset.bump?old.roughnessMap:null,ao=preset.bump?old.aoMap:null,bump=preset.bump?old.bumpMap:null;if(mat.normalMap!==n||mat.roughnessMap!==r||mat.aoMap!==ao||mat.bumpMap!==bump){mat.normalMap=n;mat.roughnessMap=r;mat.aoMap=ao;mat.bumpMap=bump;mat.roughness=old.roughness;mat.needsUpdate=true;}}
      if(kind&&!old){old={kind,normalMap:mat.normalMap,roughnessMap:mat.roughnessMap,normalScale:mat.normalScale.clone(),roughness:mat.roughness};state.materialState.set(mat,old);}
      if(old&&!old.authored)applySurface(mat,old.kind,preset.bump,old);
      for(const key of ['map','normalMap','roughnessMap','bumpMap','aoMap']){
@@ -68,7 +69,7 @@ export function applyVisualClimate(context,mode='day'){
 }
 export function applyGraphicsQuality(context,value,{persist=true}={}){
  const {renderer,sun,scene,shadowRadius=54}=context,key=normalizeQuality(value),preset=QUALITY_PRESETS[key],state=stateFor(renderer);
- state.context=context;state.key=key;state.adaptive=1;state.lastScan=-Infinity;state.preview=shadowRadius<10;state.features=visualFeatures(key,state.overrides);state.postFailed=false;
+ state.context=context;state.key=key;state.adaptive=1;renderer.userData??={};renderer.userData.graphicsRevision=GRAPHICS_REVISION;state.lastScan=-Infinity;state.preview=shadowRadius<10;state.features=visualFeatures(key,state.overrides);state.postFailed=false;state.contactFailed=false;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=preset.exposure;
  renderer.shadowMap.enabled=state.features.shadows;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  if(sun){
@@ -91,7 +92,7 @@ export function setAdaptiveResolution(renderer,value){
 export function enableWorldWeather(renderer,scene,outside){const s=stateFor(renderer);s.weatherOutside=outside;s.weatherScene=scene;}
 export function renderEnhanced(renderer,scene,camera){
  const s=stateFor(renderer),now=performance.now(),p=QUALITY_PRESETS[s.key];
- const dt=Math.min(.05,Math.max(0,(now-(s.lastWeatherFrame??now))/1000));s.lastWeatherFrame=now;
+ const elapsed=now-(s.lastWeatherFrame??now),dt=Math.min(.05,Math.max(0,elapsed/1000));s.lastWeatherFrame=now;s.samples??=[];if(elapsed>0&&elapsed<10000&&document.visibilityState!=='hidden'){s.samples.push(elapsed);if(s.samples.length>180)s.samples.shift();}
  if(s.sky?.visible&&s.sky.material.uniforms.time)s.sky.material.uniforms.time.value=now/1000;
  if(s.climateContext){const interior=!s.preview&&s.interior?.()===true?1:0;s.interiorBlend=(s.interiorBlend||0)+(interior-(s.interiorBlend||0))*Math.min(1,dt*3);if(now-s.lastClimate>=80){if(s.autoClimate&&!s.preview)animateCycle(s.climateContext,s,(now-s.cycleStart)/1000);else if(s.climateTransition){const t=Math.min(1,(now-s.climateTransition.start)/1400);paintClimate(s.climateContext,s,blendClimate(s.climateTransition.from,s.climateTransition.to,t*t*(3-2*t)));if(t===1)s.climateTransition=null;}else if(s.interior&&s.currentClimate&&Math.abs((s.lastInteriorBlend??-1)-s.interiorBlend)>.005){paintClimate(s.climateContext,s,s.currentClimate);s.lastInteriorBlend=s.interiorBlend;}s.lastClimate=now;}}
  const raining=s.climate==='rain'&&!s.autoClimate&&!s.preview&&s.weatherScene===scene&&s.weatherOutside?.()&&s.features.particles>0&&!s.photo?.hideParticles;
@@ -102,31 +103,32 @@ export function renderEnhanced(renderer,scene,camera){
  if(now-s.start>=2000){
   s.fps=Math.round(s.count*1000/(now-s.start));s.count=0;s.start=now;
   if(s.auto&&document.visibilityState!=='hidden'){s.adaptive=nextAdaptive(s.adaptive,s.fps);setResolution(renderer,s);}
-  if(s.stats){const buf=renderer.getDrawingBufferSize(new THREE.Vector2());s.stats.textContent=s.fps+' FPS · '+buf.x+' × '+buf.y+' px · escala '+Math.round(s.adaptive*100)+'%';}
+  if(s.stats){const buf=renderer.getDrawingBufferSize(new THREE.Vector2()),sample=frameSummary(s.samples);s.stats.textContent=s.fps+' FPS · '+buf.x+' × '+buf.y+' px · escala '+Math.round(s.adaptive*100)+'% · p95 '+(sample?sample.p95Ms.toFixed(1)+' ms':'—')+' · '+(s.activePath||'direct');}
  }
  if(now-s.lastScan>=3500){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
  const shadowEvery=s.auto&&s.adaptive<.8?Math.max(2,p.shadowEvery):p.shadowEvery;
  if(renderer.shadowMap.enabled&&s.frame%shadowEvery===0)renderer.shadowMap.needsUpdate=true;
- const usePost=s.features.post&&(s.features.ao||s.features.bloom)&&!s.postFailed&&!s.preview&&s.adaptive>=.79&&camera.isPerspectiveCamera;
+ const path=renderPath({...s.features,adaptive:s.adaptive,preview:s.preview,failed:s.postFailed,perspective:camera.isPerspectiveCamera});s.activePath=path;
  const exposure=renderer.toneMappingExposure,fov=camera.fov;
- if(s.photo){renderer.toneMappingExposure=s.photo.exposure;if(camera.isPerspectiveCamera){camera.fov=s.photo.fov;camera.updateProjectionMatrix();}}
+ if(s.photo){renderer.toneMappingExposure=exposure*s.photo.exposure;if(camera.isPerspectiveCamera){camera.fov=s.photo.fov;camera.updateProjectionMatrix();}}
  let contact=false;
  try{
-  if(usePost){try{if(!s.post)s.post=new CampusPipeline(renderer,scene,camera);s.post.render(renderer,scene,camera,{ao:s.features.ao,bloom:s.features.bloom,msaa:p.msaa,aoScale:s.key==='ultra'?.7:.5});contact=s.features.ao;}catch(error){s.postFailed=true;s.post?.dispose();s.post=null;console.warn('Oclusión desactivada:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);}}
-  else renderer.render(scene,camera);
+  if(path==='composer'){try{if(!s.post)s.post=new CampusPipeline(renderer,scene,camera);s.post.render(renderer,scene,camera,{ao:s.features.ao,bloom:s.features.bloom,msaa:p.msaa,aoScale:s.key==='ultra'?.65:.45});contact=s.features.ao;}catch(error){s.postFailed=true;s.post?.dispose();s.post=null;console.warn('GTAO no disponible; ruta alternativa:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);s.activePath='direct';}}
+  else if(path==='contact'&&!s.contactFailed){try{s.contactPost??=new ContactPost();s.contactPost.render(renderer,scene,camera);contact=true;}catch(error){s.contactFailed=true;s.contactPost?.dispose();s.contactPost=null;console.warn('Contacto no disponible:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);s.activePath='direct';}}
+  else{renderer.render(scene,camera);s.activePath='direct';}
  }finally{if(s.photo){renderer.toneMappingExposure=exposure;if(camera.isPerspectiveCamera){camera.fov=fov;camera.updateProjectionMatrix();}}}
- return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive,contact,quality:s.key,features:{...s.features},calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+ return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive,contact,quality:s.key,features:{...s.features},path:s.activePath,frameTimes:frameSummary(s.samples),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
 }
 
 export function mountGraphicsQuality({container,renderer,sun,scene,shadowRadius=54,onChange}){
  const context={renderer,sun,scene,shadowRadius};let current=getQuality();
  const field=document.createElement('label');field.className='graphics-quality-control';field.htmlFor='senati-graphics-quality';
- const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · FASE 1';
+ const title=document.createElement('span');title.className='graphics-quality-title';title.textContent='Calidad visual · FASE 1 R40';
  const select=document.createElement('select');select.id='senati-graphics-quality';select.setAttribute('aria-label','Calidad gráfica del escenario 3D');
  for(const [id,preset] of Object.entries(QUALITY_PRESETS)){const option=document.createElement('option');option.value=id;option.textContent=preset.label;select.append(option);}
  const caption=document.createElement('small');caption.className='graphics-quality-caption';caption.textContent='Iluminación estilizada, PBR, reflejos y calidad configurable en vivo.';
  const autoLabel=document.createElement('label');autoLabel.style.cssText='display:flex;gap:8px;align-items:center;font-size:11px;margin-top:6px';const auto=document.createElement('input');auto.type='checkbox';auto.checked=getAdaptive();autoLabel.append(auto,document.createTextNode('Resolución adaptativa · objetivo 60 FPS'));
- const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Oclusión ambiental · GTAO'));
+ const contactLabel=document.createElement('label');contactLabel.style.cssText=autoLabel.style.cssText;const contact=document.createElement('input');contact.type='checkbox';contact.checked=getContact();contact.id='senati-contact-visual';contactLabel.append(contact,document.createTextNode('Oclusión ambiental · GTAO / contacto adaptativo'));
  const stats=document.createElement('small');stats.className='graphics-quality-caption';stats.textContent='Midiendo FPS · objetivo 60';stateFor(renderer).stats=stats;
  field.append(title,select,caption,stats);if(container){container.append(field,autoLabel,contactLabel);mountVisualControls(container,renderer,{excludeAO:true});}
  contact.addEventListener('change',()=>setContact(renderer,contact.checked));

@@ -4,6 +4,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 // Activación explícita: el modo directo sigue disponible para equipos modestos.
 export class CampusPipeline{
  constructor(renderer,scene,camera){
@@ -12,11 +13,12 @@ export class CampusPipeline{
   this.composer=new EffectComposer(renderer,target);
   this.renderPass=new RenderPass(scene,camera);
   this.ao=new GTAOPass(scene,camera,Math.max(1,size.x),Math.max(1,size.y));
-  this.ao.output=GTAOPass.OUTPUT.Default;this.ao.blendIntensity=.40;
-  this.ao.updateGtaoMaterial({radius:.46,distanceExponent:1.35,thickness:.23,distanceFallOff:1,samples:8,screenSpaceRadius:false});
-  this.bloom=new UnrealBloomPass(size,.10,.28,1.15);
+  this.ao.output=GTAOPass.OUTPUT.Default;this.ao.blendIntensity=.46;
+  this.ao.updateGtaoMaterial({radius:.52,distanceExponent:1.45,thickness:.19,distanceFallOff:1,samples:8,screenSpaceRadius:false});
+  this.bloom=new UnrealBloomPass(size,.065,.26,1.35);
+  this.grade=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float y=dot(c.rgb,vec3(.2126,.7152,.0722));vec3 rgb=mix(vec3(y),c.rgb,1.07);rgb=max(vec3(0.),rgb*vec3(1.015,1.0,.985));gl_FragColor=vec4(rgb,c.a);}'});
   this.output=new OutputPass();
-  for(const pass of [this.renderPass,this.ao,this.bloom,this.output])this.composer.addPass(pass);
+  for(const pass of [this.renderPass,this.ao,this.bloom,this.grade,this.output])this.composer.addPass(pass);
   this.size=new THREE.Vector2();this.ratio=0;
  }
  render(renderer,scene,camera,{ao=true,bloom=true,msaa=2,aoScale=.5}={}){
@@ -33,5 +35,5 @@ export class CampusPipeline{
   };
   try{this.composer.render();}finally{this.ao.render=original;}
  }
- dispose(){for(const pass of [this.renderPass,this.ao,this.bloom,this.output])pass.dispose?.();this.composer.dispose();}
+ dispose(){for(const pass of [this.renderPass,this.ao,this.bloom,this.grade,this.output])pass.dispose?.();this.composer.dispose();}
 }
