@@ -231,9 +231,9 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(const x of [-13.4,-3.5,6.1,15.7]){const o=box(sideRoad,.48,.012,.43,X(x),y+.012,Z(22.13),dark);o.name='Registro técnico vereda R21';for(let i=0;i<6;i++)box(sideRoad,.018,.01,.37,X(x)+(i-2.5)*.066,y+.022,Z(22.13),steel);}
     // Keep green cover on the academic side, but no full-length hedge or retaining barrier across the road.
     const hedge=group('Seto recortado junto al muro azul');hedge.userData.photoReference='CAFETERIA-R13';
-    for(const [x,w] of [[-26.4,3.0],[-14.2,4.2],[-2.2,3.1],[8.9,2.2],[19.2,3.0],[29.0,3.0]]){const o=box(hedge,X(w),.42,Z(.55),X(x),-.78,Z(33.05),M.foliage,true);o.name='Seto bajo jardín académico';}
-    for(const x of [-14,-2,10,22,33])tree(x/sx,33.2/sz,-.96,false,false,5.4);
-    for(const x of [-8,4,16,28]){const g=group('Palma cica',x,-.96,34.4);for(let i=0;i<10;i++){const a=i*Math.PI*2/10;const f=new THREE.Mesh(new THREE.ConeGeometry(.09,1.5,4),M.leaf);f.position.set(Math.cos(a)*.5,.8,Math.sin(a)*.5);f.rotation.set(Math.sin(a)*1.0,0,Math.cos(a)*1.0);g.add(f);}box(g,.14,.8,.14,0,.4,0,M.trunk);}
+    for(const [x,w] of [[-2.2,3.1],[8.9,2.2],[19.2,3.0],[29.0,3.0]]){const o=box(hedge,X(w),.42,Z(.55),X(x),-.78,Z(33.05),M.foliage,true);o.name='Seto bajo jardín académico';}
+    for(const x of [-2,10,22,33])tree(x/sx,33.2/sz,-.96,false,false,5.4);
+    for(const x of [4,16,28]){const g=group('Palma cica',x,-.96,34.4);for(let i=0;i<10;i++){const a=i*Math.PI*2/10;const f=new THREE.Mesh(new THREE.ConeGeometry(.09,1.5,4),M.leaf);f.position.set(Math.cos(a)*.5,.8,Math.sin(a)*.5);f.rotation.set(Math.sin(a)*1.0,0,Math.cos(a)*1.0);g.add(f);}box(g,.14,.8,.14,0,.4,0,M.trunk);}
   }
   if(!rear)surface('Terraza trasera',32.3/sx,0,3.9/sx,59/sz,0,'concrete');
   // Original curbs retained at the two road edges.
@@ -285,13 +285,13 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     // Back wall, alternating real door gaps and opaque panels. No wall across the front gallery.
     for(const [a,b] of [[-43.25,-40.85],[-39.55,-37.35],[-36.05,-33.85],[-32.55,-29.65]]){
       const x=(a+b)/2,w=b-a;
-      piece('Muro modular de bloques claros',w,2.26,.24,x,floor+1.13,35.70,cream,true);
+      piece('Muro modular de bloques claros',w,2.26,.24,x,floor+1.13,35.70,M.white,true);
       piece('Franja inferior azul oscuro',w,.62,.07,x,floor+.31,35.55,navy);
-      for(let y=floor+.72;y<floor+2.2;y+=.20)piece('Junta horizontal de bloques',w,.012,.012,x,y,35.50,concrete);
+      for(let y=floor+.72,row=0;y<floor+2.2;y+=.20,row++){piece('Junta horizontal de bloques',w,.012,.012,x,y,35.50,concrete);for(let xx=a+.18+(row%2)*.20;xx<b-.08;xx+=.40)piece('Junta vertical de ladrillo',.012,.19,.012,xx,y+.095,35.50,concrete);}
       piece('Ventana horizontal bajo cubierta',w,.36,.065,x,1.43,35.52,dark);
       const sign=board(southCourt,'INFORMACIÓN\nAVISOS',X(Math.min(1.3,w-.2)),.60,X(x),floor+1.48,Z(35.48),'#813e43');sign.name='Panel informativo corredor R20';
     }
-    for(const x of [-40.20,-36.70,-33.20]){piece('Dintel de acceso modular',1.24,.38,.24,x,1.30,35.70,navy);piece('Marco lateral de acceso',.09,2.18,.12,x-.57,floor+1.09,35.56,dark);piece('Marco lateral de acceso',.09,2.18,.12,x+.57,floor+1.09,35.56,dark);}
+    for(const x of [-40.20,-36.70,-33.20]){piece('Dintel de acceso modular',1.24,.38,.24,x,1.30,35.70,navy);piece('Marco lateral de acceso',.09,2.18,.12,x-.57,floor+1.09,35.56,dark);piece('Marco lateral de acceso',.09,2.18,.12,x+.57,floor+1.09,35.56,dark);piece('Hoja azul de puerta académica abierta',.075,2.08,.98,x+.53,floor+1.04,36.23,navy,true);}
     // Shallow usable rear arcade, no fabricated classrooms beyond the visible facade.
     piece('Límite posterior del pabellón',13.9,2.95,.24,-36.55,floor+1.475,back,cream,true);
     for(const x of [-48.9,-44.6])for(const z of [34.9,37.55])piece('Columna del pasadizo abierto derecho',.15,2.92,.16,x,floor+1.46,z,dark,true);
@@ -302,7 +302,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       for(let x=-48.9;x<=-29.65;x+=1.6)line([x,roof,z],[x,roof+1.03,z],.027);
       for(const y of [.26,.57,1.02])line([-48.9,roof+y,z],[-29.65,roof+y,z],.028);
     }
-    for(const x of [-48.9,-29.65]){for(const z of [32.03,34,36,37.87])line([x,roof,z],[x,roof+1.03,z],.027);for(const y of [.26,.57,1.02])line([x,roof+y,32.03],[x,roof+y,37.87],.028);}
+    for(const x of [-48.9]){for(const z of [32.03,34,36,37.87])line([x,roof,z],[x,roof+1.03,z],.027);for(const y of [.26,.57,1.02])line([x,roof+y,32.03],[x,roof+y,37.87],.028);}
     piece('Caseta técnica blanca de terraza',3.25,1.35,1.95,-39.5,roof+.675,36.25,cream);piece('Cubierta de caseta técnica',3.45,.12,2.12,-39.5,roof+1.41,36.25,dark);
     for(const x of [-40.2,-38.8])piece('Conducto de ventilación',.24,.68,.24,x,roof+1.67,36.25,metal);
     // Bollards mark the lower frontage, with ample passage between them and no obstruction at stair exits.
@@ -923,8 +923,8 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // Jardines que recorren ambos lados largos del edificio.
   // Sin jardineras junto a las caras largas: la base inclinada del edificio ocupa esa franja.
   // Las palmeras, árboles y agaves pasan a un jardín al otro lado de la calle.
-  for(const [a,b] of [[-29,-23.5],[-21,-.0],[.0,4],[6.6,11]])planter((a+b)/2,34.2,b-a,3.4,-1.0);
-  for(const x of [-26,-19,-12,-5,2,9]){tree(x,34.2,-1,x===-26||x===-12||x===2,x===-5);agave(x+3.2,34.2,-.95);}
+  for(const [a,b] of [[-8,0],[0,4],[6.6,11]])planter((a+b)/2,34.2,b-a,3.4,-1.0);
+  for(const x of [-5,2,9]){tree(x,34.2,-1,x===2,x===-5);agave(x+3.2,34.2,-.95);}
   const fire=group('Gabinete rojo e hidrante',X(17),-1.15,Z(-28.1));box(fire,.7,1.45,.28,0,1.0,0,M.red,true);board(fire,'EXTINTOR\nINCENDIOS',.52,.7,0,1.25,.15,'#a72d26');for(const xx of [-.26,.26])box(fire,.05,.35,.06,xx,.18,0,M.red);
   beam(root,[X(24),0,Z(-18.8)],[X(24),3,Z(-18.8)],.075,M.red);beam(root,[X(24),.4,Z(-18.8)],[X(25),.4,Z(-18.8)],.075,M.red);
   // Canaletas y tapas de registro a lo largo de los viales.
@@ -1004,10 +1004,119 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       return g;
     }
     // Keep the previous frontage range approximately -30..18; break depth as in the photos.
-    academic('Edificio académico blanco R21',-28.6,-8.0,39.25,49.8,white,-22.25);
+    // R23 · reuse the white academic building, align its front with the existing R20 gallery.
+    {
+      const med=new THREE.Group();med.name='Edificio académico blanco R21';med.userData.photoReference='CAFETERIA-R13';med.userData.visualRevision='MEDICAL-R23';south.add(med);
+      const C={left:-26.2,right:-8,front:32.12,back:49.8,passX:-28.0,passW:3.1,low:-1.15,landing:-.65,roof:2.12};
+      med.userData.dimensions=C;
+      const pale=mat('#e4e4df',.94),navy=mat('#173766',.93),silver=mat('#b9baba',.48,.57),glass=new THREE.MeshPhysicalMaterial({color:'#798b90',roughness:.35,metalness:.08,transparent:true,opacity:.70}),red=mat('#9f3036',.88,.15),floorMat=mat('#b6b6ae',.88),grassMat=mat('#527a3b',.95);
+      pale.userData.senatiSurface='concrete';navy.userData.senatiSurface='concrete';silver.userData.senatiSurface='metal';
+      const P=(n,w,h,d,x,y,z,m,solid=false)=>part(med,n,w,h,d,x,y,z,m,solid);
+      const L=(a,b,r=.025,m=silver)=>beam(med,[X(a[0]),a[1],Z(a[2])],[X(b[0]),b[1],Z(b[2])],r,m);
+      const mark=(n,x,y,z,a)=>{const g=new THREE.Group();g.name=n;g.position.set(X(x),y,Z(z));g.userData.campusAction=a;med.add(g);return g;};
+      const {left:a,right:b,front:z,back,low,landing:fy,roof}=C,mid=(a+b)/2;
+      // True frame openings: build wall piers, sill and lintel around glazing, not glass on an opaque wall.
+      function facadeBand(y0,y1,winLo,winHi,starts,end,side=false){
+        const depth=.23,coord=side?a:z;
+        const panel=(n,l,h,bot,top,m,solid=false,offset=0)=>{if(h-l<.001||top-bot<.001)return;return side?P(n,depth,top-bot,h-l,coord+offset,(bot+top)/2,(l+h)/2,m,solid):P(n,h-l,top-bot,depth,(l+h)/2,(bot+top)/2,coord+offset,m,solid);};
+        // No collision on elevated sections: navigation is a 2D ground footprint.
+        panel('Antepecho blanco médico',starts[0][0],end,y0,winLo,pale,!side&&y0<0);
+        panel('Dintel blanco médico',starts[0][0],end,winHi,y1,pale,false);
+        for(let i=0;i<starts.length;i++){const [l,h]=starts[i];if(i>0)panel('Pilar blanco entre ventanas',starts[i-1][1],l,winLo,winHi,pale,y0<0);
+          const frame=(u,v,lo,hi,m,off=0)=>panel('Marco / cristal Servicio Médico',u,v,lo,hi,m,false,off);
+          frame(l,h,winLo,winLo+.055,silver,-.035);frame(l,h,winHi-.055,winHi,silver,-.035);
+          for(const x of [l,h,(l+h)/2,l+(h-l)*.25,l+(h-l)*.75])frame(x-.027,x+.027,winLo,winHi,silver,-.035);
+          frame(l,h,winHi-.25,winHi-.20,silver,-.035);
+          frame(l+.035,h-.035,winLo+.05,winHi-.05,glass,.025);
+          if(y0<0&&!side)P('Colisión de ventanal médico',h-l,.04,.18,(l+h)/2,fy-.03,z,pale,true);
+        }
+        panel('Pilar extremo blanco',starts.at(-1)[1],end,winLo,winHi,pale,y0<0);
+      }
+      // Front elevation divided into repeated openings. Extra door at far left maintains the existing ramp access.
+      const door=-9.25, win=[[-25.45,-23.0],[-22.65,-20.2],[-19.85,-17.4],[-17.05,-14.6],[-14.25,-11.8]];
+      P('Muro azul institucional médico',.78,2.78,.28,-25.85,fy+1.39,z-.045,blue,true);
+      facadeBand(fy,2.02,.42,1.42,win,-10.95);
+      P('Pilar junto a puerta secundaria',.55,2.65,.25,-10.67,fy+1.325,z,pale,true);
+      P('Pilar extremo acceso secundario',.42,2.65,.25,-8.18,fy+1.325,z,pale,true);
+      P('Dintel puerta secundaria',2.05,.38,.25,door,fy+2.46,z,pale);
+      for(const x of [door-.85,door+.85])P('Marco puerta secundaria',.075,2.25,.10,x,fy+1.125,z-.13,silver);
+      P('Zócalo negro médico',15.1,.20,.10,-18.65,fy+.10,z-.18,black);
+      P('Franja azul entre niveles médico',b-a+.12,.30,.46,mid,2.08,z-.14,blue);
+      const upper=[[-26.08,-23.35],[-22.98,-20.25],[-19.88,-17.15],[-16.78,-14.05],[-13.68,-10.95],[-10.58,-8.12]];
+      facadeBand(2.23,5.28,3.04,4.60,upper,b);
+      P('Losa entre niveles',b-a,.18,back-z,mid,2.18,(back+z)/2,pale);
+      P('Muro lateral este médico',.23,5.94,back-z,b,(5.28+fy)/2,(back+z)/2,pale,true);
+      P('Muro posterior médico',b-a,5.94,.24,mid,(5.28+fy)/2,back,pale,true);
+      // Side facing covered passage: open side door and framed upper windows.
+      for(const [l,h] of [[z,34.45],[35.95,back]])P('Muro lateral médico con vano real',.24,2.68,h-l,a,fy+1.34,(l+h)/2,pale,true);
+      P('Dintel puerta lateral Servicio Médico',.24,.45,1.50,a,fy+2.44,35.20,pale);
+      for(const zz of [34.45,35.95])P('Marco puerta lateral médico',.09,2.20,.07,a-.12,fy+1.10,zz,silver);
+      facadeBand(2.23,5.28,3.10,4.55,[[32.24,34.6],[35.0,37.5],[38.0,40.6]],back,true);
+      const roofObj=P('Cubierta metálica azul Servicio Médico',b-a+.45,.15,back-z+.48,mid,5.34,(back+z)/2,navy);roofObj.rotation.x=.012;
+      P('Alero superior oscuro médico',b-a+.45,.13,.35,mid,5.34,z-.20,navy);
+      // Visible stepped rear roof retained within the former R21 footprint.
+      P('Volumen técnico posterior médico',5.8,1.04,4.2,-17.9,5.66,46.7,pale);
+      P('Cubierta técnica posterior médico',6.02,.13,4.45,-17.9,6.24,46.7,navy);
+      P('Aire acondicionado exterior médico',.82,.56,.29,-19.65,1.73,z-.22,pale);
+      const fan=new THREE.Mesh(new THREE.CylinderGeometry(.20,.20,.035,20),dark);fan.rotation.x=Math.PI/2;fan.position.set(X(-19.65),1.73,Z(z-.39));med.add(fan);
+      // Existing SENATI emblem copied from the already modeled administration facade, not a new symbol.
+      const original=root.getObjectByName('Isotipo SENATI en relieve'),face=root.getObjectByName('Marca azul del isotipo');
+      for(const [obj,zz] of [[original,z-.21],[face,z-.255]])if(obj){const copy=obj.clone();copy.name='Isotipo SENATI Servicio Médico';copy.rotation.set(0,Math.PI,0);copy.scale.set(.40,.40,.40);copy.position.set(X(-25.85),1.72,Z(zz));med.add(copy);}
+      // Solid letters from a small raster glyph grid. Canvas is only used to derive text outlines, not the building.
+      function raisedText(label,w,h,x,y,zz){
+        const cn=document.createElement('canvas');cn.width=160;cn.height=40;const ct=cn.getContext('2d');ct.clearRect(0,0,160,40);ct.fillStyle='#fff';ct.font='bold 27px Arial';ct.textAlign='center';ct.textBaseline='middle';ct.fillText(label,80,20,154);const data=ct.getImageData?.(0,0,160,40)?.data;
+        if(!data){const fake=box(med,X(w),h,.022,X(x),y,Z(zz),silver);fake.name=label;return;}
+        const spans=[];for(let row=0;row<40;row++){let start=-1;for(let col=0;col<=160;col++){const on=col<160&&data[(row*160+col)*4+3]>125;if(on&&start<0)start=col;if(!on&&start>=0){spans.push([start,col,row]);start=-1;}}}
+        if(!spans.length)return;const mesh=new THREE.InstancedMesh(boxGeo,silver,spans.length),d=new THREE.Object3D();mesh.name='Letras metálicas 3D · '+label;
+        for(let i=0;i<spans.length;i++){const [l,r,row]=spans[i];d.position.set(X(x+(80-(l+r)/2)*w/160),y+(20-row-.5)*h/40,Z(zz));d.scale.set(X((r-l)*w/160),h/40,.035);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=true;med.add(mesh);
+      }
+      raisedText('SENATI',.64,.21,-25.85,1.31,z-.23);raisedText('Servicio',.70,.23,-25.85,.86,z-.23);raisedText('Médico',.65,.23,-25.85,.60,z-.23);
+      // The existing R20 slab and rails remain, with a single extension across the passage.
+      const passL=-29.55,passR=-26.33,passW=passR-passL,px=(passL+passR)/2;
+      P('Losa de unión terraza existente',passW,.24,5.9,px,roof-.12,34.95,floorMat);
+      P('Viga azul continua del pasadizo',passW,.48,.33,px,roof-.34,32.10,blue);
+      P('Muro blanco lateral del pasadizo',.22,2.45,7.55,passL,fy+1.225,36.15,pale,true);
+      P('Zócalo oscuro del pasadizo',.07,.16,7.55,passL+.14,fy+.08,36.15,black);
+      for(const zz of [33.4,35.4,37.0])P('Luminaria interior Servicio Médico',.72,.045,.18,px,1.85,zz,pale);
+      for(const zz of [32.03,37.87]){for(const y of [.26,.57,1.02])L([-29.65,roof+y,zz],[a,roof+y,zz]);for(const x of [-28.9,-27.5,a])L([x,roof,zz],[x,roof+1.03,zz]);}
+      surface('Pasadizo cubierto Servicio Médico R23',px,36.15,passW-.24,8.7,fy,'tile');
+      // Three actual treads, rising toward +Z. Height sampler reads the same stair geometry.
+      const stair=group('Escalera Servicio Médico R23',X(px),0,Z(31.05));stair.userData.photoReference='CAFETERIA-R13';stair.rotation.y=Math.PI;
+      const run=Z(1.30),w=X(2.75),rise=(fy-low)/3;
+      for(let i=0;i<3;i++){const h=(i+1)*rise;const tread=box(stair,w,h,run/3,0,low+h/2,run/2-(i+.5)*run/3,floorMat);tread.name='Peldaño médico '+(i+1);const nose=box(stair,w,.095,.024,0,low+h-.047,run/2-i*run/3-.008,yellow);nose.name='Contrahuella ocre médico';}
+      surfaces.push({stairs:true,stepCount:3,x:X(px),z:Z(31.05),rot:Math.PI,w,run,low,high:fy});
+      for(const s of [-1,1]){const e=s*(w/2+.10),wall=new THREE.Mesh(slopeBlock(.18,run,low+.56,fy+.56,low-.08,low-.08),blue);wall.name='Murete azul macizo Servicio Médico';wall.position.x=e;wall.castShadow=wall.receiveShadow=true;stair.add(wall);const gx=X(px)-e;collisions.push({x0:gx-.09,x1:gx+.09,z0:Z(30.40),z1:Z(31.70)});}
+      surface('Camino adoquinado Servicio Médico R23',px,29.92,2.80,.96,low,'brick');
+      // Rear exit has a gentle descent back to the existing exterior terrain, not a suspended floor.
+      const rearRamp=new THREE.Mesh(slopeBlock(X(2.60),Z(1.90),low,fy,low-.12,low-.12),floorMat);rearRamp.name='Rampa posterior del pasadizo R23';rearRamp.position.set(X(px),0,Z(41.45));med.add(rearRamp);
+      surfaces.push({ramp:true,x:X(px),z:Z(41.45),rot:0,w:X(2.60),run:Z(1.90),low,high:fy});
+      // Alternate ramp retains accessible entry to the existing white building.
+      const rampX=-9.25;surface('Acceso alternativo médico',rampX,29.0,1.75,2.8,low,'concrete');
+      ramp('Rampa de acceso · Edificio académico blanco R21',rampX,30.70,X(1.55),Z(2.20),low,fy,Math.PI,-1.28);
+      surface('Descanso entrada alternativa médica',rampX,32.0,1.68,.44,fy,'tile');
+      surface('Interior provisional Servicio Médico',mid,37.25,b-a-.35,10.05,fy,'tile');
+      // Furnished waiting room and small consultation bay, accessible through the side door.
+      P('Tabique consultorio provisional',.16,2.65,3.0,-19.9,fy+1.325,37.9,pale,true);
+      P('Tabique posterior recepción médica',b-a-.35,2.65,.20,mid,fy+1.325,42.0,pale,true);
+      P('Mostrador médico',1.55,1.02,.55,-23.1,fy+.51,37.75,blue,true);P('Cubierta mostrador',1.65,.08,.68,-23.1,fy+1.06,37.75,pale);
+      P('Camilla provisional',.75,.68,1.88,-17.7,fy+.34,38.6,silver,true);P('Colchón camilla',.78,.15,1.90,-17.7,fy+.755,38.6,pale);
+      P('Escritorio consultorio',1.3,.76,.64,-15.6,fy+.38,39.3,floorMat,true);P('Armario médico',.8,1.85,.42,-13.5,fy+.925,41.65,pale,true);
+      for(const x of [-24.7,-23.9,-23.1]){P('Asiento de sala de espera',.48,.11,.49,x,fy+.45,33.1,navy,true);P('Respaldo sala de espera',.48,.48,.08,x,fy+.72,32.87,navy);for(const u of [-.17,.17])P('Pata asiento',.055,.40,.055,x+u,fy+.20,33.1,silver);mark('Asiento médico '+x,x,fy,33.1,{kind:'chair',title:'Sentarse · Servicio Médico',seatTop:fy+.50,yaw:0,range:1.4,priority:1});}
+      const nurse=new THREE.Group();nurse.name='NPC atención Servicio Médico';nurse.userData.photoReference='CAFETERIA-R13';nurse.position.set(X(-23.1),fy,Z(38.35));med.add(nurse);box(nurse,.38,.55,.23,0,1.10,0,pale);const head=new THREE.Mesh(new THREE.SphereGeometry(.15,12,8),mat('#b68e71',.9));head.position.y=1.51;nurse.add(head);for(const s of [-1,1]){box(nurse,.15,.74,.18,s*.10,.40,0,navy);box(nurse,.12,.47,.14,s*.26,1.06,0,pale);}
+      mark('Información Servicio Médico',-23.1,fy,37.0,{kind:'info',title:'Servicio Médico · orientación',body:'Recepción virtual. En una emergencia real, avisa al personal del campus o a los servicios de emergencia. El interior es una propuesta del videojuego.',range:1.6,priority:2});
+      mark('Edificio académico blanco R21',rampX,fy,32.5,{kind:'info',title:'Edificio académico blanco R21',body:'Servicio Médico · acceso alternativo y recepción virtual.',range:1.25,priority:-2});
+      // Gardens stay out of the stair approach and existing R20 lower routes.
+      for(const [l,h] of [[-25.9,-10.5],[-32.15,-30.0]]){surface('Jardín Servicio Médico R23',(l+h)/2,31.20,h-l,1.16,-1.00,'grass');for(const x of [l,h])P('Bordillo jardín médico',.085,.15,1.20,x,-1.075,31.20,yellow);for(let x=l+.15;x<h;x+=1.45){P('Poste blanco jardín médico',.037,.44,.037,x,-.78,30.62,pale);}L([l+.12,-.66,30.62],[h-.12,-.66,30.62],.009,pale);L([l+.12,-.82,30.62],[h-.12,-.82,30.62],.009,pale);}
+      const conifer=group('Árbol cónico Servicio Médico R23',X(-20.3),-1.0,Z(31.22));conifer.userData.photoReference='CAFETERIA-R13';beam(conifer,[0,0,0],[0,4.25,0],.095,M.trunk);
+      const foliage=new THREE.InstancedMesh(leafGeo,grassMat,125),dummy=new THREE.Object3D();for(let i=0;i<125;i++){const t=(i+.5)/125,angle=i*2.399963,rad=(.62*(1-t)+.09)*(.35+.65*((i*19)%31)/31);dummy.position.set(Math.cos(angle)*rad,.35+t*3.85,Math.sin(angle)*rad);const q=.24*(1-t)+.08;dummy.scale.set(q*1.4,q*1.55,q*1.25);dummy.rotation.set(0,angle,i*.11);dummy.updateMatrix();foliage.setMatrixAt(i,dummy.matrix);}foliage.instanceMatrix.needsUpdate=true;foliage.computeBoundingSphere();foliage.castShadow=true;conifer.add(foliage);collisions.push({x0:X(-20.3)-.12,x1:X(-20.3)+.12,z0:Z(31.22)-.12,z1:Z(31.22)+.12});
+      const fireX=-31.3,fireZ=31.35;P('Base gabinete contra incendios médico',.88,.19,.67,fireX,-.99,fireZ,floorMat,true);P('Gabinete rojo Servicio Médico',.79,.96,.24,fireX,-.13,fireZ,red,true);for(const x of [fireX-.33,fireX+.33])P('Soporte gabinete rojo',.065,.54,.065,x,-.625,fireZ,red);L([fireX-.52,-.91,fireZ],[fireX-.52,.70,fireZ],.04,red);L([fireX-.63,.65,fireZ],[fireX-.41,.65,fireZ],.046,red);mark('Gabinete médico información',fireX,-1.15,fireZ-.55,{kind:'info',title:'Gabinete contra incendios',body:'Equipo de protección. No manipular sin capacitación ni autorización.',range:1.4});
+      const panelX=-30.40,panelZ=30.0;for(const x of [panelX-.34,panelX+.34])P('Soporte panel orientación',.045,1.40,.045,x,-.45,panelZ,silver);P('Panel orientación médico',.74,1.00,.07,panelX,-.24,panelZ,pale,true);P('Cubierta blanca panel orientación',.90,.075,.23,panelX,.30,panelZ,pale);
+      const map=board(med,'SENATI\nORIENTACIÓN\n↑ SERVICIO MÉDICO',X(.70),.90,X(panelX),-.24,Z(panelZ-.05),'#174a98',Math.PI);map.name='Panel institucional de orientación R23';
+      mark('Panel mapa Servicio Médico',panelX,-1.15,panelZ-.55,{kind:'info',title:'Orientación · Servicio Médico',body:'Estás junto al corredor inferior y la vía lateral. Servicio Médico: sube las tres gradas. Corredor académico: continúa a la derecha. Consulta el minimapa del campus.',range:1.55,priority:1});
+    }
     academic('Edificio académico beige R21',-6.8,18.0,39.70,49.8,beige,5.3);
-    surface('Vereda longitudinal académica R21',-5.2,36.15,46.8,1.30,-.96,'brick');
-    for(const x of [-22.25,5.3])surface('Senda de acceso a edificio R21',x,33.65,1.72,3.70,-.96,'concrete');
+    surface('Vereda longitudinal académica R21',4.9,36.15,26.6,1.30,-.96,'brick');
+    for(const x of [5.3])surface('Senda de acceso a edificio R21',x,33.65,1.72,3.70,-.96,'concrete');
     // Arid garden on the existing upper patio, beside the stair/ramp rather than on their path.
     const arid=group('Jardín árido junto a la pirámide R21');arid.userData.photoReference='CAFETERIA-R13';
     const gx=-27.55,gz=21.0,gw=2.65,gd=1.25;
@@ -1028,14 +1137,14 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,22,.047,7,false),poleMat);mesh.castShadow=true;g.add(mesh);box(g,.24,.14,.24,0,.07,0,metal);box(g,.20,.105,.38,0,5.45,1.34,black);box(g,.16,.025,.29,0,5.39,1.34,lampMat);lamps.push(g);}
     // Add shape variation to existing academic vegetation, not duplicate its trunks.
     const crowns=[];for(const x of [-26,-12,2]){const candidates=root.children.filter(o=>/Árbol de tronco blanqueado|Palmera de tronco blanqueado/.test(o.name));const g=candidates.find(o=>Math.abs(o.position.x-X(x))<.1&&Math.abs(o.position.z-Z(34.2))<.1);if(!g||g.name.includes('Palmera'))continue;const crown=new THREE.Group();crown.userData.photoReference='CAFETERIA-R13';crown.position.y=4.0;g.add(crown);crowns.push(crown);const leaves=new THREE.InstancedMesh(leafGeo,green,42);for(let i=0;i<42;i++){const a=i*2.399963,r=1.45*Math.sqrt((i+.5)/42);dummy.position.set(Math.cos(a)*r,.15+Math.sin(i*2.1)*.33,Math.sin(a)*r);dummy.scale.set(.44,.22,.38);dummy.rotation.set(i*.1,a,0);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);}leaves.instanceMatrix.needsUpdate=true;leaves.computeBoundingSphere();leaves.castShadow=true;crown.add(leaves);}
-    for(const [x,z] of [[-20.0,34.2],[7.4,34.2]]){const g=group('Árbol cónico académico R21',X(x),-1.0,Z(z));g.userData.photoReference='CAFETERIA-R13';beam(g,[0,0,0],[0,3.9,0],.10,M.trunk);for(let i=0;i<6;i++){const o=new THREE.Mesh(new THREE.ConeGeometry(.67-i*.078,1.10,9),green);o.position.y=1.1+i*.54;o.castShadow=true;g.add(o);}}
+    for(const [x,z] of [[7.4,34.2]]){const g=group('Árbol cónico académico R21',X(x),-1.0,Z(z));g.userData.photoReference='CAFETERIA-R13';beam(g,[0,0,0],[0,3.9,0],.10,M.trunk);for(let i=0;i<6;i++){const o=new THREE.Mesh(new THREE.ConeGeometry(.67-i*.078,1.10,9),green);o.position.y=1.1+i*.54;o.castShadow=true;g.add(o);}}
     // Long-range background relief lies beyond the walkable eastern end, low on horizon.
     const ridge=group('Relieve distante vía lateral R21',X(195),-1.30,0);ridge.userData.visualOnly=true;const v=[],indices=[];for(let i=0;i<=72;i++){const z=-100+i*200/72,h=11+4.8*Math.sin(i*.16)+2.4*Math.cos(i*.35)+1.1*Math.sin(i*.81);v.push(0,0,Z(z),X(6+2*Math.sin(i*.3)),Math.max(4,h),Z(z));if(i<72){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));rg.setIndex(indices);rg.computeVertexNormals();ridge.add(new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:'#96979a',roughness:1,side:THREE.DoubleSide})));
     // Pedestrian NPC on the lower walkway, outside both entrance paths.
-    const npc=group('NPC vía académica R21',X(-11),-.96,Z(36.15));npc.userData.photoReference='CAFETERIA-R13';box(npc,.38,.52,.24,0,1.1,0,blue);const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),mat('#b98b6e',.9));head.position.y=1.51;npc.add(head);
+    const npc=group('NPC vía académica R21',X(-4.5),-.96,Z(36.15));npc.userData.photoReference='CAFETERIA-R13';box(npc,.38,.52,.24,0,1.1,0,blue);const head=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),mat('#b98b6e',.9));head.position.y=1.51;npc.add(head);
     const legs=[];for(const s of [-1,1]){const l=new THREE.Group();l.userData.photoReference='CAFETERIA-R13';l.position.set(s*.105,.85,0);npc.add(l);box(l,.17,.70,.19,0,-.35,0,dark);box(l,.18,.11,.25,0,-.75,.03,black);legs.push(l);}
     // Continuous night factor from existing atmospheric sky; no global climate changes.
-    let sky=null,lastScan=-Infinity;sideRoad.userData.animate=(time)=>{const t=time*.001;if(!sky&&time-lastScan>1000){let scene=root;while(scene.parent)scene=scene.parent;sky=scene.getObjectByName('Cielo atmosférico · solo visual');lastScan=time;}lampMat.emissiveIntensity=(sky?.material?.uniforms?.night?.value||0)*1.8;npc.position.x=X(-11+2.3*Math.sin(t*.38));npc.rotation.y=Math.cos(t*.38)>0?Math.PI/2:-Math.PI/2;legs[0].rotation.x=.29*Math.sin(t*6);legs[1].rotation.x=-legs[0].rotation.x;for(let i=0;i<crowns.length;i++)crowns[i].rotation.z=.013*Math.sin(t*1.1+i);};
+    let sky=null,lastScan=-Infinity;sideRoad.userData.animate=(time)=>{const t=time*.001;if(!sky&&time-lastScan>1000){let scene=root;while(scene.parent)scene=scene.parent;sky=scene.getObjectByName('Cielo atmosférico · solo visual');lastScan=time;}lampMat.emissiveIntensity=(sky?.material?.uniforms?.night?.value||0)*1.8;npc.position.x=X(-4.5+2.3*Math.sin(t*.38));npc.rotation.y=Math.cos(t*.38)>0?Math.PI/2:-Math.PI/2;legs[0].rotation.x=.29*Math.sin(t*6);legs[1].rotation.x=-legs[0].rotation.x;for(let i=0;i<crowns.length;i++)crowns[i].rotation.z=.013*Math.sin(t*1.1+i);};
   }
   // END SIDE ACADEMIC PHOTO UPDATE
 

@@ -11,7 +11,7 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  for(let x=-34.4;x<18;x+=.1){assert(site.canWalk(point(x,27.7),point(x+.1,27.7),.18),'Vía central '+x);assert.equal(site.heightAt(x*sx,27.7*sz),-1.15);}
  for(let x=-17.1;x<23.1;x+=.1)assert(site.canWalk(point(x,22.2),point(x+.1,22.2),.18),'Vereda izquierda '+x);
  assert(!site.canWalk(point(-10,22),point(-10,21.2),.18),'Muro azul sólido');
- for(const [x,front] of [[-22.25,39.25],[5.3,39.7]]){for(let z=32.7;z<front+.5;z+=.05)assert(site.canWalk(point(x,z),point(x,z+.05),.18),'Acceso académico '+x+','+z);
+ for(const [x,front] of [[5.3,39.7]]){for(let z=32.7;z<front+.5;z+=.05)assert(site.canWalk(point(x,z),point(x,z+.05),.18),'Acceso académico '+x+','+z);
    const g=root.getObjectByName('Rampa de acceso · '+(x<0?'Edificio académico blanco R21':'Edificio académico beige R21')),deck=g.getObjectByName('Superficie de la rampa');root.updateMatrixWorld(true);const ray=new THREE.Raycaster();
    for(let z=36.85;z<front-.46;z+=.1){const p=point(x,z);ray.set(new THREE.Vector3(p.x,2,p.z),new THREE.Vector3(0,-1,0));const hit=ray.intersectObject(deck,false)[0];assert(hit&&Math.abs(hit.point.y-site.heightAt(p.x,p.z))<.02,'Altura rampa académica '+z);}
  }

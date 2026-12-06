@@ -37,6 +37,7 @@ try{
  await page.locator('#jardin-arido').click();await page.waitForTimeout(1000);await page.screenshot({path:'webgl-jardin-arido-r21.png',timeout:60000});
  await page.locator('#via-deportiva').click();await page.waitForFunction(()=>window.exteriorPreview.building.campus.root.getObjectByName('Vía principal y campo deportivo R22')?.userData.visualRevision==='SPORTS-R22');await page.waitForTimeout(1200);await page.screenshot({path:'webgl-via-deportiva-r22.png',timeout:60000});
  await page.locator('#planta-deportiva').click();await page.waitForTimeout(1000);await page.screenshot({path:'webgl-planta-deportiva-r22.png',timeout:60000});
+ await page.locator('#medico').click();await page.waitForFunction(()=>window.exteriorPreview.building.campus.root.getObjectByName('Edificio académico blanco R21')?.userData.visualRevision==='MEDICAL-R23');await page.waitForTimeout(1200);await page.screenshot({path:'webgl-servicio-medico-r23.png',timeout:60000});
  await page.selectOption('#campus-climate','rain');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===true,{},{timeout:60000});
  await page.selectOption('#campus-climate','auto');await page.waitForFunction(()=>window.exteriorPreview.scene.getObjectByName('Lluvia visual de sesión')?.visible===false&&window.exteriorPreview.scene.getObjectByName('Cielo atmosférico · solo visual')?.visible===true,{},{timeout:60000});
  await page.selectOption('#campus-climate','day');
