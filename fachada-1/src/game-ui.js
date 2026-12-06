@@ -11,7 +11,7 @@ export function restoreProgress(raw){
  if(Number.isInteger(p.credits))s.credits=Math.max(0,Math.min(999,p.credits));
  if(Array.isArray(p.items))s.items=p.items.filter(x=>ITEMS.includes(x)).slice(0,200);
  s.brochure=p.brochure===true;
- if(Array.isArray(p.completed))s.completed=new Set(p.completed.filter(x=>['network','code','orientation','pc:1','pc:2','pc:3','mp:1','mp:2','mp:3','tour','safety',...EXT_TASKS].includes(x)));
+ if(Array.isArray(p.completed))s.completed=new Set(p.completed.filter(x=>['network','code','orientation','pc:1','pc:2','pc:3','mp:1','mp:2','mp:3','tour','safety','football-r22',...EXT_TASKS].includes(x)));
  if(Array.isArray(p.visited))s.visited=new Set(p.visited.filter(x=>Number.isInteger(x)&&x>=0&&x<6));
  Object.assign(s,normalizeExtras(p),normalizeShop(p));if(Object.hasOwn(THEMES,p.theme)&&(!Object.hasOwn(EXTRA_THEMES,p.theme)||s.ownedThemes.includes(p.theme)))s.theme=p.theme;
  if(['original','violet','mint','pink'].includes(p.outfit))s.outfit=p.outfit;

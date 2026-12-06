@@ -12,6 +12,7 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface,mat,board,col
  function action(name,x,z,body,extra={}){const g=new THREE.Group();g.name=name;g.position.set(X(x),Y,Z(z));g.userData.campusAction={kind:'info',title:name,body,range:1.6,priority:-2,...extra};zone.add(g);}
  surface('Terreno de conexión R22',89.5,-31.75,53,50.5,Y-.015,'road');
  surface('Prolongación vía principal R22',89.5,c.roadZ,53,7.4,Y,'road');
+ surface('Enlace continuo con estacionamiento R22',62.75,c.roadZ,.55,7.4,Y,'road');
  surface('Vereda campo R22',89.5,-30,53,2.2,Y+.12,'concrete');surface('Vereda académica R22',89.5,-20.1,53,2,Y+.12,'concrete');
  surface('Jardín izquierdo R22',66.8,-34.3,6.7,6.3,Y+.12,'grass');surface('Jardines académicos R22',89.5,-17.9,53,2.4,Y+.12,'grass');
  const curbs=[];for(let x=63;x<116;x+=2.5)for(const z of [-28.9,-21.5])curbs.push([x+Math.min(2.5,116-x)/2,Y+.06,z,X(Math.min(2.5,116-x)),.12,Z(.14)]);batch('Bordillos amarillos R22',curbs,yellow);
@@ -33,10 +34,15 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface,mat,board,col
  const gate0=c.gateX-c.gateWidth/2,gate1=c.gateX+c.gateWidth/2;
  fence([70,-47],[102,-47]);fence([70,-47],[70,-31]);fence([102,-47],[102,-31]);fence([70,-31],[gate0,-31]);fence([gate1,-31],[102,-31]);
  const gate=group('Portón deportivo abierto R22',X(gate0),Y,Z(-31));gate.userData.photoReference='CAFETERIA-R13';const pivot=new THREE.Group();pivot.userData.photoReference='CAFETERIA-R13';gate.add(pivot);pivot.rotation.y=Math.PI/2;const len=X(c.gateWidth);for(let i=0;i<=12;i++)box(pivot,.035,2.65,.035,len*i/12,1.325,0,dark);for(const y of [.08,1.25,2.65])box(pivot,len,.06,.055,len/2,y,0,dark);
- collisions.push({x0:X(gate0)-.06,x1:X(gate0)+.06,z0:Z(-31)-len,z1:Z(-31)});
+ const gateSide={x0:X(gate0)-.06,x1:X(gate0)+.06,z0:Z(-31)-len,z1:Z(-31)},gateClosed={x0:X(gate0),x1:X(gate1),z0:Z(-31)-.06,z1:Z(-31)+.06};collisions.push(gateSide);
+ let gateAngle=Math.PI/2,gateClock=null,gateBlocked=false;
+ function tickGate(time,p){const near=!p||p.floor!==0||Math.hypot(p.x-X(c.gateX),p.z-Z(-31))<3.5||p.peers?.some(v=>v.floor===0&&Math.hypot(v.x-X(c.gateX),v.z-Z(-31))<3.5);
+ const dt=gateClock===null?.03:Math.min(.08,Math.max(0,(time-gateClock)/1000));gateClock=time;gateAngle=THREE.MathUtils.clamp(gateAngle+(near?1:-1)*dt*4,0,Math.PI/2);pivot.rotation.y=gateAngle;
+ if(near&&gateBlocked){const i=collisions.indexOf(gateClosed);if(i>=0)collisions.splice(i,1);gateBlocked=false;}else if(!near&&gateAngle<.03&&!gateBlocked){collisions.push(gateClosed);gateBlocked=true;}}
+ gate.userData.updateGate=tickGate;
  surface('Acceso al campo deportivo R22',c.gateX,-30.8,2.3,1.6,Y+.035,'concrete');
  const bollards=[];for(let i=0;i<13;i++){const x=70.4+i*2.45;if(Math.abs(x-c.gateX)<1.65)continue;bollards.push([x,Y+.48,-29.40,1,1,1]);collisions.push({x0:X(x)-.09,x1:X(x)+.09,z0:Z(-29.4)-.09,z1:Z(-29.4)+.09});}batch('Bolardos cilíndricos amarillos R22',bollards,yellow,new THREE.CylinderGeometry(.078,.095,.96,12));
- action('Jugar fútbol · E',c.gateX,-32.15,'Partido de tres minutos contra NPC. Elige equipo. El acceso permanece abierto.',{football:true,range:2.0});
+ action('Jugar fútbol · E',c.gateX,-32.15,'Partido de tres minutos contra NPC. Elige equipo. El portón se abre automáticamente al acercarte.',{football:true,range:2.0});
  const game=buildFootball(THREE,field,{x:X(86),z:Z(-39)},{halfX:X(15),halfZ:Z(7),goalHalf:Z(1.65),ground:Y+.060});root.userData.football=game;
  surface('Patio posterior talleres deportivos R22',86,-51.8,38,8.2,Y,'road');
  for(let i=0;i<3;i++){const x=74+i*12,w=10.8,d=7,z=-53,h=3.9+i*.20,front=z+d/2,back=z-d/2,g=group('Taller industrial R22 '+(i+1));g.userData.photoReference='CAFETERIA-R13';
@@ -67,8 +73,12 @@ export function buildSportsSector({root,X,Z,group,box,beam,surface,mat,board,col
  collisions.push({x0:X(x)-.22,x1:X(x)+.22,z0:Z(z)-.22,z1:Z(z)+.22});}
  tree(66.3,-33.9,5.5,3.2,true);for(const [i,x] of [73,82,91,100,105].entries())tree(x,-17.9,3.7+i%3*.45,1.2+i%2*.3,i%2===0);
  for(const z of [-31.35,-37.25]){for(let x=64;x<=69.1;x+=1.3)part('Poste blanco jardín',.045,.55,.045,x,Y+.395,z,white);line([64,Y+.43,z],[69.1,Y+.43,z],.012,white);}
+ // Campus life: independent pedestrian rigs, along sidewalks, never in road or doorway collision paths.
+ const pedestrians=[],bodyGeo=new THREE.BoxGeometry(1,1,1),headGeo=new THREE.SphereGeometry(.15,10,8),skin=mat('#b58c6d',.91),uniform=mat('#245394',.91);
+ for(let i=0;i<5;i++){const g=group('Estudiante en circulación R22 '+(i+1),X(72+i*7),Y+.12,Z(i%2?-20.1:-30.0));g.userData.photoReference='CAFETERIA-R13';box(g,.34,.51,.22,0,1.08,0,i%3===0?white:uniform);box(g,.28,.37,.13,0,1.07,-.16,dark);const head=new THREE.Mesh(headGeo,skin);head.position.y=1.48;g.add(head);const legs=[];for(const s of [-1,1]){const l=new THREE.Group();l.userData.photoReference='CAFETERIA-R13';l.position.set(s*.10,.80,0);g.add(l);box(l,.16,.70,.17,0,-.35,0,dark);box(l,.17,.10,.23,0,-.75,.04,dark);legs.push(l);box(g,.12,.42,.13,s*.24,1.02,0,skin);}
+ pedestrians.push({g,legs,x:72+i*7,z:i%2?-20.1:-30.0,phase:i*1.7});}
  const lampMat=new THREE.MeshStandardMaterial({color:'#e6e3d9',roughness:.6,emissive:'#ffe4b5',emissiveIntensity:0}),lights=[];
  for(const [i,x] of [67,77,88,99,110].entries()){const g=group('Alumbrado vía R22',X(x),Y,Z(-21.65));g.userData.photoReference='CAFETERIA-R13';const pole=mat(i===0?'#858e91':'#874438',.86,.2);beam(g,[0,0,0],[0,5.1,0],.055,pole);for(const s of i===0?[-1,1]:[-1]){const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,4.75,0),new THREE.Vector3(0,5.12,s*.18),new THREE.Vector3(0,5.52,s*.85),new THREE.Vector3(0,5.58,s*1.25)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.035,6,false),pole));box(g,.24,.09,.36,0,5.55,s*1.3,dark);box(g,.18,.024,.30,0,5.49,s*1.3,lampMat);}const l=new THREE.PointLight('#ffe1b4',0,11,2);l.position.set(0,5.35,-1.1);g.add(l);lights.push(l);}
- let sky=null,scan=-Infinity;const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,p)=>{prior?.(time,p);if(!sky&&time-scan>1000){let sc=root;while(sc.parent)sc=sc.parent;sky=sc.getObjectByName('Cielo atmosférico · solo visual');scan=time;}const night=sky?.material?.uniforms?.night?.value||0;lampMat.emissiveIntensity=night*1.7;for(const l of lights)l.intensity=night&&p&&Math.hypot(p.x-l.parent.position.x,p.z-l.parent.position.z)<13?night*35:0;for(let i=0;i<crowns.length;i++)crowns[i].rotation.z=.008*Math.sin(time*.0012+i);game.update(time,p);};
+ let sky=null,scan=-Infinity;const prior=root.userData.tickCafeR16;root.userData.tickCafeR16=(time,p)=>{prior?.(time,p);if(!sky&&time-scan>1000){let sc=root;while(sc.parent)sc=sc.parent;sky=sc.getObjectByName('Cielo atmosférico · solo visual');scan=time;}const night=sky?.material?.uniforms?.night?.value||0;lampMat.emissiveIntensity=night*1.7;for(const l of lights)l.intensity=night&&p&&Math.hypot(p.x-l.parent.position.x,p.z-l.parent.position.z)<13?night*35:0;for(let i=0;i<crowns.length;i++)crowns[i].rotation.z=.008*Math.sin(time*.0012+i);tickGate(time,p);for(const a of pedestrians){const t=time*.00055+a.phase;const x=X(a.x+1.35*Math.sin(t));if(!p||Math.hypot(p.x-x,p.z-a.g.position.z)>.75){a.g.position.x=x;a.g.rotation.y=Math.cos(t)>0?Math.PI/2:-Math.PI/2;a.legs[0].rotation.x=.28*Math.sin(time*.006+a.phase);a.legs[1].rotation.x=-a.legs[0].rotation.x;}else for(const l of a.legs)l.rotation.x=0;}game.update(time,p);};
  return {zone,field,game};
 }
