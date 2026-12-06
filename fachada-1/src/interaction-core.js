@@ -95,7 +95,7 @@ export const COMPUTER_TASKS=Object.freeze([
 ]);
 // Panel de teclado: no necesita salir de pointer lock ni interrumpe la cámara del editor.
 export function createInteractionPanel(onChange=()=>{},storageKey=null){
- let active=null,element=null,key=storageKey,session=key?loadProgress(key):createCampusSession();
+ let active=null,element=null,key=storageKey,disposeRender=null,session=key?loadProgress(key):createCampusSession();
  function save(){saveProgress(key,session);}
  function setProfile(next){close();key=next;session=loadProgress(key);}
  function choose(choice){if(!active||choice.disabled)return;const cb=active.callback;close();cb(choice.value??choice.key);save();}
@@ -104,13 +104,13 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
   installGameStyles();element=document.createElement('section');element.className='senati-game-panel';element.hidden=true;element.setAttribute('role','dialog');element.setAttribute('aria-label','Interacción del campus');element.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:80vh;overflow:auto;background:#10243b;color:#f2f7ff;border:1px solid #547fa8;border-radius:16px;padding:20px;box-shadow:0 18px 70px #0008;z-index:99999;font:15px/1.5 system-ui,sans-serif;';
   document.body.append(element);return element;
  }
- function close(){if(!active)return false;active=null;if(element)element.hidden=true;save();onChange(false);return true;}
+ function close(){if(!active)return false;disposeRender?.();disposeRender=null;active=null;if(element)element.hidden=true;save();onChange(false);return true;}
  function open(title,body,choices=[],callback=()=>{},options={}){
-  active={choices,callback};const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
+  disposeRender?.();disposeRender=null;active={choices,callback};const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
   const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.setAttribute('aria-label','Cerrar menú (Q)');closeButton.onclick=close;top.append(closeButton);el.append(top);
   const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
   const p=document.createElement('p');p.textContent=body;el.append(p);
-  if(typeof options.render==='function'){const host=document.createElement('div');host.className='sw-app-content';options.render(host);el.append(host);}
+  if(typeof options.render==='function'){const host=document.createElement('div');host.className='sw-app-content';const cleanup=options.render(host);if(typeof cleanup==='function')disposeRender=cleanup;el.append(host);}
   const choicesEl=document.createElement('div');if(options.phone)choicesEl.className='sw-phone-grid';else if(options.grid)choicesEl.className='sw-inventory-grid';for(const choice of choices){if(choice.visualOnly)continue;const row=document.createElement('button');row.type='button';row.className='sw-choice';row.disabled=!!choice.disabled;const k=document.createElement('span');k.className='sw-key';k.textContent=choice.key;const label=document.createElement('span');label.textContent=choice.label;if(options.phone||options.grid){const icon=document.createElement('span');icon.className='sw-choice-icon';icon.innerHTML=hudIcon(choiceIcon(choice));row.append(k,icon,label);}else row.append(k,label);row.onclick=()=>choose(choice);choicesEl.append(row);}el.append(choicesEl);
   const hint=document.createElement('small');hint.textContent='Pulsa la tecla indicada · Q para cerrar';el.append(hint);el.hidden=false;onChange(true);
  }
