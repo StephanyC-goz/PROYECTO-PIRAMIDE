@@ -62,13 +62,13 @@ const material=(color,roughness=.76,metalness=.0)=>new THREE.MeshStandardMateria
 const M={floor:material(0xdccfba),wall:material(0xe3e9ef),blue:material(0x1554a1,.55),blueEdge:material(0x10386d),metal:material(0x687b90,.48,.4),black:material(0x1e2b37),screen:new THREE.MeshStandardMaterial({color:0x114a66,emissive:0x0a526f,emissiveIntensity:.55,roughness:.30}),keys:material(0xd1dbe4),glass:new THREE.MeshPhysicalMaterial({color:0x8dc8e5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,side:THREE.DoubleSide})};
 function meshBox(parent,w,h,d,x,y,z,mat,shadow=true){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m;}
 // Avatar de recorrido independiente de los muebles y la arquitectura.
-const playerAvatar=new THREE.Group();playerAvatar.name='Avatar local · Fase 1';world.add(playerAvatar);
+const playerAvatar=new THREE.Group();playerAvatar.name='Avatar local · Fase 2 R41';world.add(playerAvatar);
 const avatarBody=new THREE.Group();playerAvatar.add(avatarBody);
 const skin=material('#d6a486'),uniform=material('#1760ac'),pants=material('#263b52'),shoe=material('#17212f'),hair=material('#362b28');uniform.userData.senatiSurface=pants.userData.senatiSurface='fabric';
 function avatarBox(parent,w,h,d,x,y,z,mat,shadow=true){const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.16),mat);mesh.position.set(x,y,z);mesh.castShadow=shadow;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-avatarBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);
-avatarBox(avatarBody,.30,.32,.29,0,1.61,0,skin);
-avatarBox(avatarBody,.32,.11,.31,0,1.76,0,hair);
+avatarBox(avatarBody,.42,.58,.24,0,1.14,0,uniform);avatarBox(avatarBody,.15,.035,.018,0,1.40,-.123,material('#10417e'));
+const individualHead=avatarBox(avatarBody,.30,.32,.29,0,1.61,0,skin);const eyeInk=material('#273344'),eyeWhite=material('#f5f6f2');for(const side of [-1,1]){avatarBox(avatarBody,.055,.038,.008,side*.067,1.64,-.147,eyeWhite,false);avatarBox(avatarBody,.025,.028,.009,side*.067,1.64,-.153,eyeInk,false);avatarBox(avatarBody,.058,.012,.008,side*.067,1.681,-.145,hair,false);}avatarBox(avatarBody,.061,.012,.008,0,1.553,-.146,material('#81514b'),false);
+avatarBox(avatarBody,.32,.11,.31,0,1.76,0,hair);avatarBox(avatarBody,.302,.045,.305,0,1.71,0,hair);
 avatarBox(avatarBody,.16,.05,.014,-.105,1.32,-.129,material('#eef6ff'),false);
 function limb(x,y,w,h,d,m,isLeg){
   const pivot=new THREE.Group();pivot.position.set(x,y,0);avatarBody.add(pivot);
