@@ -5,3 +5,5 @@ Enlaces a inventario/tienda/misiones/ajustes abren el panel existente después d
 
 ## Evidencia visual
 El workflow portal-r49.yml comprueba roles reales en MySQL, navegación, favoritos, tema, tienda y perfil; abre el visor exterior, aula y cinco escenarios Arcade y publica únicamente capturas JPEG reales cuando la prueba termina correctamente. El perfil puede mostrar una captura WebP del avatar guardada localmente por el editor original; si no existe, usa un retrato cromático identificado como aproximación. El último nombre de perfil usado se conserva por ámbito de cuenta/visitante sin cambiar la clave del perfil original. No se fabrican estadísticas ni se prueban partidas completas desde el centro.
+
+La navegación Minijuegos incluye Tech Quest aunque su categoría sea educativa; Campus incluye el aula. Se elimina el enlace histórico al simulador para alumnos en el recorrido: el permiso de servidor no cambia (sigue require_admin).
