@@ -401,7 +401,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   // Cotas aproximadas derivadas de la foto, no de un levantamiento métrico.
   {
     const cafe=group('Cafetería y caseta técnica',X(-52),0,Z(3));
-    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R18';cafe.userData.interiorRevision='CAFE-INTERIOR-R25';
+    cafe.userData.photoReference='CAFETERIA-R13';cafe.userData.visualRevision='CAFE-R18';cafe.userData.interiorRevision='CAFE-INTERIOR-R26';
     const blue=mat('#123b79',.96),blueDark=mat('#103366',.92),plaster=mat('#898276',.96),soffit=mat('#b7b7ac',.87);
     const frame=mat('#242b30',.43,.52),chrome=mat('#bfc4c5',.30,.72),amber=mat('#ce8d36',.57),cap=mat('#843f36',.8),pebble=mat('#a39c90',.96);
     const timber=mat('#bda078',.82);timber.name='Madera cafetería';timber.userData.senatiSurface='wood';
@@ -455,22 +455,25 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
       for(const y of [1.16,2.50])part('Marco horizontal lateral',1.28,.065,.085,x,y,5.39,frame);
     }
     // Main glazed elevation, with an actual opening into the cafe and an open corridor.
-    // A: pasadizo 3.24..5.42; B: acceso 1.30..2.96; C: ventanal central -1.80..1.15; D: ventanal derecho -4.88..-2.42.
-    for(const [i,[z0,z1]] of [[-4.88,-3.72],[-3.67,-2.46],[-1.80,-.36],[-.31,1.13]].entries())pane('Mampara cafetería '+(i+1),2.42,z0,z1,.09,2.77);
-    part('Jamba azul central',.34,2.91,.66,2.44,1.455,-2.13,blue,true);
-    part('Inserto beige vertical de columna',.035,1.58,.29,2.635,1.25,-2.13,plaster);
+    // R26: acceso según el dibujo (v=410), en el tramo central inferior de la fachada; no junto al fondo.
+    const doorCenter=3.03-(410-4)*7.96/642,doorHalf=.83,doorX=2.32;
+    for(const [i,[z0,z1]] of [[-3.93,doorCenter-doorHalf],[doorCenter+doorHalf,-.04],[.04,1.48],[1.55,3.0]].entries())pane('Mampara cafetería '+(i+1),2.42,z0,z1,.09,2.77);
+    part('Jamba azul central',.18,2.91,.14,2.44,1.455,doorCenter-doorHalf-.07,blue,true);
+    part('Inserto beige vertical de columna',.035,1.58,.10,2.545,1.25,doorCenter-doorHalf-.07,plaster);
     part('Jamba azul derecha',.27,2.91,.32,2.44,1.455,-5.02,blue,true);
+    part('Cierre opaco inferior de fachada según plano',.18,2.91,1.02,2.42,1.455,-4.44,blue,true);
+    part('Jamba secundaria de acceso',.18,2.91,.14,2.44,1.455,doorCenter+doorHalf+.07,blue,true);
     part('Jamba azul izquierda del acceso',.28,2.91,.24,2.44,1.455,3.11,blue,true);
     // Two sliding leaves represented parked at the opening edges, no blocking plane across entrance.
     // Puertas correderas automáticas de vidrio. Estado local derivado de proximidad, sin cambiar el protocolo LAN.
-    const doors=[];for(const side of [-1,1]){const g=new THREE.Group();g.name='Puerta corredera de acceso '+side;g.userData.photoReference='CAFETERIA-R13';cafe.add(g);const z=2.04+side*.43;
+    const doors=[];for(const side of [-1,1]){const g=new THREE.Group();g.name='Puerta corredera de acceso '+side;g.userData.photoReference='CAFETERIA-R13';cafe.add(g);const z=doorCenter+side*.43;
       box(g,X(.045),2.50,Z(.83),0,1.28,0,glass);for(const u of [-.415,.415])box(g,X(.085),2.59,Z(.048),0,1.29,Z(u),frame);for(const y of [.035,2.54])box(g,X(.085),.065,Z(.86),0,y,0,frame);for(const y of [1.10,1.29])box(g,X(.052),.058,Z(.77),0,y,0,amber);box(g,X(.12),.38,.045,X(.04),1.22,Z(-side*.31),chrome);
       g.position.set(X(2.32),0,Z(z+side*.83));doors.push({g,z,side});}
-    const obstruction={x0:X(-49.73),x1:X(-49.63),z0:Z(4.18),z1:Z(5.96)};let openness=1,lastDoorTime=null,closed=false;
-    cafe.userData.updateDoors=(time,player)=>{const near=!player||(player.floor===undefined||player.floor===0)&&Math.hypot((player.x-X(-49.68))/sx,(player.z-Z(5.04))/sz)<2.05||!!player?.peers?.some(q=>q.floor===0&&Math.hypot((q.x-X(-49.68))/sx,(q.z-Z(5.04))/sz)<2.05);const dt=lastDoorTime===null?.03:Math.max(0,Math.min(.08,(time-lastDoorTime)/1000));lastDoorTime=time;openness=THREE.MathUtils.clamp(openness+(near?1:-1)*dt*2.7,0,1);for(const {g,z,side} of doors)g.position.z=Z(z+side*.83*openness);if(near&&closed){const i=collisions.indexOf(obstruction);if(i>=0)collisions.splice(i,1);closed=false;}else if(!near&&openness<.03&&!closed){collisions.push(obstruction);closed=true;}};
-    part('Carril superior puertas',.14,.075,3.24,2.31,2.67,2.04,frame);
-    part('Dintel de acceso',.16,.12,1.68,2.46,2.80,2.06,frame);
-    part('Umbral sin desnivel',.48,.024,1.55,2.43,.012,2.01,chrome);
+    const obstruction={x0:X(-52+doorX-.05),x1:X(-52+doorX+.05),z0:Z(3+doorCenter-doorHalf-.06),z1:Z(3+doorCenter+doorHalf+.06)};let openness=1,lastDoorTime=null,closed=false;
+    cafe.userData.updateDoors=(time,player)=>{const near=!player||(player.floor===undefined||player.floor===0)&&Math.hypot((player.x-X(-49.68))/sx,(player.z-Z(3+doorCenter))/sz)<2.05||!!player?.peers?.some(q=>q.floor===0&&Math.hypot((q.x-X(-49.68))/sx,(q.z-Z(3+doorCenter))/sz)<2.05);const dt=lastDoorTime===null?.03:Math.max(0,Math.min(.08,(time-lastDoorTime)/1000));lastDoorTime=time;openness=THREE.MathUtils.clamp(openness+(near?1:-1)*dt*2.7,0,1);for(const {g,z,side} of doors)g.position.z=Z(z+side*.83*openness);if(near&&closed){const i=collisions.indexOf(obstruction);if(i>=0)collisions.splice(i,1);closed=false;}else if(!near&&openness<.03&&!closed){collisions.push(obstruction);closed=true;}};
+    part('Carril superior puertas',.14,.075,3.24,2.31,2.67,doorCenter,frame);
+    part('Dintel de acceso',.16,.12,1.68,2.46,2.80,doorCenter,frame);
+    part('Umbral sin desnivel',.48,.024,1.55,2.43,.012,doorCenter,chrome);
     // Blue fascia continuous across restaurant and passage, with deep projecting soffit.
     part('Marquesina azul frontal',.68,.78,10.55,2.69,3.10,.19,blue);
     part('Techo y volado de cafetería',5.83,.20,10.66,.04,3.43,.19,blueDark);
@@ -509,7 +512,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     // plano apunta hacia -Z, que es el lado de la terraza ya existente.
     // Cotas estimadas de la cuadrícula; no son un levantamiento métrico.
     const cfg={width:9.95,depth:7.96,xMin:-7.55,xMax:2.40,zMin:-4.93,zMax:3.03,
-      reference:{left:34,right:838,top:4,bottom:646},stoolCount:6,entranceZ:2.04};
+      reference:{left:34,right:838,top:4,bottom:646},stoolCount:6,entranceZ:doorCenter};
     cafe.userData.interiorDimensions=cfg;
     const px=u=>cfg.xMin+(u-34)*cfg.width/804;
     const pz=v=>cfg.zMax-(v-4)*cfg.depth/642;
@@ -529,24 +532,26 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const tiles=new THREE.MeshPhysicalMaterial({map:ceramic,roughness:.30,metalness:.03,clearcoat:.45,clearcoatRoughness:.35,bumpMap:ceramic,bumpScale:.003});tiles.userData.senatiAuthored=true;
     const tile=new THREE.Mesh(new THREE.PlaneGeometry(X(cfg.width),Z(cfg.depth)),tiles);tile.name='Cerámica pulida interior R24';tile.rotation.x=-Math.PI/2;tile.position.set(X(-2.575),.035,Z(-.95));tile.receiveShadow=true;cafe.add(tile);
     // Barra en L: frente horizontal de la planta y retorno profundo en el extremo izquierdo.
-    rect('Mostrador de atención',45,325,505,373,1.04,.52,baseMat,true);
-    rect('Encimera negra principal',42,322,507,376,.10,1.09,polished);
-    rect('Retorno angular de barra',40,295,160,494,1.04,.52,baseMat,true);
-    rect('Encimera negra retorno',37,292,163,497,.10,1.09,polished);
-    rect('Zócalo negro barra',45,325,505,373,.09,.045,tube);
+    rect('Mostrador de atención',160,325,505,373,1.04,.52,baseMat,true);
+    rect('Tramo superior de barra en L',34,294,255,325,1.04,.52,baseMat,true);
+    rect('Encimera negra principal',160,322,507,376,.10,1.09,polished);
+    rect('Encimera negra tramo superior',34,294,255,325,.10,1.09,polished);
+    rect('Retorno angular de barra',34,325,160,494,1.04,.52,baseMat,true);
+    rect('Encimera negra retorno',34,325,163,494,.10,1.09,polished);
+    rect('Zócalo negro barra',160,325,505,373,.09,.045,tube);
     // Columna/aleta al fondo: no invade la zona central de clientes.
     rect('Columna estructural interior R24',492,8,563,280,2.94,1.47,iw,true);
     rect('Revestimiento claro columna',492,200,563,280,1.10,.55,inox);
     const extinguisher=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.39,14),scarlet);extinguisher.name='Extintor interior';extinguisher.position.set(X(px(536)),.78,Z(pz(289)));cafe.add(extinguisher);
     part('Cabezal extintor',.10,.065,.11,px(536),1.00,pz(289),tube);
     board(cafe,'EXTINTOR',.40,.20,X(px(536)),1.45,Z(pz(282)),'#a53235',Math.PI).name='Señal extintor interior';
-    board(cafe,'SALIDA',Z(.58),.22,X(2.29),2.73,Z(2.04),'#376b4a',-Math.PI/2).name='Señal SALIDA interior R25';
+    board(cafe,'SALIDA',Z(.58),.22,X(2.29),2.73,Z(doorCenter),'#376b4a',-Math.PI/2).name='Señal SALIDA interior R25';
     for(const u of [140,350,570,750])for(const v of [125,330,550]){part('Luminaria rectangular de techo',.55,.08,.36,px(u),2.89,pz(v),inox);for(const dz of [-.10,.10])part('Difusor blanco de techo',.44,.035,.12,px(u),2.832,pz(v)+dz,whiteLight);}
     for(const [u,v] of [[220,210],[650,450]]){const o=new THREE.PointLight('#fff5df',4.5,6.5,2);o.position.set(X(px(u)),2.72,Z(pz(v)));o.name='Luz interior cafetería R25';cafe.add(o);}
     action('Avisos del pasadizo',.25,0,4.85,{kind:'info',title:'Información del pasadizo',body:'Avisos de cafetería y seguridad. Consulta los canales oficiales.',range:1.05,priority:-2});
     planAction('Atención cafetería',530,380,{kind:'vending',machine:'cafe',title:'Menú de cafetería',range:1.25,priority:-3});
     const seatParts=[],legParts=[],woodParts=[],dummySeat=new THREE.Object3D();
-    const stoolCenters=[[190,425],[257,425],[324,425],[390,425],[455,425],[90,565]];
+    const stoolCenters=[[190,423],[257,420],[324,417],[390,414],[455,410],[90,565]];
     cfg.stools=stoolCenters.map(([u,v])=>({x:px(u),z:pz(v)}));
     for(const [i,[u,v]] of stoolCenters.entries()){
       const x=px(u),z=pz(v);
@@ -565,12 +570,17 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const productRows=[[],[],[],[]],productMats=[mat('#a74a35',.73),mat('#c2ba87',.75),mat('#75945d',.74),mat('#a8c4d1',.58)];
     for(const [k,[u0,u1]] of [[63,192],[225,339],[378,464]].entries()){
       const u=(u0+u1)/2,x=px(u),w=pw(u1-u0),z=pz(91),front=pz(150);
-      rect('Refrigerador vertical R24 '+k,u0,31,u1,150,2.02,1.01,tube,true);
-      part('Interior refrigerador',w-.13,1.63,.035,x,1.04,front+.09,inox);
+      // Casco hueco: los estantes y productos permanecen visibles detrás del cristal.
+      const back=pz(31),d=back-front;
+      part('Refrigerador vertical R24 '+k,w,2.02,.08,x,1.01,back-.04,tube);
+      for(const side of [-1,1])part('Costado de refrigerador',.065,2.02,d,x+side*(w-.065)/2,1.01,(back+front)/2,tube);
+      for(const y of [.075,1.945])part('Remate refrigerador',w,.15,d,x,y,(back+front)/2,tube);
+      collisions.push({x0:X(-52+x-w/2),x1:X(-52+x+w/2),z0:Z(3+front-.06),z1:Z(3+back)});
+      part('Interior refrigerador',w-.13,1.63,.035,x,1.04,back-.10,inox);
       part('Puerta acristalada refrigerador',w-.14,1.64,.025,x,1.04,front-.025,displayGlass);
       for(const dx of [-w/2+.045,w/2-.045])part('Marco vertical refrigerador',.055,1.74,.055,x+dx,1.04,front-.04,tube);
       part('Franja superior refrigerador',w-.08,.24,.06,x,1.88,front-.04,k===0?scarlet:tube);
-      for(let row=0;row<4;row++){const y=.36+row*.38;part('Estante refrigerador',w-.17,.035,.22,x,y,front-.085,inox);if(k===0)for(let col=0;col<6;col++)productRows[(row+col)%4].push([x+(col-2.5)*(w-.28)/6,y+.13,front-.12,.10,.22,.10]);}
+      for(let row=0;row<4;row++){const y=.36+row*.38;part('Estante refrigerador',w-.17,.035,d-.15,x,y,(back+front)/2,inox);if(k===0)for(let col=0;col<6;col++)productRows[(row+col)%4].push([x+(col-2.5)*(w-.28)/6,y+.13,front+.18,.10,.22,.10]);}
       part('Tira LED refrigerador',w-.15,.025,.035,x,1.77,front-.06,whiteLight);
     }
     // Las dos vitrinas bajas conservan las compras de bebidas y snacks.
@@ -633,9 +643,12 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(const z of [-5.25,-6.30,-7.35])action('Banca arquitectónica R17',4.95,0,z,{kind:'bench',title:'Sentarse · banca de concreto cafetería',seatTop:.45,yaw:-Math.PI/2,range:1.2});
     for(const z of [-8.85,-9.85])action('Banca arquitectónica R17',5.75,0,z,{kind:'bench',title:'Sentarse · banca de concreto cafetería',seatTop:.45,yaw:-Math.PI/2,range:1.2});
     action('Banca arquitectónica R17',3.15,0,-10.95,{kind:'bench',title:'Sentarse · banca de concreto cafetería',seatTop:.45,yaw:Math.PI,range:1.2});
-    part('Base azul bajo baranda del ventanal',.37,.26,3.5,3.48,.13,-2.25,blue,true);
-    for(const z of [-.58,-1.7,-2.8,-3.9])part('Poste acero inoxidable',.045,.69,.045,3.48,.605,z,chrome);
-    part('Pasamanos de acero inoxidable',.07,.06,3.50,3.48,.97,-2.25,chrome);
+    // Interrumpir la baranda exactamente frente a la nueva puerta, sin bloquear la salida.
+    for(const [i,[lo,hi]] of [[-4.0,doorCenter-1.0],[doorCenter+1.0,-.50]].entries()){
+      if(hi<=lo)continue;part(i===0?'Base azul bajo baranda del ventanal':'Base azul bajo baranda · segundo tramo',.37,.26,hi-lo,3.48,.13,(lo+hi)/2,blue,true);
+      for(const z of [lo+.035,hi-.035])part('Poste acero inoxidable',.045,.69,.045,3.48,.605,z,chrome);
+      part('Pasamanos de acero inoxidable',.07,.06,hi-lo,3.48,.97,(lo+hi)/2,chrome);
+    }
     // Two sets of tables preserved, with one large square cream umbrella and a smaller rear canopy.
     // Cuatro mesas distribuidas en dos filas, con corredor central y ocho plazas de terraza.
     for(const x of [.18,2.68])for(const z of [-6.60,-9.20])table(x,z,true);
@@ -654,7 +667,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     for(let i=0;i<6;i++){const plant=new THREE.Mesh(leafGeo,M.leaf);plant.name='Vegetación de jardinera cafetería';plant.position.set(X(3.62+(i%2-.5)*.24),.45+(i%3)*.035,Z(-5.58+i*.13));plant.scale.set(.16,.22,.13);cafe.add(plant);}
     for(const z of [-4.82,-4.29])part('Papelera azul frente a cafetería',.37,.66,.38,3.03,.33,z,blue,true);
     // All solid surfaces were registered through the existing box/collision helper.
-    // The side corridor (z 3.35..5.25) and access (z 1.70..2.62) stay open.
+    // El corredor lateral permanece libre; acceso alineado con v=410 del plano.
   }
   // Administración Industrial · ampliación R14 de la misma referencia del sector cafetería.
   {
