@@ -699,7 +699,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
   const tech=group('Caseta con puertas grises y avisos',X(-28.7),0,Z(16.2));box(tech,4.3,2.8,3.1,0,1.4,0,M.white);box(tech,4.5,.16,3.3,0,2.9,0,M.white);for(const zz of [-.8,.8]){box(tech,.04,2.25,1.3,-2.17,1.16,zz,M.stone);board(tech,'⚠\nRIESGO ELÉCTRICO',.9,.55,-2.20,1.9,zz,'#9b7625',-Math.PI/2);}
   // BEGIN ETI PHOTO UPDATE
   // R19 · Looking toward -Z: left = -X, right = +X. Dimensions estimated in base campus metres.
-  const etiZone=group('ETI y patio de circulación R19');etiZone.userData.photoReference='CAFETERIA-R13';etiZone.userData.visualRevision='ETI-R19';
+  const etiZone=group('ETI y patio de circulación R19');etiZone.userData.photoReference='CAFETERIA-R13';etiZone.userData.visualRevision='ETI-R19';etiZone.userData.accessRevision='ETI-ACCESS-R19.3';
   {
     const steel=mat('#737d80',.84,.34),dark=mat('#292f34',.82,.25),white=mat('#d9d9d3',.94),blue=mat('#16447b',.90),beige=mat('#898276',.96),red=mat('#a32d38',.83),rubber=mat('#292b2c',.96),cardboard=mat('#a98054',.96),green=mat('#3f6136',.95),yellow=mat('#d2aa4d',.92);
     for(const m of [white,beige,blue])m.userData.senatiSurface='concrete';steel.userData.senatiSurface='metal';
@@ -752,13 +752,27 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const poster=new THREE.Mesh(new THREE.PlaneGeometry(X(5.40),5.94),new THREE.MeshBasicMaterial({map:tex}));poster.name='Banner institucional ETI R19';poster.position.set(0,3.10,Z(4.76));eti.add(poster);
     action('Información Escuela de Tecnologías de la Información',-43.0,-19.1,'Escuela de Tecnologías de la Información (ETI) · SENATI. Consulta la oferta académica vigente en los canales oficiales. El banner reproduce únicamente el texto identificable en la referencia.');
     action('Acceso planta baja ETI',-43.0,-24.75,'Acceso al espacio de recepción recreado. Las aulas superiores no se modelan sin fotografías adicionales.');
-    // Preserve the original stairs and centre route. Rebuild the three existing fence groups, not duplicate them.
-    stairs('Escalones hacia el pasaje de talleres',-39,-24,5.5,3.8,-1.15,0,Math.PI);
+    // R19.3: the photo shows a vehicle access. The previous stairs overlapped the solid
+    // plaza ending at Z=-23, while the multiplayer client used a second, hardcoded height.
+    // Build a single sloped deck beginning exactly at the plaza edge, with no middle handrail.
+    // Both geometry and heightAt use identical scaled extents. Side guards block lateral falls.
+    const access={x:-39,z:-25,w:5.5,run:4,low:-1.15,high:0};
+    const accessRamp=group('Rampa continua de acceso industrial R19.3',X(access.x),0,Z(access.z));accessRamp.userData.photoReference='CAFETERIA-R13';accessRamp.userData.accessRevision='ETI-ACCESS-R19.3';accessRamp.rotation.y=Math.PI;
+    const aw=X(access.w),ar=Z(access.run);
+    const deck=new THREE.Mesh(slopeBlock(aw,ar,access.low,access.high,-1.30,-1.30),beige);deck.name='Pavimento transitable de acceso ETI';deck.receiveShadow=true;accessRamp.add(deck);
+    surfaces.push({ramp:true,x:X(access.x),z:Z(access.z),rot:Math.PI,w:aw,run:ar,low:access.low,high:access.high});
+    for(const side of [-1,1]){const edge=side*(aw/2+.07);
+      const guard=new THREE.Mesh(slopeBlock(.14,ar,access.low+.16,access.high+.16,-1.30,-1.30),beige);guard.name='Bordillo lateral rampa ETI';guard.position.x=edge;guard.receiveShadow=true;accessRamp.add(guard);
+      rail(accessRamp,[edge,access.low,ar/2],[edge,access.high,-ar/2]);
+      const gx=X(access.x)-edge;collisions.push({x0:gx-.075,x1:gx+.075,z0:Z(-27),z1:Z(-23)});
+    }
+    // Rebuild the three existing fence groups, not duplicate them.
     function grid(g,w){const list=[];for(let x=0;x<=w+.001;x+=.25)list.push([x,1.2,0,.035,2.38,.035]);for(let y=.15;y<2.4;y+=.27)list.push([w/2,y,0,w,.028,.035]);bars('Malla negra cuadriculada',list,dark,g);box(g,X(w),.075,.065,X(w/2),2.43,0,dark);box(g,X(w),.075,.065,X(w/2),.08,0,dark);}
     const fixed=group('Reja junto a los contenedores',X(-43.55),0,Z(-20.5));fixed.userData.photoReference='CAFETERIA-R13';grid(fixed,1.35);box(fixed,X(1.35),.10,Z(.10),X(.675),.08,0,dark,true);
     for(const x of [-42.05,-35.95])part('Columna de portón central',.16,2.65,.16,x,1.325,-20.5,dark,true);
     const gateL=group('Portón abierto de paso al taller',X(-42.05),0,Z(-20.5)),gateR=group('Portón abierto de paso al taller',X(-35.95),0,Z(-20.5));for(const g of [gateL,gateR]){g.userData.photoReference='CAFETERIA-R13';grid(g,2.85);}
     gateL.rotation.y=Math.PI/2;gateR.rotation.y=Math.PI/2;
+    for(const x of [-42.05,-35.95])collisions.push({x0:X(x)-.05,x1:X(x)+.05,z0:Z(-23.35),z1:Z(-20.5)});
     // Both leaves park longitudinally along the sides; the 6.1 m centre route is permanently unobstructed.
     // A panel explains access; no automatic closing on remote players or protocol change.
     action('Portón de acceso industrial',-41.0,-19.4,'Portón mantenido abierto para el recorrido. Circula por la zona central y respeta la señalización. En el campus real, el acceso a talleres depende del personal autorizado.');
@@ -806,7 +820,7 @@ export function buildCampusExterior(parent,{width=56,depth=38,signColor='#1251cb
     board(workshop,'TALLER',2.6,.45,X(x),5.6,Z(5.45));
   }
   for(const x of [-32,-5,31]){vehicle(x,-26.2,'#e5e7df',Math.PI/2,true);cone(x-3,-23.4);cone(x+3,-23.4);}
-  fence('Vallado móvil naranja',-40,-25,4,Math.PI/2);for(const x of [-41,-40,-39,-38])cone(x,-25);
+  fence('Vallado móvil naranja',-35.5,-26.0,1.8,Math.PI/2);{const g=root.getObjectByName('Vallado móvil naranja');g.position.y=-1.15;collisions.push({x0:X(-35.5)-.07,x1:X(-35.5)+.07,z0:Z(-26)-.90,z1:Z(-26)+.90});}for(const x of [-35.25,-34.85,-34.45,-34.05])cone(x,-27.85);
   // Jardines que recorren ambos lados largos del edificio.
   // Sin jardineras junto a las caras largas: la base inclinada del edificio ocupa esa franja.
   // Las palmeras, árboles y agaves pasan a un jardín al otro lado de la calle.
