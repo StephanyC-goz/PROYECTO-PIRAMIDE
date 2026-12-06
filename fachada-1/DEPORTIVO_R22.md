@@ -5,3 +5,6 @@ R22.2: punto de llegada verificable y botón Campo de fútbol en multijugador. I
 
 ## R22.3 · Corrección de implantación
 El nuevo sector se conecta a la vía sur de R21, no al pasaje norte. Traslación Z+50.4 m para toda la geometría deportiva, suelos, colisiones, portón y simulación. Vía en Z=25.2, campo en Z=11.4, talleres en Z=-2.6, academia al sur. Conexión de concreto de 2.25 m por carril entre plazas del estacionamiento existente, sin mover edificios ni coches. Entrada orientada hacia +X. Implantación todavía aproximada y sujeta a confirmación fotográfica. No se duplica el sector.
+
+## R22.4 · Ubicación indicada por captura del usuario
+Reubica el mismo sector a continuación del corredor inferior R20, junto al pie de la escalera de Administración Industrial, hacia -X. Transformación de coordenadas base (x,z) → (14-x,2.5-z); vía en Z=27.7, llegada X=-48.3, campo centro X=-72 Z=41.5. Cerramiento, portón, balón, NPC y talleres comparten transformación; sin segundo campo ni ampliación al este. Se mantiene la geometría anterior del corredor, escaleras y pirámide. El acceso directo lleva a la explanada, no al antiguo estacionamiento. Coordenadas provisionales inferidas de la captura, no medidas reales.
