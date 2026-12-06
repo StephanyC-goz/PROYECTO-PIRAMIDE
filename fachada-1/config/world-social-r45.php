@@ -15,6 +15,7 @@ function r45Moderation(PDO $db,string $profile,string $id,array $players,array $
     $nonce=$action['nonce'];$type=$action['type']??'';$target=$action['to']??'';$answer=fn($ok,$message)=>['nonce'=>$nonce,'ok'=>$ok,'message'=>$message];
     if($type==='block'&&is_string($target)&&isset($players[$target])&&$target!==$id){
         $other=$players[$target]['profile'];if($other===$profile)return $answer(false,'No puedes bloquear tu perfil');
+        $q=$db->prepare('SELECT 1 FROM world_blocks WHERE owner=? AND target=?');$q->execute([$profile,$other]);if($q->fetchColumn())return $answer(true,'Perfil bloqueado');
         $q=$db->prepare('SELECT COUNT(*) FROM world_blocks WHERE owner=?');$q->execute([$profile]);if((int)$q->fetchColumn()>=100)return $answer(false,'Límite de bloqueos alcanzado');
         $q=$db->prepare('INSERT IGNORE INTO world_blocks(owner,target,display_name) VALUES(?,?,?)');$q->execute([$profile,$other,$players[$target]['avatar']['name']]);return $answer(true,'Perfil bloqueado');
     }
@@ -22,6 +23,7 @@ function r45Moderation(PDO $db,string $profile,string $id,array $players,array $
     if($type==='report'&&is_string($target)&&preg_match('/^[a-f0-9]{64}$/D',$target)){
         foreach($messages as $m){if($m['id']!==$target||$m['sender']===$id||($m['at']??0)<$now-300)continue;if($m['mode']!=='global'&&!in_array($id,$m['recipients']??[],true))continue;
             $sender=$m['senderProfile']??($players[$m['sender']]['profile']??null);if(!$sender||isset($blocked[$sender]))continue;
+            $q=$db->prepare('SELECT 1 FROM world_reports WHERE reporter=? AND message_id=?');$q->execute([$profile,$target]);if($q->fetchColumn())return $answer(true,'Reporte ya registrado');
             $q=$db->prepare('SELECT COUNT(*) FROM world_reports WHERE reporter=? AND created_at>NOW()-INTERVAL 1 HOUR');$q->execute([$profile]);if((int)$q->fetchColumn()>=5)return $answer(false,'Límite de 5 reportes por hora');
             $q=$db->prepare('INSERT IGNORE INTO world_reports(reporter,message_id,sender,display_name,body,channel) VALUES(?,?,?,?,?,?)');$q->execute([$profile,$m['id'],$sender,$m['name'],$m['text'],$m['mode']]);return $answer(true,'Reporte registrado para revisión');
         }return $answer(false,'El mensaje ya no está disponible para reportar');
