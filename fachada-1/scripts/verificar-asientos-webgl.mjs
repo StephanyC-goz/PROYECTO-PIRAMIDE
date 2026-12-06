@@ -13,7 +13,7 @@ try{
  const seats=await page.evaluate(()=>window.__seatTest.seats);
  await page.locator('#start-walk').click();await page.waitForFunction(()=>window.__seatTest.locked,{},{timeout:10000});
  await page.locator('.senati-game-ui').waitFor({state:'visible'});
- await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'SENATI Phone'}).waitFor();
+ await page.keyboard.press('h');await page.locator('.senati-game-panel h2').filter({hasText:'Tablet ETI'}).waitFor();
  assert.equal(await page.evaluate(()=>window.__seatTest.revision),'MOVEMENT-F3-R42');
  const beforeMenu=await page.evaluate(()=>({position:window.__seatTest.position,rotation:window.__seatTest.rotation,mode:window.__seatTest.cameraMode}));
  assert(await page.evaluate(()=>window.__seatTest.inputBlocked),'Entrada bloqueada por teléfono');
