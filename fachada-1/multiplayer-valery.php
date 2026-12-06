@@ -159,7 +159,7 @@ if (isset($_GET['mp'])) {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SENATI WORLD | Cafetería R30</title>
+<title>SENATI WORLD | Cafetería R31</title>
 <script type="importmap"><?=json_encode(['imports'=>$mpAssetMap],JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP)?></script>
 <style>
   :root{

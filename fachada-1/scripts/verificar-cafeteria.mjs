@@ -42,7 +42,7 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  assert.equal(cafe.userData.visualRevision,'CAFE-R18');const zone=site.root.getObjectByName('Plaza cafetería · reconstrucción R16');assert(zone);assert.equal(zone.userData.visualRevision,'PLAZA-R16');
  for(const n of ['Hidrante rojo cafetería','Cerramiento posterior industrial','Nervaduras de cerramiento metálico','NPC atención de cafetería','NPC estudiante del patio'])assert(zone.getObjectByName(n),n);
  assert.equal(zone.children.filter(o=>o.name==='Palmera de hojas tridimensionales').length,2);
- const actions=campusInteractions(site.root);assert.equal(actions.filter(a=>a.title==='Sentarse · silla de cafetería').length,8);assert.equal(actions.filter(a=>a.title==='Sentarse · taburete de cafetería').length,6);assert.equal(cafe.userData.interiorRevision,'CAFE-INTERIOR-R30');assert(actions.some(a=>a.machine==='cafe'));assert(actions.some(a=>a.machine==='drink'));assert(actions.some(a=>a.machine==='snack'));assert.equal(actions.filter(a=>a.kind==='recycle').length,5);
+ const actions=campusInteractions(site.root);assert.equal(actions.filter(a=>a.title==='Sentarse · silla de cafetería').length,8);assert.equal(actions.filter(a=>a.title==='Sentarse · taburete de cafetería').length,6);assert.equal(cafe.userData.interiorRevision,'CAFE-INTERIOR-R31');assert(actions.some(a=>a.machine==='cafe'));assert(actions.some(a=>a.machine==='drink'));assert(actions.some(a=>a.machine==='snack'));assert.equal(actions.filter(a=>a.kind==='recycle').length,5);
  const menuSession=createCampusSession();let options,choose;const menuPanel={open:(title,body,choices,cb)=>{options=choices;choose=cb;}};assert(openCampusAction(menuPanel,menuSession,{kind:'vending',machine:'cafe'}));assert.equal(CAFE_MENU.length,6);choose(2);choose(0);assert.equal(menuSession.credits,12);choose(true);assert.equal(menuSession.credits,8);assert(menuSession.items.includes('Sándwich'));choose(false);choose('history');assert(options.length);const fresh=createCampusSession();assert(purchaseVirtual(fresh,CAFE_MENU[5].products[0]));const reloaded=restoreProgress(serializeProgress(fresh));assert(reloaded.items.includes('Almuerzo virtual'));assert.equal(reloaded.vendingLedger[0].price,8);assert.equal(inventorySlots(reloaded.items).find(i=>i.name==='Almuerzo virtual').count,1);const session=createCampusSession();assert(purchaseVirtual(session,VIRTUAL_PRODUCTS.cafe[0]));assert.equal(session.credits,8);assert.equal(session.items[0],'Sándwich');const restored=restoreProgress(serializeProgress(session));assert.equal(restored.items[0],'Sándwich');assert.equal(restored.vendingLedger[0].name,'Sándwich');assert.equal(inventorySlots(restored.items).find(i=>i.name==='Sándwich').count,1);assert(!purchaseVirtual(session,{name:'Café',price:99}));site.root.userData.tickCafeR16(1000);
  assert(site.canWalk(point(3.2,door),point(1.8,door),.18));
  for(const n of ['Puerta corredera de acceso -1','Puerta corredera de acceso 1','Inserto beige vertical de columna','Techo bajo continuo del pasadizo','Giro angular de banca','Base azul bajo baranda del ventanal'])assert(find(n),n);
@@ -56,8 +56,8 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  assert.equal(site.heightAt(point(-6,2.45).x,point(-6,2.45).z),0);
  assert(!site.canWalk(point(-3.7,.9),point(-3.7,-.65),.18),'Barra sólida');
  assert(!site.canWalk(point(-6.9,2.45),point(-7.66,2.45),.18),'Límite posterior sólido');
- assert(!site.canWalk(point(1.9,-2.15),point(.25,-2.15),.18),'Vitrina sólida');
- assert(!site.canWalk(point(-1.3,-3.3),point(-2.0,-3.3),.18),'Columna sólida');
+ assert(!site.canWalk(point(1.9,-2.95),point(.25,-2.95),.18),'Vitrina sólida');
+ assert(!site.canWalk(point(-1.3,-4.60),point(-2.0,-4.60),.18),'Columna sólida');
  const pillar=new THREE.Box3().setFromObject(find('Columna estructural interior R24')),display=new THREE.Box3().setFromObject(find('Vitrina refrigerada principal · base'));
  assert(pillar.max.z-pillar.min.z<.70*sz,'Columna compacta, no muro');
  assert(find('Mampara terraza R28').material.transparent);assert(find('Salida sobre mampara terraza R28'));walk([1.39,-4.6],[1.39,-5.35]);
@@ -70,7 +70,7 @@ for(const [width,depth] of [[56,38],[48,32],[64,44]]){
  assert(cfg.barSlope<-.06&&cfg.barSlope>-.12,'Brazo de barra diagonal moderado');
  const top=new THREE.Box3().setFromObject(find('Encimera negra principal'));
  assert(display.min.x-top.max.x<.35*sx&&display.min.x-top.max.x>0,'Vitrina próxima al extremo de barra');
- assert(find('Vitrina de sobremesa R30 · base'));assert(find('Faldón negro bajo encimera').geometry.parameters.options.depth===.17);
+ assert(find('Vitrina de sobremesa R30 · base'));assert(find('Fondo vitrina principal').material.transparent===false,'Trasera opaca de vitrina');assert(find('Fascia inferior vitrina R31'));assert(find('Cristal curvo real vitrina R24').material.transparent);assert(Math.abs(pillar.min.z-(3-4.93)*sz)<.08,'Pilar pegado al fondo');assert(find('Faldón negro bajo encimera').geometry.parameters.options.depth===.17);
  for(let z=.25;z>-4.60;z-=.08)walk([1.46,z],[1.46,z-.08]);
  for(let k=0;k<3;k++)assert(find('Rótulo refrigerador R29 '+k),'Tres refrigeradores identificables');
  for(const g of site.root.children.filter(o=>o.name==='Zona de seguridad circular'))assert(g.getObjectByName('Pintura ZONA SEGURA').material.transparent);
