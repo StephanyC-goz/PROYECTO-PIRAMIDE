@@ -4,6 +4,7 @@ import {createWorldLoading,submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
 import {createSessionGuide} from './campus-experiences-r44.js';
+import {campusSound,playCampusSound,surfaceFor} from './campus-audio-r48.js';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition,cafeAmbience} from './interaction-core.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {advanceJump,sweepAxes,damp,gameKey,movementKeys,movementVector,stairBase,isTyping} from './movement-core.js';
@@ -340,7 +341,7 @@ function standFromPC(){
 }
 function openPC(){
   if(!seatedAt){$('status').textContent='Primero siéntate en un escritorio.';return;}
-  pcOpen=true;
+  pcOpen=true;playCampusSound('pc');
   $('pc-number').textContent=`PC-${String(seatedAt.id).padStart(2,'0')} · PISO ${seatedAt.floor+1}`;
   $('pc-panel').hidden=false;
   if(walk.isLocked)walk.unlock();
@@ -359,7 +360,7 @@ function takeElevator(lift){
  interactPanel.open('Ascensor · piso '+(currentFloor+1),'Selecciona el piso de destino.',floorChoices(totalFloors,currentFloor),next=>{
   const arrival=building.elevatorsByFloor(next).find(el=>el.id===lift.id)||building.elevatorsByFloor(next)[0];if(!arrival)return;
   setFloor(next);camera.position.set(arrival.x,next*H+1.68,arrival.accessZ);resetMotion();stairRoute=null;
-  $('status').textContent='Ascensor · llegada al piso '+(next+1);
+  playCampusSound('arrival');$('status').textContent='Ascensor · llegada al piso '+(next+1);
  });return true;
 }
 function standRest(){if(!restSeat)return;walkTransition.begin(viewCamera);interactionSound('stand');camera.position.copy(restSeat.position);camera.quaternion.copy(restSeat.rotation);restSeat=null;resetMotion();$('status').textContent='Te levantaste de la banca.';}
@@ -372,10 +373,10 @@ function interaction(){
  if(!a){if(nearDoor())toggleDoor();else $('status').textContent='Acércate a una puerta, ascensor, PC, banca o señal.';return;}
  if(a.football){const f=building.campus.root.userData.football;if(f?.inside({x:camera.position.x,z:camera.position.z,floor:currentFloor}))interactPanel.open('Fútbol · partido local','Tres minutos contra NPC. Elige equipo.',[{key:'1',label:'Equipo azul',value:0},{key:'2',label:'Equipo blanco',value:1}],team=>f.start(team,credits=>{const s=interactPanel.session;if(!s.completed.has('football-r22')){s.completed.add('football-r22');s.credits=Math.min(999,s.credits+credits);interactPanel.save();}}));return;}
  if(a.kind==='lift'){interactionSound('lift');takeElevator(a.lift);return;}
- if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){interactionSound('error');$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);interactionSound('tap');$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
+ if(a.kind==='door'){const d=a.door;if(!doorCanToggle(d,camera.position.x,camera.position.z)){interactionSound('error');$('status').textContent='Aléjate un poco de la puerta para cerrarla.';return;}building.setClassroomDoorOpen(d.floor,d.id,!d.open);playCampusSound('door',{source:{x:d.x??camera.position.x,z:d.z??camera.position.z,y:camera.position.y-1.68,floor:currentFloor}});$('status').textContent=d.open?'Puerta abierta.':'Puerta cerrada.';return;}
  if(a.kind==='pc'){sitAtPC();return;}
  if(a.kind==='bench'||a.kind==='chair'){walkTransition.begin(viewCamera);interactionSound('sit');restSeat={position:camera.position.clone(),rotation:camera.quaternion.clone(),seat:a};resetMotion();camera.position.set(a.x,a.seatTop+.83,a.z);camera.rotation.set(0,a.yaw,0,'YXZ');$('status').textContent='Descansando en el asiento · E para levantarte.';return;}
- if(a.kind==='fan'){interactionSound('tap');if(stoppedFans.has(a.object))stoppedFans.delete(a.object);else stoppedFans.add(a.object);$('status').textContent=stoppedFans.has(a.object)?'Ventilador apagado.':'Ventilador encendido.';return;}
+ if(a.kind==='fan'){playCampusSound('fan',{source:a});if(stoppedFans.has(a.object))stoppedFans.delete(a.object);else stoppedFans.add(a.object);$('status').textContent=stoppedFans.has(a.object)?'Ventilador apagado.':'Ventilador encendido.';return;}
  if(!interactPanel.campus(a)){interactionSound('tap');interactPanel.open(a.title,a.body);}
 }
 
@@ -487,7 +488,12 @@ function tick(){
   }
   if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;if(j.landed)landingVisual=.065;}
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
-  building?.campus?.root.userData.tickCafeR16?.(performance.now(),{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,floor:currentFloor});{const c=kind==='piramide'&&building?.campus?.root.getObjectByName('Cafetería y caseta técnica');cafeAmbience(!!c&&started&&walkActive()&&currentFloor===0&&Math.hypot(camera.position.x-c.position.x,camera.position.z-c.position.z)<5.2,c?Math.hypot(camera.position.x-c.position.x,camera.position.z-c.position.z):6);}
+  building?.campus?.root.userData.tickCafeR16?.(performance.now(),{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,floor:currentFloor});
+  {const mixer=campusSound(),x=camera.position.x,z=camera.position.z,active=started&&(walkActive()||pcOpen),inside=kind!=='piramide'||currentFloor>0||!!building&&insideFootprint(x,z,building.footprint),c=kind==='piramide'&&building?.campus?.root.getObjectByName('Cafetería y caseta técnica'),cafeDistance=c&&currentFloor===0?Math.hypot(x-c.position.x,z-c.position.z):Infinity,cafe=cafeDistance<5.2;
+   let fan=null,best=9;for(const a of furnitureActions)if(a.kind==='fan'&&a.floor===currentFloor&&!stoppedFans.has(a.object)){const d=Math.hypot(x-a.x,z-a.z);if(d<best){best=d;fan={x:a.x,y:camera.position.y,z:a.z,floor:currentFloor,active:true};}}
+   mixer.environment(dt,{active,x,y:camera.position.y-1.68,z,yaw:camera.rotation.y,floor:currentFloor,inside,cafe,cafeDistance,rain:interactPanel.session.climate==='rain',fan});
+   mixer.actor('local',dt,{active:active&&!document.hidden,speed:moved,run:keys.has('shift')&&!crouched,air:!grounded(),seated:!!(restSeat||seatedAt),typing:pcOpen,gesture:!blocked&&performance.now()<gestureUntil&&moved<.15?localGesture:'',surface:surfaceFor({inside,cafe})});}
+
   renderPlayer(dt,moved);
   if(started&&walkActive()&&!pcOpen&&!interactPanel.active&&!hudCursor){const a=restSeat?.seat||(seatedAt?{x:seatedAt.x,y:seatedAt.y,z:seatedAt.z,title:'Levantarse',kind:'pc'}:nearbyAction()),doorBlocked=a?.kind==='door'&&!doorCanToggle(a.door,camera.position.x,camera.position.z);prompt.show(a,viewCamera,renderer.domElement,{seated:!!(restSeat||seatedAt),available:!doorBlocked,reason:doorBlocked?'Aléjate para cerrar la puerta':'',...(seatedAt?{key:'F / E',objectName:'Computadora',action:'Usar PC / levantarse'}:a?.kind==='pc'?{action:'Sentarse en la PC',objectName:a.title.replace(/^Sentarte en /,'')}: {})});}else prompt.hide();
   r44Guide.tick(kind==='piramide'?building:null,started&&walkActive(),currentFloor,performance.now());mobile.show(started&&touchActive&&!individualInputBlocked());gameHUD.update(started&&walkActive(),currentFloor,{hidden:pcOpen||interactPanel.active,x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});
@@ -512,7 +518,7 @@ function individualInputBlocked(){return inputBlocked({active:started&&walkActiv
 function walkLook(dx,dy){if(individualInputBlocked())return;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004*walk.pointerSpeed;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-dy*.004*walk.pointerSpeed,-1.45,1.45);}
 const individualPad=createGamepadInput({keys,look:walkLook,action:dispatchGameAction});
 const mobile=mountMobileControls({canvas:renderer.domElement,keys,canInput:()=>!individualInputBlocked(),canLook:()=>!individualInputBlocked(),onLook:walkLook,onZoom:direction=>{if(!thirdPerson)toggleCamera();orbitDistance=THREE.MathUtils.clamp(orbitDistance+direction*.45,1.6,5.5);}});
-function stopTouch(){r44Guide.clear();hudCursor=false;touchActive=false;mobile.show(false);resetMotion();document.body.classList.remove('walk-active');}
+function stopTouch(){campusSound().stopScene();r44Guide.clear();hudCursor=false;touchActive=false;mobile.show(false);resetMotion();document.body.classList.remove('walk-active');}
 $('start-walk').addEventListener('click',()=>{if(!isTouchDevice())return walk.lock();touchActive=true;started=true;document.body.classList.add('walk-active');$('crosshair').classList.toggle('visible',!thirdPerson);$('status').textContent='Joystick · arrastra el escenario para mirar · botones de acción';applyVisualClimate({renderer,scene:world,hemi,sun,fill:skyFill},interactPanel.session.climate);});
 $('camera-mode')?.addEventListener('click',toggleCamera);
 renderer.domElement.addEventListener('wheel',e=>{if(thirdPerson&&walkActive()&&!individualInputBlocked()){e.preventDefault();orbitDistance=THREE.MathUtils.clamp(orbitDistance+e.deltaY*.003,1.6,5.5);}},{passive:false});

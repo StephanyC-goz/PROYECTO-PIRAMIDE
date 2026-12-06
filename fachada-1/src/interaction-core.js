@@ -1,5 +1,6 @@
 import {INTERACTION_REVISION,promptTone,promptIdentity,shouldPromptSound,openLabPractice,openServiceGuide,sessionGuideEnabled,setSessionGuideEnabled} from './campus-experiences-r44.js';
 export {INTERACTION_REVISION};
+import {campusSound,playCampusSound} from './campus-audio-r48.js';
 import {getInteractionVolume} from './world-extras.js';
 import {boost} from './campus-education.js';
 import {newProgress,loadProgress,saveProgress,installGameStyles,THEMES,hudIcon,choiceIcon} from './game-ui.js';
@@ -98,7 +99,7 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
  let active=null,element=null,key=storageKey,disposeRender=null,session=key?loadProgress(key):createCampusSession();
  function save(){saveProgress(key,session);}
  function setProfile(next){close();key=next;session=loadProgress(key);}
- function choose(choice){if(!active||choice.disabled)return;const cb=active.callback;close();cb(choice.value??choice.key);save();}
+ function choose(choice){if(!active||choice.disabled)return;playCampusSound('select');const cb=active.callback;close();cb(choice.value??choice.key);save();}
  function ensure(){
   if(element)return element;
   installGameStyles();element=document.createElement('section');element.className='senati-game-panel';element.hidden=true;element.setAttribute('role','dialog');element.setAttribute('aria-label','Interacción del campus');element.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:80vh;overflow:auto;background:#10243b;color:#f2f7ff;border:1px solid #547fa8;border-radius:16px;padding:20px;box-shadow:0 18px 70px #0008;z-index:99999;font:15px/1.5 system-ui,sans-serif;';
@@ -106,7 +107,7 @@ export function createInteractionPanel(onChange=()=>{},storageKey=null){
  }
  function close(){if(!active)return false;disposeRender?.();disposeRender=null;active=null;if(element)element.hidden=true;save();onChange(false);return true;}
  function open(title,body,choices=[],callback=()=>{},options={}){
-  disposeRender?.();disposeRender=null;active={choices,callback};const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
+  disposeRender?.();disposeRender=null;active={choices,callback};playCampusSound('menu');const el=ensure();el.replaceChildren();el.style.setProperty('--accent',options.accent||THEMES[session.theme]||THEMES.blue);save();
   const top=document.createElement('div');top.className='sw-panel-top';top.textContent='SENATI WORLD • '+(options.phone?'PHONE':'CAMPUS');const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='sw-close';closeButton.textContent='Q ×';closeButton.setAttribute('aria-label','Cerrar menú (Q)');closeButton.onclick=close;top.append(closeButton);el.append(top);
   const h=document.createElement('h2');h.textContent=title;h.style.cssText='margin:0 0 10px;font-size:21px';el.append(h);
   const p=document.createElement('p');p.textContent=body;el.append(p);
@@ -169,20 +170,16 @@ export function openCafeMenu(panel,session,a){
  const c=CAFE_MENU[i];if(!c)return;panel.open(c.name,status(),[...c.products.map((p,k)=>({key:String(k+1),label:p.name+' · '+p.price+' SP',value:k,disabled:session.credits<p.price})),{key:'0',label:'Volver',value:'back'}],k=>{
  if(k==='back'){main();return;}const p=c.products[k];if(!p)return;panel.open('Confirmar pedido',p.name+' · '+p.price+' SP. '+status(),[{key:'1',label:'Confirmar',value:true},{key:'0',label:'Cancelar',value:false}],yes=>{
  if(!yes){main();return;}if(!purchaseVirtual(session,p)){panel.open('Pedido no realizado','Saldo insuficiente o mochila llena.',[{key:'1',label:'Volver'}],main);return;}
- interactionSound('buy');a.use?.();panel.open('Pedido entregado',p.name+' añadido a la mochila. '+status(),[{key:'1',label:'Consumir ahora',value:true},{key:'0',label:'Guardar en mochila',value:false}],consume=>{if(consume){const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);session.consumeVisualUntil=Date.now()+1800;}interactionSound('tap');}main();});
+ interactionSound('buy');playCampusSound('vending');a.use?.();panel.open('Pedido entregado',p.name+' añadido a la mochila. '+status(),[{key:'1',label:'Consumir ahora',value:true},{key:'0',label:'Guardar en mochila',value:false}],consume=>{if(consume){const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);session.consumeVisualUntil=Date.now()+1800;}interactionSound('tap');}main();});
  });});});}
  main();return true;
 }
 export function purchaseVirtual(session,product){if(session.items.length>=200||!product||!Number.isInteger(product.price)||product.price<=0||!Number.isInteger(session.credits)||session.credits<product.price)return false;session.credits-=product.price;session.items.push(product.name);if(Array.isArray(session.vendingLedger)){session.vendingLedger.push({name:product.name,price:product.price,at:Date.now()});if(session.vendingLedger.length>60)session.vendingLedger.shift();}return true;}
 export function toggleBrochure(session){session.brochure=!session.brochure;return session.brochure;}
-let audio=null,cafeNoise=null,cafeGain=null;
-// Local procedural ambience; uses the existing audio unlock and sound settings.
-export function cafeAmbience(active,distance=0){try{const on=active&&audio?.state==='running'&&getInteractionVolume()>0&&localStorage.getItem('senati-interaction-sound')!=='off';if(!on){if(cafeNoise){cafeNoise.stop();cafeNoise.disconnect();cafeGain?.disconnect();cafeNoise=null;cafeGain=null;}return;}if(!cafeNoise){const n=audio.sampleRate*2,b=audio.createBuffer(1,n,audio.sampleRate),v=b.getChannelData(0);let last=0;for(let j=0;j<n;j++){last=(last+.023*(Math.random()*2-1))/.99;v[j]=Math.max(-1,Math.min(1,last))*.55;}cafeNoise=audio.createBufferSource();cafeNoise.buffer=b;cafeNoise.loop=true;const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=480;cafeGain=audio.createGain();cafeGain.gain.value=0;cafeNoise.connect(filter);filter.connect(cafeGain);cafeGain.connect(audio.destination);cafeNoise.start();}cafeGain.gain.setTargetAtTime(.055*getInteractionVolume()*Math.max(.08,1-distance/6),audio.currentTime,.12);}catch{}}
-function proximitySound(available){if(audio?.state==='running')interactionSound(available?'near':'nearBlocked');}
-export function interactionSound(type='tap'){
- try{if(typeof window==='undefined'||localStorage.getItem('senati-interaction-sound')==='off')return;const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio??=new Audio();if(audio.state==='suspended')audio.resume().catch(()=>{});
- if(getInteractionVolume()===0)return;const notes={tap:[560],sit:[540,380],stand:[380,620],lift:[440,660],buy:[440,660,880],error:[180,160],reward:[523,659,784],paper:[820,620],camera:[420],near:[680],nearBlocked:[250]}[type]||[560];notes.forEach((hz,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+i*.08;osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.001,((type==='near'||type==='nearBlocked')?.014:.055)*getInteractionVolume()),start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.095);osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+.1);});}catch{}
-}
+// Legacy public contracts delegate to the single R48 mixer.
+export function cafeAmbience(active,distance=0){if(!active&&distance===0)campusSound().stopScene();}
+function proximitySound(available){playCampusSound(available?'near':'nearBlocked');}
+export function interactionSound(type='tap'){playCampusSound(type);}
 export function createViewTransition(){let from=null,t=0;return {begin(camera){from=camera.clone();t=0;},clear(){from=null;},sample(camera,dt){if(!from)return camera;t+=Math.min(.05,Math.max(0,dt));const f=Math.min(1,t/.28);if(f===1){from=null;return camera;}const k=f*f*(3-2*f);const result=camera.clone();result.position.lerpVectors(from.position,camera.position,k);result.quaternion.copy(from.quaternion).slerp(camera.quaternion,k);result.updateMatrixWorld();return result;}};}
 const TASKS={network:{q:'¿Qué dispositivo conecta redes diferentes?',answers:['Router','Monitor','Teclado'],correct:0},code:{q:'¿Qué estructura repite instrucciones?',answers:['Comentario','Bucle','Variable'],correct:1},orientation:{q:'¿Qué debes seguir al evacuar?',answers:['Las señales y al personal','Los rumores','El ascensor'],correct:0}};
 export function openCampusAction(panel,session,a){
@@ -193,7 +190,7 @@ export function openCampusAction(panel,session,a){
  if(a.kind==='info'&&a.body){panel.open(a.title||'Información del campus',a.body,[{key:'1',label:'Consultar orientación',value:'service'}],()=>openServiceGuide(panel,()=>openCampusAction(panel,session,a)));return true;}
  if(a.kind==='vending'&&a.machine==='cafe')return openCafeMenu(panel,session,a);
  if(a.kind==='vending'){const products=VIRTUAL_PRODUCTS[a.machine];if(!products)return false;interactionSound('tap');panel.open(a.title,stock()+' · No se usa dinero real.',products.map((p,i)=>({key:String(i+1),label:p.name+' · '+p.price+' créditos',value:i,disabled:session.credits<p.price})),i=>{
-  const p=products[i];if(purchaseVirtual(session,p)){interactionSound('buy');a.use?.();panel.open('¡Producto entregado!',p.name+' se añadió a tu mochila. '+stock(),[{key:'1',label:'Usar producto',value:1}],()=>{const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);session.consumeVisualUntil=Date.now()+1800;}interactionSound('tap');panel.open('Producto utilizado',stock());});}else{interactionSound('error');panel.open('Créditos insuficientes',stock());}
+  const p=products[i];if(purchaseVirtual(session,p)){interactionSound('buy');playCampusSound('vending');a.use?.();panel.open('¡Producto entregado!',p.name+' se añadió a tu mochila. '+stock(),[{key:'1',label:'Usar producto',value:1}],()=>{const n=session.items.indexOf(p.name);if(n>=0){session.items.splice(n,1);boost(session);session.consumeVisualUntil=Date.now()+1800;}interactionSound('tap');panel.open('Producto utilizado',stock());});}else{interactionSound('error');panel.open('Créditos insuficientes',stock());}
  });return true;}
  if(a.kind==='brochure'){const held=toggleBrochure(session);a.use?.(held);interactionSound('paper');panel.open(held?'Folleto recogido':'Folleto devuelto',stock());return true;}
  if(a.kind==='activity'){const task=TASKS[a.activity];if(!task)return false;panel.open(a.title,task.q,task.answers.map((label,i)=>({key:String(i+1),label,value:i})),i=>{
