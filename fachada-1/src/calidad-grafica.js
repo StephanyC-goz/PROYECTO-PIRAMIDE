@@ -92,7 +92,7 @@ export function setAdaptiveResolution(renderer,value){
 export function enableWorldWeather(renderer,scene,outside){const s=stateFor(renderer);s.weatherOutside=outside;s.weatherScene=scene;}
 export function renderEnhanced(renderer,scene,camera){
  const s=stateFor(renderer),now=performance.now(),p=QUALITY_PRESETS[s.key];
- const elapsed=now-(s.lastWeatherFrame??now),dt=Math.min(.05,Math.max(0,elapsed/1000));s.lastWeatherFrame=now;s.samples??=[];if(elapsed>0&&elapsed<10000&&document.visibilityState!=='hidden'){s.samples.push(elapsed);if(s.samples.length>180)s.samples.shift();}
+ const elapsed=now-(s.lastWeatherFrame??now);if(document.visibilityState==='hidden'||elapsed>2000){s.start=now;s.count=0;s.samples=[];}const dt=Math.min(.05,Math.max(0,elapsed/1000));s.lastWeatherFrame=now;s.samples??=[];if(elapsed>0&&elapsed<10000&&document.visibilityState!=='hidden'){s.samples.push(elapsed);if(s.samples.length>180)s.samples.shift();}
  if(s.sky?.visible&&s.sky.material.uniforms.time)s.sky.material.uniforms.time.value=now/1000;
  if(s.climateContext){const interior=!s.preview&&s.interior?.()===true?1:0;s.interiorBlend=(s.interiorBlend||0)+(interior-(s.interiorBlend||0))*Math.min(1,dt*3);if(now-s.lastClimate>=80){if(s.autoClimate&&!s.preview)animateCycle(s.climateContext,s,(now-s.cycleStart)/1000);else if(s.climateTransition){const t=Math.min(1,(now-s.climateTransition.start)/1400);paintClimate(s.climateContext,s,blendClimate(s.climateTransition.from,s.climateTransition.to,t*t*(3-2*t)));if(t===1)s.climateTransition=null;}else if(s.interior&&s.currentClimate&&Math.abs((s.lastInteriorBlend??-1)-s.interiorBlend)>.005){paintClimate(s.climateContext,s,s.currentClimate);s.lastInteriorBlend=s.interiorBlend;}s.lastClimate=now;}}
  const raining=s.climate==='rain'&&!s.autoClimate&&!s.preview&&s.weatherScene===scene&&s.weatherOutside?.()&&s.features.particles>0&&!s.photo?.hideParticles;
@@ -108,6 +108,9 @@ export function renderEnhanced(renderer,scene,camera){
  if(now-s.lastScan>=3500){refineMaterials(renderer,s,scene);setResolution(renderer,s);s.lastScan=now;}
  const shadowEvery=s.auto&&s.adaptive<.8?Math.max(2,p.shadowEvery):p.shadowEvery;
  if(renderer.shadowMap.enabled&&s.frame%shadowEvery===0)renderer.shadowMap.needsUpdate=true;
+ // R50: libera únicamente recursos de posprocesado propios cuando se desactivan explícitamente; no toca mallas ni materiales de la escena.
+ if(!s.features.post&&s.post){s.post.dispose();s.post=null;}
+ if((!s.features.post||!s.features.ao)&&s.contactPost){s.contactPost.dispose();s.contactPost=null;}
  const path=renderPath({...s.features,adaptive:s.adaptive,preview:s.preview,failed:s.postFailed,perspective:camera.isPerspectiveCamera});s.activePath=path;
  const exposure=renderer.toneMappingExposure,fov=camera.fov;
  if(s.photo){renderer.toneMappingExposure=exposure*s.photo.exposure;if(camera.isPerspectiveCamera){camera.fov=s.photo.fov;camera.updateProjectionMatrix();}}
@@ -117,7 +120,7 @@ export function renderEnhanced(renderer,scene,camera){
   else if(path==='contact'&&!s.contactFailed){try{s.contactPost??=new ContactPost();s.contactPost.render(renderer,scene,camera);contact=true;}catch(error){s.contactFailed=true;s.contactPost?.dispose();s.contactPost=null;console.warn('Contacto no disponible:',error);renderer.setRenderTarget(null);renderer.render(scene,camera);s.activePath='direct';}}
   else{renderer.render(scene,camera);s.activePath='direct';}
  }finally{if(s.photo){renderer.toneMappingExposure=exposure;if(camera.isPerspectiveCamera){camera.fov=fov;camera.updateProjectionMatrix();}}}
- return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive,contact,quality:s.key,features:{...s.features},path:s.activePath,frameTimes:frameSummary(s.samples),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+ return {fps:s.fps,scale:s.lastDpr,adaptive:s.adaptive,contact,quality:s.key,features:{...s.features},path:s.activePath,frameTimes:frameSummary(s.samples),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}};
 }
 
 export function mountGraphicsQuality({container,renderer,sun,scene,shadowRadius=54,onChange}){

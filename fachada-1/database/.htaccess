@@ -1,0 +1,2 @@
+# R50: solo acceso local mediante PHP/CLI, nunca por HTTP.
+Require all denied

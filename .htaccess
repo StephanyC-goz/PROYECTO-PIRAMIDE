@@ -1,0 +1,9 @@
+# R50: protección de archivos de desarrollo; no cambia rutas de juego.
+Options -Indexes
+<FilesMatch "(?i)^(\.env(?:\..*)?|\.git.*|package(?:-lock)?\.json|.*\.(?:sql|log|bat|ini|bak|old))$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "(^|/)\.(git|svn)(/|$)" - [F,L,NC]
+</IfModule>

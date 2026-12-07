@@ -17,9 +17,9 @@ try{
  assert.equal(await page.evaluate(()=>window.__seatTest.revision),'MOVEMENT-F3-R42');
  const beforeMenu=await page.evaluate(()=>({position:window.__seatTest.position,rotation:window.__seatTest.rotation,mode:window.__seatTest.cameraMode}));
  assert(await page.evaluate(()=>window.__seatTest.inputBlocked),'Entrada bloqueada por teléfono');
- await page.keyboard.down('w');await page.keyboard.down('d');await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mousemove',{movementX:120,movementY:70,bubbles:true})));await page.waitForTimeout(500);await page.keyboard.up('d');await page.keyboard.up('w');
+ await page.keyboard.down('w');await page.keyboard.down('ArrowRight');await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mousemove',{movementX:120,movementY:70,bubbles:true})));await page.waitForTimeout(500);await page.keyboard.up('ArrowRight');await page.keyboard.up('w');
  const afterMenu=await page.evaluate(()=>({position:window.__seatTest.position,rotation:window.__seatTest.rotation,mode:window.__seatTest.cameraMode}));
- assert.deepEqual(afterMenu,beforeMenu,'Teléfono no desplaza ni gira la cámara');
+ assert.deepEqual(afterMenu,beforeMenu,'Teléfono no desplaza ni gira la cámara');await page.locator('.senati-game-panel h2').filter({hasText:'Tablet ETI'}).waitFor();
  await page.screenshot({path:'webgl-phone.png',timeout:60000});
  await page.keyboard.press('1');await page.locator('.senati-game-panel h2').filter({hasText:'Mi mochila'}).waitFor();
  await page.keyboard.press('0');await page.keyboard.press('3');await page.locator('.senati-game-panel h2').filter({hasText:'Personalización'}).waitFor();
