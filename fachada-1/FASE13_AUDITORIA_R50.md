@@ -27,3 +27,6 @@ Medir misma GPU, cámara, calidad y resolución antes/después: FPS, p95, carga,
 
 ## Restauración
 Conservar copia y dump de BD; para inspeccionar la base sin alterar ramas: git worktree add --detach ../SENATI-R49 edaae69f4d2c2da8511558682332e74f1e9db886. Para revertir R50 en prueba usar git revert del commit R50 tras revisar commits de compilación posteriores; reconstruir frontend y comprobar hashes, git push origin prueba sin force. No usar reset --hard ni borrar datos. main y ramas de pirámide no son destinos.
+
+## Evidencia adicional R50
+Workflow auditoria-r50.yml: compara el visor y la cafetería contra R49 (edaae69f4d2c2da8511558682332e74f1e9db886) con cámaras y calidad idénticas, hashes de geometría, métricas de fotograma, carga y contadores GPU, y capturas reales. Ejecuta lint PHP completo y registra npm audit. Genera ZIP candidato Laragon con recursos compilados únicamente si la comparación termina correctamente. Las métricas y el ZIP solo existen cuando Actions los publica; no equivalen a autorización para exposición pública. La revisión de asientos y sesiones permanece independiente.

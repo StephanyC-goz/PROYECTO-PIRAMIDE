@@ -1,0 +1,59 @@
+name: Fase 13 R50 - evidencia y paquete Laragon
+on:
+  push:
+    branches: [prueba]
+    paths:
+      - 'fachada-1/scripts/comparar-graficos-r50.mjs'
+      - '.github/workflows/auditoria-r50.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/prueba'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: fachada-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: fachada-1/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check && npm run build
+      - name: Sintaxis PHP completa
+        run: find . -path ./node_modules -prune -o -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Inventario de vulnerabilidades npm (no certifica seguridad)
+        run: npm audit --json > npm-audit-r50.json || true
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/comparar-graficos-r50.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia-r50
+          path: |
+            fachada-1/webgl-r50-*.png
+            fachada-1/webgl-r50-metricas.json
+            fachada-1/npm-audit-r50.json
+          if-no-files-found: warn
+      - name: Preparar candidato Laragon (sin .git ni node_modules)
+        working-directory: .
+        run: |
+          stage="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$stage"
+          rm -rf "$stage/fachada-1/public/assets"
+          mkdir -p "$stage/fachada-1/public"
+          cp -a fachada-1/public/assets "$stage/fachada-1/public/assets"
+          printf '%s\n' "$GITHUB_SHA" > "$stage/COMMIT-R50.txt"
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/SENATI-WORLD-R50-Laragon.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SENATI-WORLD-R50-Laragon
+          path: SENATI-WORLD-R50-Laragon.zip
