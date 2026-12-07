@@ -137,8 +137,8 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   const wallBand=(x0,x1,z0,z1,m=cream)=>wallRun(x0,x1,z0,z1,m);
   wallBand(ZZ.A.x0-T,ZZ.A.x0,ZZ.B.z1,-2.45);                         // A, lado oeste
   wallBand(ZZ.A.x1,ZZ.A.x1+T,ZZ.B.z0-T,-2.45);                       // A y B, cierre este
-  wallBand(ZZ.C.x0-T,ZZ.A.x0,ZZ.B.z1,ZZ.B.z1+T);                     // B, lado norte
-  wallBand(ZZ.C.x1,ZZ.A.x1,ZZ.B.z0-T,ZZ.B.z0);                       // B, lado sur
+  wallBand(Math.min(ZZ.C.x0-T,ZZ.A.x0),Math.max(ZZ.C.x0-T,ZZ.A.x0),ZZ.B.z1,ZZ.B.z1+T);   // B, lado norte (orden seguro: A ya no queda siempre al este de C)
+  wallBand(Math.min(ZZ.C.x1,ZZ.A.x1),Math.max(ZZ.C.x1,ZZ.A.x1),ZZ.B.z0-T,ZZ.B.z0);       // B, lado sur (ídem)
   wallBand(ZZ.C.x0-T,ZZ.C.x0,ZZ.D.z1,ZZ.B.z1);                       // C, lado oeste
   wallBand(ZZ.C.x1,ZZ.C.x1+T,ZZ.D.z0,ZZ.B.z0);                       // C, lado este
   wallBand(ZZ.D.xEnd-T,ZZ.C.x0,ZZ.D.z1,ZZ.D.z1+T);                   // D, lado norte (cuarto técnico)
@@ -168,7 +168,7 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   panel('+z',ZZ.A.x1-.9,1.72,ZZ.B.z0+.01,1.1,.8,noticeMaterial(),'Panel de avisos (zigzag)');
   // Tuberías rojas contra incendios que acompañan el recorrido.
   block(ZZ.A.x0+.1,ZZ.A.x0+.19,3.0,3.09,ZZ.B.z1,-2.45,red);
-  block(ZZ.C.x0,ZZ.A.x0,3.0,3.09,ZZ.B.z1-.19,ZZ.B.z1-.1,red);
+  block(Math.min(ZZ.C.x0,ZZ.A.x0),Math.max(ZZ.C.x0,ZZ.A.x0),3.0,3.09,ZZ.B.z1-.19,ZZ.B.z1-.1,red);
   block(ZZ.C.x0+.1,ZZ.C.x0+.19,3.0,3.09,ZZ.D.z1,ZZ.B.z1,red);
   block(ZZ.D.xEnd,ZZ.C.x0,3.0,3.09,ZZ.D.z1-.19,ZZ.D.z1-.1,red);
   // Desvío derecho, recto hasta el fondo.
@@ -202,8 +202,8 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
     panel('+x',-15.925,2.76,doorZ,1.3,.42,textMaterial(1.3,.42,[men?'♂  HOMBRES':'♀  MUJERES'],{bg:men?'#1251a8':'#9b2c63'}),'SS. HH. '+(men?'Hombres':'Mujeres'));
     panel('+x',-15.925,1.6,doorZ-.92,.34,.5,textMaterial(.34,.5,['SS.','HH.'],{bg:'#fff',fg:'#10295c'}));
   }
-  // Cartel colgante en el cruce.
-  for(const [x,z,text] of [[-9.25,-1.7,'◄ LAB. 110 · SALÓN 210'],[-14.4,.2,'ESCALERAS · SS. HH. ►']]){
+  // Cartel colgante en el cruce: ambos letreros ahora comparten la misma X (la cruz real).
+  for(const [x,z,text] of [[-14.4,-1.7,'◄ LAB. 110 · SALÓN 210'],[-14.4,.2,'ESCALERAS · SS. HH. ►']]){
     panel('-x',x,2.98,z,1.75,.34,textMaterial(1.75,.34,[text]),text);
   }
   // Viga azul "SENATI" que se ve desde la puerta.
@@ -221,7 +221,7 @@ export function buildAtrio({parent,levelHeight,levels,X,Z,floorWallBoxes,put,mat
   block(-21,-7.7,3.5,3.56,.2,.32,steel);
   for(const x of [-19,-16.9,-14.4,-11.8,-9.4])block(x-.12,x+.12,3.59,3.63,-1.35,-.15,lamp);
   for(const z of [3,10])block(-15,-13.8,3.59,3.63,z-.1,z+.1,lamp);
-  for(const [x,z] of [[-9.25,-3.6],[-9.25,-5.45],[-11.5,-5.45],[-12.35,-7.4],[-12.35,-9.1],[-14.5,-9.25],[-17.3,-9.25]])block(x-.3,x+.3,3.59,3.63,z-.1,z+.1,lamp);
+  for(const [x,z] of [[-14.4,-3.6],[-14.4,-5.45],[-13.4,-5.45],[-12.35,-7.4],[-12.35,-9.1],[-14.5,-9.25],[-17.3,-9.25]])block(x-.3,x+.3,3.59,3.63,z-.1,z+.1,lamp);
 
   // ───── ATRÁS (foto 3): concreto oscuro y columna gris a toda altura ─────
   const back0=A.x0-.25;

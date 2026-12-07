@@ -17,6 +17,7 @@ import {mountGraphicsQuality,renderEnhanced,applyVisualClimate,enableWorldWeathe
 import { isDefaultEntrancePerson, isOldFrontExitSign } from './exterior-campus.js';
 import { insideFootprint, canCrossBuilding, canOccupyPyramidInterior } from './exterior-navigation.js';
 import {roomsForFloor,ev52DeskPositions,DEFAULT_PYRAMID_WIDTH,DEFAULT_PYRAMID_DEPTH,DEFAULT_LEVEL_HEIGHT} from './ev52-layout.js';
+import { createNpcRoutineManager } from './npc-routine.js';
 
 const $=id=>document.getElementById(id);const loading=createWorldLoading();let portalPanelR49=new URLSearchParams(location.search).get('panel');
 const host=$('render-area');
@@ -151,11 +152,14 @@ function renderDemoFurniture(){
     const stations=ev52DeskPositions(sx,sz,currentFloor);
     stations.forEach((desk,idx)=>{
       station(furniture,desk.x,floorY,desk.z,idx,currentFloor);
-      stationPositions.at(-1).decorativeStudent=placeDecorModel(idx%2===0?'man-senati':'woman-senati',desk.x,floorY,desk.z+.90,Math.PI,{seated:true});
+      // En el piso 1 (currentFloor === 0) actúan los NPCs con rutina (npc-routine.js); en pisos superiores quedan los estáticos.
+      if(currentFloor>0){
+        stationPositions.at(-1).decorativeStudent=placeDecorModel(idx%2===0?'man-senati':'woman-senati',desk.x,floorY,desk.z+.90,Math.PI,{seated:true});
+      }
     });
     for(const room of roomsForFloor(currentFloor).filter(r=>r.pcs)){
       const x=((room.x0+room.x1)/2+(room.side==='lower'?-1.7:0))*sx,z=room.z0*sz+1.4;
-      placeDecorModel('teacher',x+.15,floorY,z,0,{seated:false});
+      if(currentFloor>0)placeDecorModel('teacher',x+.15,floorY,z,0,{seated:false});
       placeDecorModel('fan',x,floorY,(room.z0+room.z1)/2*sz,0,{});
     }
     for(const st of building.stairsByFloor(currentFloor))placeDecorModel('safety-exit',st.x,floorY,st.zBottom+1.1,Math.PI,{});
@@ -249,7 +253,11 @@ function setFloor(index){walkTransition.clear();
   $('floor-select').value=String(currentFloor);
   $('floor-indicator').textContent=`Piso ${currentFloor+1} / ${totalFloors}`;
 }
+
+let npcRoutine = null;
+
 function buildScene(scenario){
+  if (npcRoutine) { npcRoutine.dispose(); npcRoutine = null; }
   world.remove(sceneRoot);sceneRoot=new THREE.Group();world.add(sceneRoot);
   furniture=new THREE.Group();sceneRoot.add(furniture);
   items=[];doorOpen=true;stairRoute=null;seatedAt=null;closePC();
@@ -268,6 +276,14 @@ function buildScene(scenario){
     building=buildPiramideSENATI(sceneRoot,{width:W,depth:D,levelHeight:H,levels:totalFloors,mode:'recorrido',roofVisible:true,
       facadeColor:app.facadeColor||'#988e83',signColor:app.signColor||'#1251cb'});
     frontZ=building.entry.frontZ;backZ=building.walkBounds.back;sideLeft=building.walkBounds.left;sideRight=building.walkBounds.right;
+
+    npcRoutine = createNpcRoutineManager(sceneRoot, {
+      THREE,
+      scaleX: building.scaleX || 1,
+      scaleZ: building.scaleZ || 1,
+      exterior: building.campus,
+      startHour: 12.95 // Inicia a las 12:57 PM para verlos salir al comedor en pocos segundos
+    });
   }else makeGenericRoom();
   campusActions=kind==='piramide'?buildingInteractions(building):[];setVisibility();currentFloor=0;makeFloorOptions();setFloor(0);resetCamera();
   $('scene-title').textContent=scenario.name;
@@ -466,7 +482,7 @@ let currentAction='';
 function tick(){
   const dt=Math.min(clock.getDelta(),.045);let moved=0;const blocked=individualInputBlocked();walk.enabled=!(pcOpen||interactPanel.active||textFocus(document.activeElement)||document.hidden);individualPad.update(dt,individualPrefs.pad&&!blocked);if(blocked){keys.clear();velocity.set(0,0,0);mobile.clear();}
   if(started&&walkActive()&&!blocked){
-    const speed=seatedAt||restSeat?0:Math.min(6,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.55:1)*speedBoost(interactPanel.session);
+    const speed=seatedAt||restSeat?0:Math.min(8,Number($('speed').value))*(crouched?.45:keys.has('shift')?1.7:1)*speedBoost(interactPanel.session);
     const target=movementVector(keys,camera.rotation.y,speed);
     velocity.x=damp(velocity.x,target.x,target.x===0?30:18,dt);
     velocity.z=damp(velocity.z,target.z,target.z===0?30:18,dt);
@@ -489,6 +505,7 @@ function tick(){
   if(!grounded()){const j=advanceJump(jumpHeight,jumpVelocity,dt,jumpLimit());jumpHeight=j.height;jumpVelocity=j.velocity;if(j.landed)landingVisual=.065;}
   for(const a of furnitureActions){if(a.kind==='fan'&&!stoppedFans.has(a.object)&&a.object.userData.fanRotor)a.object.userData.fanRotor.rotation.y+=dt*1.15;}
   building?.campus?.root.userData.tickCafeR16?.(performance.now(),{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,floor:currentFloor});
+  npcRoutine?.update(dt, performance.now() / 1000);
   {const mixer=campusSound(),x=camera.position.x,z=camera.position.z,active=started&&(walkActive()||pcOpen),inside=kind!=='piramide'||currentFloor>0||!!building&&insideFootprint(x,z,building.footprint),c=kind==='piramide'&&building?.campus?.root.getObjectByName('Cafetería y caseta técnica'),cafeDistance=c&&currentFloor===0?Math.hypot(x-c.position.x,z-c.position.z):Infinity,cafe=cafeDistance<5.2;
    let fan=null,best=9;for(const a of furnitureActions)if(a.kind==='fan'&&a.floor===currentFloor&&!stoppedFans.has(a.object)){const d=Math.hypot(x-a.x,z-a.z);if(d<best){best=d;fan={x:a.x,y:camera.position.y,z:a.z,floor:currentFloor,active:true};}}
    mixer.environment(dt,{active,x,y:camera.position.y-1.68,z,yaw:camera.rotation.y,floor:currentFloor,inside,cafe,cafeDistance,rain:interactPanel.session.climate==='rain',fan});
@@ -531,6 +548,7 @@ $('pc-learn')?.addEventListener('click',()=>{closePC();interactPanel.computer('P
 $('scenario-select').addEventListener('change',e=>{stopTouch();if(walk.isLocked)walk.unlock();loadScene(e.target.value);});
 $('floor-select').addEventListener('change',e=>{stopTouch();if(walk.isLocked)walk.unlock();setFloor(Number(e.target.value));stairRoute=null;camera.position.set(0,currentFloor*H+1.68,currentFloor?5.5*building.scaleZ||5.5:0);camera.rotation.set(0,0,0,'YXZ');velocity.set(0,0,0);});
 $('speed').addEventListener('input',e=>$('speed-value').textContent=e.target.value);
+$('speed').value='8';$('speed-value').textContent='8';
 $('sensitivity').addEventListener('input',e=>{walk.pointerSpeed=Number(e.target.value);$('sensitivity-value').textContent=e.target.value;});
 $('fov').addEventListener('input',e=>{camera.fov=Number(e.target.value);camera.updateProjectionMatrix();$('fov-value').textContent=e.target.value;});
 renderer.domElement.addEventListener('click',()=>{if(hudCursor&&!interactPanel.active&&!pcOpen)walk.lock();});
