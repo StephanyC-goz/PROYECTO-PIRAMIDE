@@ -230,7 +230,7 @@ function renderSavedObjects(objects){
   model.rotation.set(Number(row.rot_x)||0,Number(row.rot_y)||0,Number(row.rot_z)||0);
   model.scale.set(Number(row.scale_x)||1,Number(row.scale_y)||1,Number(row.scale_z)||1);
   model.userData.catalogKey=key;model.userData.objectId=row.object_uuid||row.id||'';model.userData.accessoryOf=config.accessoryOf||null;model.userData.screenMode=config.screenMode||model.userData.screenMode||null;
-  const personKeys=['man','woman','man-senati','woman-senati','teacher','teacher-f'];
+  const personKeys=['man','woman','man-senati','woman-senati','teacher','teacher-f','cleaner','cleaner-f','guard'];
   if(personKeys.includes(key)){
    if(appearance.buildingPlan==='senati-pyramid'&&model.position.y>=roomHeight*.5){peopleGroup.add(model);continue;} // Otros pisos solo visuales: simulación 1.er nivel.
    const start=model.position.clone();
@@ -446,7 +446,7 @@ async function loadScenario(id){
   $('sim-scene-title').textContent=loadedScenario.name;
   $('show-roof').textContent=roofVisible?'Ocultar techo':'Mostrar techo';$('show-grid').textContent=gridVisible?'Ocultar cuadrícula':'Mostrar cuadrícula';
   $('count-total').textContent=people.length;refreshRuns();
-  const unknown=savedObjects.filter(o=>!['desk','chair','aio','keyboard','mouse','man','woman','man-senati','woman-senati','teacher','teacher-f','wall','door','window','whiteboard','fluorescent','fan','projector','plant','safety-exit','safety-rules','fire-extinguisher','safety-first-aid','safety-electrical','safety-safe-zone','safety-evacuation'].includes(o.catalog_key));
+  const unknown=savedObjects.filter(o=>!['desk','chair','aio','keyboard','mouse','man','woman','man-senati','woman-senati','teacher','teacher-f','cleaner','cleaner-f','guard','wall','door','window','whiteboard','fluorescent','fan','projector','plant','safety-exit','safety-rules','fire-extinguisher','safety-first-aid','safety-electrical','safety-safe-zone','safety-evacuation'].includes(o.catalog_key));
   setStatus(`${appearance.buildingPlan==='senati-pyramid'?'Pirámide SENATI (simulación SOLO planta baja, no certificada). ':''}Escenario cargado: ${savedObjects.length} objetos, ${people.length} personas. ${unknown.length?`No reconocidos: ${unknown.map(o=>o.catalog_key).join(', ')}.`:'Se conservaron las posiciones, rotaciones, escalas y pantallas guardadas.'}`);
   fitRenderer();
  }catch(error){setStatus(error.message);}

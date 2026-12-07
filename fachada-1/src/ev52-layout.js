@@ -44,13 +44,17 @@ function groundPlanV13(){
  // Primer piso según fotos: pasillo de entrada de 14 m, dos desvíos a la mitad y hall de gran altura.
  const rooms=[],bathrooms=[],doors=[],walls=[],seen=new Set();
  function wall(axis,x0,z0,x1,z1){const key=[axis,x0,z0,x1,z1].join(':');if(seen.has(key))return;seen.add(key);walls.push({axis,x0,z0,x1,z1})}
- // V21 · Desvío izquierdo en ZIGZAG (según fotos y recorrido indicado):
+ // V23 · Desvío izquierdo en ZIGZAG (según fotos y recorrido indicado):
  //  entrando a la torre: izquierda (A, -z) → recto → izquierda (B, -x) → derecha (C, -z)
  //  → al frente el Laboratorio 110 (puerta doble de vidrio) → izquierda (D, -x) → Salón 210 al fondo.
  // Pasillo de 1.90 m de ancho libre. Todas las cotas en metros del plano de 56 × 38.
+ // R34 · El tramo A nace ahora en crossX (-14.4, la mitad exacta del pasillo de 14 m),
+ // el mismo punto en que nace el desvío derecho hacia escaleras y SS. HH.: ambos desvíos
+ // quedan a la misma distancia de las dos puertas del pasillo y forman una cruz con él.
+ // B, C y D conservan su geometría y se preserva el zigzag hacia las aulas.
  const ZZ=Object.freeze({
   w:1.9,
-  A:{x0:-10.2,x1:-8.3,zStart:-2.45},      // tramo 1, sale del pasillo principal hacia -z
+  A:{x0:-15.35,x1:-13.45,zStart:-2.45},   // tramo 1, nace en crossX (cruce con el desvío de SS. HH.)
   B:{z0:-6.4,z1:-4.5,xEnd:-13.3},         // tramo 2, hacia -x
   C:{x0:-13.3,x1:-11.4},                  // tramo 3, hacia -z (desde B hasta D)
   D:{z0:-10.2,z1:-8.3,xEnd:-19.8},        // tramo 4, hacia -x, con las puertas de las aulas en su lado -z

@@ -3,6 +3,7 @@ import {attachShopWear} from './world-shop.js';
 import {submitExistingLogout} from './world-loading.js';
 import {createGameHUD,THEMES} from './game-ui.js';
 import * as THREE from 'three';
+import {createNpc} from './npc-people.js';
 import {nearestInteraction,buildingInteractions,chairInteraction,createProximityPrompt,addSeatLeg,poseSeatLeg,doorCandidates,liftCandidates,floorChoices,doorCanToggle,createInteractionPanel,interactionSound,createViewTransition} from './interaction-core.js';
 import {advanceJump,damp,gameKey,movementKeys,movementVector,sweepAxes,stairBase,isTyping} from './movement-core.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -291,6 +292,9 @@ const catalog = [
   {key:'woman-senati',label:'Mujer · polo SENATI',category:'personas',icon:'👩‍🎓',description:'Alumna con polo institucional SENATI'},
   {key:'teacher',label:'Profesor · terno',category:'personas',icon:'🧑‍🏫',description:'Docente con terno formal'},
   {key:'teacher-f',label:'Profesora · terno',category:'personas',icon:'👩‍🏫',description:'Docente con traje formal'},
+  {key:'cleaner',label:'Limpieza · uniforme',category:'personas',icon:'🧹',description:'Personal de limpieza con trapeador'},
+  {key:'cleaner-f',label:'Limpieza (mujer) · uniforme',category:'personas',icon:'🧹',description:'Personal de limpieza con trapeador'},
+  {key:'guard',label:'Seguridad · uniforme',category:'personas',icon:'💂',description:'Personal de seguridad del campus'},
   {key:'wall',label:'Pared',category:'arquitectura',icon:'▤',description:'Tramo de pared'},
   {key:'door',label:'Puerta de vidrio',category:'arquitectura',icon:'▯',description:'Puerta con marco'},
   {key:'window',label:'Ventana',category:'arquitectura',icon:'▦',description:'Ventana de pared'},
@@ -567,84 +571,10 @@ function clampToRoom(v) {
   );
 }
 function createPerson(key, seated=false) {
-  // Figura estilizada con cuello anatómico estrecho y articulaciones integradas.
-  const g=new THREE.Group();
-  const isTeacher=key==='teacher'||key==='teacher-f', isWoman=key.startsWith('woman')||key==='teacher-f', isSenati=key.endsWith('-senati');
-  const casualColors=isWoman?[0x2b9f98,0x9b6ac4,0xd16b83,0x3c83bd]:[0x367fc0,0x3c9b76,0xb56b42,0x6b78a8];
-  const shirtColor=isTeacher?0x24364b:(isSenati?0x123f72:casualColors[Math.floor(Math.random()*casualColors.length)]);
-  const skin=mat(isWoman?0xd9a27e:0xc98e69,.88);
-  const shirt=mat(shirtColor,.78);
-  const pants=mat(isTeacher?0x202b39:(isWoman?0x263448:0x202b3b),.88);
-  const hair=mat(isWoman?0x75402f:(isTeacher?0x292522:0x292724),.94);
-  const shoe=mat(0x17202b,.72), eye=mat(0x292b30,.7);
-  const capsule=(parent,r,material,a,b)=>{
-    const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),dir=vb.clone().sub(va);
-    const m=mesh(parent,new THREE.CapsuleGeometry(r,Math.max(.01,dir.length()-2*r),10,20),material);
-    m.position.copy(va.add(vb).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());return m;
-  };
-  const ellipsoid=(parent,scale,material,pos)=>{const m=mesh(parent,new THREE.SphereGeometry(1,32,24),material,...pos);m.scale.set(...scale);return m;};
-  const topY=seated?.82:1.08;
-  ellipsoid(g,[.235,seated?.30:.34,.15],shirt,[0,topY,0]);
-  if(isSenati){
-    const badgeCanvas=document.createElement('canvas');badgeCanvas.width=512;badgeCanvas.height=180;
-    const bc=badgeCanvas.getContext('2d');bc.fillStyle='#123f72';bc.fillRect(0,0,512,180);bc.fillStyle='#fff';bc.font='bold 82px Arial';bc.textAlign='center';bc.textBaseline='middle';bc.fillText('SENATI',256,90);
-    const badgeTex=new THREE.CanvasTexture(badgeCanvas);badgeTex.colorSpace=THREE.SRGBColorSpace;
-    mesh(g,new THREE.PlaneGeometry(.145,.052),new THREE.MeshBasicMaterial({map:badgeTex,transparent:false}),.105,topY+.10,.151,false);
-  }
-  // Cuello cilíndrico y ligeramente cónico: evita la apariencia de una bola entre cabeza y torso.
-  const neck=mesh(g,new THREE.CylinderGeometry(.072,.085,.16,20),skin,0,topY+.39,.005);neck.rotation.x=-.05;
-  const headY=topY+.64;
-  ellipsoid(g,[.174,.19,.16],skin,[0,headY,.012]);
-  for(const x of [-.174,.174])ellipsoid(g,[.035,.052,.027],skin,[x,headY,0]);
-  for(const x of [-.057,.057])ellipsoid(g,[.014,.018,.009],eye,[x,headY+.025,.164]);
-  ellipsoid(g,[.018,.024,.018],skin,[0,headY-.03,.17]);
-  const smilePts=[new THREE.Vector3(-.035,headY-.075,.161),new THREE.Vector3(0,headY-.09,.17),new THREE.Vector3(.035,headY-.075,.161)];
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts),10,.004,5,false),eye));
-  // Cabello diferenciado; el docente lleva un corte corto y peinado lateral.
-  ellipsoid(g,[.178,.105,.166],hair,[0,headY+.14,-.012]);
-  ellipsoid(g,[.18,.065,.08],hair,[0,headY+.095,.105]);
-  if(isWoman){ellipsoid(g,[.085,.19,.085],hair,[.13,headY-.05,-.075]);ellipsoid(g,[.085,.19,.085],hair,[-.13,headY-.05,-.075]);}
-  if(isTeacher){
-    // Chaqueta, solapas, camisa clara, corbata y credencial para distinguir al profesor.
-    ellipsoid(g,[.105,.285,.018],mat(0xf2f4f6,.72),[0,topY,.148]);
-    const lapel=mat(0x314c68,.58);
-    const l1=mesh(g,new THREE.ConeGeometry(.085,.25,4),lapel,-.085,topY+.13,.16);l1.rotation.z=-.30;
-    const l2=mesh(g,new THREE.ConeGeometry(.085,.25,4),lapel,.085,topY+.13,.16);l2.rotation.z=.30;
-    if(!isWoman)mesh(g,new THREE.CylinderGeometry(.018,.045,.25,12),mat(0x9b4050,.55),0,topY-.02,.174);
-    ellipsoid(g,[.032,.026,.012],mat(0xe5edf4,.5),[.13,topY+.11,.157]);
-    // Montura fina de gafas.
-    for(const x of [-.057,.057]){
-      const lens=mesh(g,new THREE.TorusGeometry(.035,.004,6,18),mat(0x344454,.35,.3),x,headY+.025,.171);lens.scale.set(1,.72,1);
-    }
-  }
-  for(const side of [-1,1]){
-    if(seated){
-      // Postura de trabajo: brazos flexionados hacia delante y palmas apoyadas sobre el escritorio.
-      const shoulder=[side*.205,topY+.18,.015],elbow=[side*.285,topY+.08,.40],wrist=[side*.30,topY-.035,.76];
-      capsule(g,.073,shirt,shoulder,elbow);ellipsoid(g,[.074,.074,.074],shirt,elbow);
-      capsule(g,.057,shirt,elbow,wrist);ellipsoid(g,[.074,.034,.058],skin,[...wrist]);
-      for(let finger=0;finger<3;finger++)ellipsoid(g,[.018,.018,.045],skin,[wrist[0]+(finger-1)*.026,wrist[1]-.002,wrist[2]+.045]);
-    }else{
-      const shoulder=[side*.205,topY+.20,0],elbow=[side*.32,topY-.06,.015],wrist=[side*.34,topY-.30,.055];
-      capsule(g,.075,shirt,shoulder,elbow);ellipsoid(g,[.076,.076,.076],shirt,elbow);
-      capsule(g,.061,shirt,elbow,wrist);ellipsoid(g,[.067,.06,.07],skin,[...wrist]);
-      ellipsoid(g,[.025,.035,.027],skin,[wrist[0]+side*.035,wrist[1]+.015,wrist[2]+.035]);
-    }
-  }
-  if(isWoman&&!seated&&!isTeacher){const skirt=mesh(g,new THREE.CylinderGeometry(.15,.235,.30,24),mat(0x263d5c,.85),0,.55,0);skirt.scale.set(1,.95,1);}
-  else ellipsoid(g,[.19,seated?.12:.17,.14],pants,[0,seated?.57:.79,0]);
-  for(const side of [-1,1]){
-    if(seated){
-      const hip=[side*.105,.57,0],knee=[side*.11,.51,.32],ankle=[side*.11,.14,.34];
-      capsule(g,.078,pants,hip,knee);ellipsoid(g,[.078,.075,.078],pants,knee);
-      capsule(g,.066,pants,knee,ankle);ellipsoid(g,[.105,.055,.17],shoe,[side*.11,.08,.41]);
-    }else{
-      const hip=[side*.105,isWoman?.49:.66,0],knee=[side*.11,.31,.012],ankle=[side*.11,.105,.025];
-      capsule(g,.075,pants,hip,knee);ellipsoid(g,[.078,.075,.078],pants,knee);
-      capsule(g,.064,pants,knee,ankle);ellipsoid(g,[.095,.055,.16],shoe,[side*.11,.055,.095]);
-    }
-  }
-  ellipsoid(g,[.035,.035,.008],mat(0xeaf4fa,.5),[.105,topY+.12,.137]);
+  // R50: mismo diseño que el avatar del jugador (src/npc-people.js).
+  const spec={man:{role:'student2',gender:'m'},woman:{role:'student2',gender:'f'},'man-senati':{role:'student',gender:'m'},'woman-senati':{role:'student',gender:'f'},teacher:{role:'teacher',gender:'m'},'teacher-f':{role:'teacher',gender:'f'},cleaner:{role:'cleaner',gender:'m'},'cleaner-f':{role:'cleaner',gender:'f'},guard:{role:'guard',gender:'m'}}[key]||{role:'student2',gender:'m'};
+  const person=createNpc(THREE,{...spec,seed:Math.floor(Math.random()*1e6),seated});
+  const g=new THREE.Group();g.add(person.group);
   g.userData.kind=key;g.userData.seated=seated;g.userData.rig={animated:true};
   return g;
 }
@@ -737,7 +667,7 @@ function createModel(key, seated=false) {
       const m=mesh(g,new THREE.SphereGeometry(1,16,12),mats.black,0,.84,0);m.scale.set(.05,.027,.075);
       break;
     }
-    case 'man': case 'woman': case 'man-senati': case 'woman-senati': case 'teacher': case 'teacher-f': {
+    case 'man': case 'woman': case 'man-senati': case 'woman-senati': case 'teacher': case 'teacher-f': case 'cleaner': case 'cleaner-f': case 'guard': {
       return createPerson(key, seated);
     }
     case 'wall': {
@@ -954,7 +884,7 @@ function addObject(key, position, opts={}) {
   const item=catalog.find(o=>o.key===key);
   if(!item)return null;
   const model=createModel(key,Boolean(opts.seated));
-  if(['man','woman','man-senati','woman-senati','teacher','teacher-f'].includes(key)) model.userData.seated=Boolean(opts.seated);
+  if(['man','woman','man-senati','woman-senati','teacher','teacher-f','cleaner','cleaner-f','guard'].includes(key)) model.userData.seated=Boolean(opts.seated);
   model.position.copy(position || new THREE.Vector3(0,0,0));
   model.rotation.y=opts.rotationY ?? 0;
   // Los escritorios siempre conservan la misma huella física, incluso al cargar escenarios antiguos.
@@ -1112,7 +1042,7 @@ function syncInspector() {
   ['prop-sx','prop-sy','prop-sz'].forEach(id=>$(id).disabled=isDesk);
 }
 function updateSceneBadges(){
-  const people=placed.filter(o=>['man','woman','man-senati','woman-senati','teacher','teacher-f'].includes(o.userData.catalogKey)).length;
+  const people=placed.filter(o=>['man','woman','man-senati','woman-senati','teacher','teacher-f','cleaner','cleaner-f','guard'].includes(o.userData.catalogKey)).length;
   const badge=$('scene-person-count');if(badge)badge.textContent=String(people);
   const title=$('scene-template-tag');if(title)title.textContent=$('scenario-name')?.value||'Aula SENATI (Default)';
   const dimension=$('stage-dimensions');if(dimension)dimension.textContent=`${room.width.toFixed(2)} × ${room.depth.toFixed(2)} m`;
@@ -1134,7 +1064,7 @@ function markDirty(){ $('save-status').textContent='Cambios sin guardar'; $('sav
 function showToast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2400);}
 function setPlacement(key){activePlacementKey=key;activeTool='place';$('tool-select').classList.remove('active');$('tool-move').classList.remove('active');$('viewport-status').textContent=`Colocando: ${catalog.find(x=>x.key===key)?.label}.`;renderer.domElement.style.cursor='crosshair';}
 function catalogArt(key){
-  const people=['man','woman','man-senati','woman-senati','teacher','teacher-f'].includes(key);
+  const people=['man','woman','man-senati','woman-senati','teacher','teacher-f','cleaner','cleaner-f','guard'].includes(key);
   if(people){
     const female=key.startsWith('woman')||key==='teacher-f',teacher=key==='teacher'||key==='teacher-f',shirt=teacher?'#263b59':(key.endsWith('senati')?'#1555a0':(female?'#d76b89':'#379b8b'));
     const hair=female?'#5a342b':(teacher?'#282a30':'#252b32');
@@ -1184,7 +1114,7 @@ function interfaceIcon(name){
 function renderLibrary(){
   const q=$('object-search').value.trim().toLowerCase();const holder=$('object-library');holder.innerHTML='';
   const groups=[
-    {id:'personas',title:'Personas',icon:'people',keys:['man-senati','woman-senati','man','woman','teacher','teacher-f']},
+    {id:'personas',title:'Personas',icon:'people',keys:['man-senati','woman-senati','man','woman','teacher','teacher-f','cleaner','cleaner-f','guard']},
     {id:'mobiliario',title:'Mobiliario',icon:'furniture',keys:['desk','chair']},
     {id:'computacion',title:'Equipos',icon:'devices',keys:['aio','keyboard','mouse']},
     {id:'infraestructura',title:'Infraestructura',icon:'building',keys:['window','door','wall','whiteboard','fluorescent','fan','projector','plant']},

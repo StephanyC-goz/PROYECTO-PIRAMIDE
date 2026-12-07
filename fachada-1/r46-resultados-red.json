@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "Tres participantes simultáneos: cuenta regresiva compartida y atajo/teletransporte rechazado",
+    "Dos vueltas completas de dos clientes HTTP reales, clasificación y recibo exclusivo; trayectoria por muestras, no controles WebGL",
+    "Obby: dificultad aislada, checkpoint ordenado, salto ilegal rechazado y resultado con recibo; muestras HTTP",
+    "Mundo social: dos clientes, chat y salida de la sala"
+  ],
+  "scope": "PHP HTTP real en un runner, clientes separados, posiciones de prueba; no WebGL ni LAN física"
+}

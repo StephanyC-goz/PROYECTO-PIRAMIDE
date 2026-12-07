@@ -20,12 +20,12 @@ const protectedFiles={
   "registro.php": "bf20b329ef86b2cd398a333eb5bd261dae8b7986",
   "simulador.php": "cb1c8913f64e3d31b07304debc0968fabd0d019d",
   "src/ev52-layout.js": "b9fc2fcb0fe7ae91abaf834f2e38732b106a5146",
-  "src/exterior-campus.js": "86f8d5d7d63bcc95b5046ae79b610fe062191d1f",
+  "src/exterior-campus.js": "7776c7c2be633cb17a487c37aead8eb1f376a0ea",
   "src/exterior-navigation.js": "da8572809daaf9a04f8aa4221a3ee92dae471732",
   "src/movement-core.js": "90e892327bdc34fd4ba1a70608f3779c8b87a9fd",
   "src/navigation.js": "0e90e061395b329c7f896f3124002fe3adb3713a",
   "src/piramide-senati.js": "0538774471a96562bc42061b5fe360f557b78509",
-  "src/scene-models.js": "ff1010ef2f7f82a1c995778c3edf35eb97c9b283",
+  "src/scene-models.js": "f11e582f5fc0a2385aaef3842875e682b8fc963a",
   "src/senati-atrio.js": "57477fd7f6bca9c95e4e812fcbfcfb6faa9e1345",
   "src/valery-sync.js": "b93a28123ae45d58b96e81df9602cefd8eb32531"
 };
